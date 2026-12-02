@@ -141,6 +141,36 @@ class ModoServidorPostgresTest {
     }
 
     @Test
+    void navegarNoEscribeYElArchivoSoloAfectaAlPlanAlActivarlo() {
+        String raiz = "/api/v1/calendario";
+        String futuro = raiz + "/archivo/2027";
+        JsonNode activo = admin.leer(raiz);
+        Integer eventosAntes = bd.jdbc().queryForObject("SELECT count(*) FROM auditoria WHERE entidad = 'calendario'", Integer.class);
+        NavegadorPruebas editor = como(EDITOR);
+        JsonNode consulta = editor.leer(futuro);
+        assertEquals(2027, consulta.path("anio").asInt());
+        assertEquals(2026, consulta.path("anioActivo").asInt());
+        assertTrue(consulta.path("festivos").isEmpty());
+        assertTrue(editor.leer(futuro + "/vigo").size() > 10);
+        assertEquals(activo, admin.leer(raiz));
+        assertEquals(eventosAntes, bd.jdbc().queryForObject("SELECT count(*) FROM auditoria WHERE entidad = 'calendario'", Integer.class));
+
+        ObjectNode cambio = JsonJs.objetoVacio();
+        cambio.putArray("festivos").addObject().put("fecha", "2027-01-04").put("nombre", "Otro año");
+        assertEquals(403, editor.json("PUT", futuro, cambio).statusCode());
+        assertEquals(200, admin.json("PUT", futuro, cambio).statusCode());
+        assertEquals(cambio.path("festivos"), editor.leer(futuro).path("festivos"));
+        assertEquals(activo, admin.leer(raiz));
+        assertEquals(activo.path("festivos"), editor.leer("/api/v1/planificacion").path("calendario").path("festivos"));
+        assertEquals(200, admin.json("PUT", futuro, JsonJs.objetoVacio().put("activar", true)).statusCode());
+        assertEquals(2027, admin.leer(raiz).path("anio").asInt());
+        assertEquals(cambio.path("festivos"), editor.leer("/api/v1/planificacion").path("calendario").path("festivos"));
+        assertEquals(activo.path("festivos"), editor.leer(raiz + "/archivo/2026").path("festivos"));
+        assertEquals(200, admin.json("POST", raiz + "/anio", JsonJs.objetoVacio().put("anio", 2026)).statusCode());
+        assertEquals(cambio.path("festivos"), editor.leer(futuro).path("festivos"));
+    }
+
+    @Test
     void elPlanUsaElCalendarioComun() {
         JsonNode cal = admin.leer("/api/v1/calendario");
         ObjectNode sinFestivos = (ObjectNode) cal.deepCopy();

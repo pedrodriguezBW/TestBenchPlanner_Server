@@ -1,11 +1,13 @@
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
-import { colorEstado, URL_TICKETS_APROBACION } from '../../utilidades/textos';
+import { colorEstado } from '../../utilidades/textos';
 import { BloquesKpi } from './BloquesKpi';
 import { SelectorOrganizacion, TarjetaRedimensionable } from './comunes';
 import { GanttGeneral } from './GanttGeneral';
 import { Chip, NavegacionSemana } from './NavegacionSemana';
 import { cumpleFiltro, etiquetaFiltro } from '../../utilidades/areas';
+import { abrirEnsayo } from '../../estado/navegacionEnsayo';
+import { estadoAprobacionEnsayo } from '../../utilidades/aprobaciones';
 
 /*
  * «By Responsible» (renderRespDash de la 4.9.4): la planificación de una
@@ -15,20 +17,28 @@ import { cumpleFiltro, etiquetaFiltro } from '../../utilidades/areas';
 const VISTA_MANAGER = '__manager__';
 
 export function VistaResponsable() {
-  const { vista, personas, estadosAprobacion } = usePlanificador();
+  const { vista, personas, personasFiltrables, estadosAprobacion } = usePlanificador();
   const { responsable, setResponsable, organizacion, setOrganizacion, zoom, setZoom } = usePanel();
   if (!vista) return null;
 
-  const elegido = responsable || personas[0] || '';
+  const elegido = responsable === VISTA_MANAGER || personasFiltrables.includes(responsable)
+    ? responsable : personasFiltrables[0] ?? VISTA_MANAGER;
   const manager = elegido === VISTA_MANAGER;
   const esSuyo = (resp: unknown) => manager || String(resp ?? '') === elegido;
 
   const bancos = vista.grupos.flatMap((g) => g.bancos.map((b) => ({ ...b, area: g.area }))).filter((b) => cumpleFiltro(b, organizacion));
   const activas = bancos.flatMap((b) => (vista.bancos[b.nombre] ?? []).filter((f) => !f.cerrado).map((f) => ({ banco: b.nombre, f })));
 
-  // Ensayos sin ID aprobado (o sin ID), sin contar los tipos especiales.
-  const sinId = activas.filter(({ f }) => esSuyo(f.datos.resp) && !f.calculo.tipoEspecial
-    && estadosAprobacion[String(f.datos.approvalId ?? '').trim()] !== 'approved');
+  const pendientes = {
+    sinId: [] as typeof activas,
+    noAprobado: [] as typeof activas,
+  };
+  for (const ensayo of activas) {
+    if (!esSuyo(ensayo.f.datos.resp)) continue;
+    const estado = estadoAprobacionEnsayo(ensayo.f, estadosAprobacion);
+    if (estado) pendientes[estado].push(ensayo);
+  }
+  const totalPendientes = pendientes.sinId.length + pendientes.noAprobado.length;
 
   // Carga del equipo: activos, corriendo y en retraso por responsable (de más a menos).
   const equipo = manager
@@ -51,26 +61,35 @@ export function VistaResponsable() {
           <select id="resp-sel" value={elegido} onChange={(e) => setResponsable(e.target.value)}
             style={{ padding: 7, borderRadius: 8, background: 'var(--navy)', color: 'var(--text)', border: '1px solid var(--line)', fontSize: 13 }}>
             <option value={VISTA_MANAGER}>{'\u{1F465} Manager View \u2014 all team'}</option>
-            {personas.map((p) => <option key={p} value={p}>{p}</option>)}
+            {personasFiltrables.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
           <SelectorOrganizacion valor={organizacion} onCambiar={setOrganizacion} />
         </div>
       </div>
       <div className="view-head"><NavegacionSemana activarZoom={false} /></div>
-      <div className={`resp-alert ${sinId.length ? '' : 'ok'}`}>
-        {sinId.length
-          ? <>
-            <b>&#9888; {sinId.length} test(s) without an approved ID (or no ID).</b>{' '}
-            {manager ? 'Across the team' : 'Create/track the approval tickets to avoid blocking your tests'}:{' '}
-            {sinId.slice(0, 8).map(({ banco, f }) => (f.datos.resp ? `${f.datos.resp} \u2013 ` : '') + (f.datos.project || f.datos.type || banco)
-              + (f.datos.approvalId ? ` \u00b7 ID ${f.datos.approvalId}` : ' \u00b7 no ID')).join(' | ')}
-            {sinId.length > 8 ? ' \u2026' : ''}
-          </>
-          : <b>&#10003; All tests have an approved ID.</b>}
-        <div style={{ marginTop: 10 }}>
-          <button className="btn" onClick={() => window.open(URL_TICKETS_APROBACION, '_blank')}>&#128203; Open approval tickets form</button>
-        </div>
-      </div>
+      {totalPendientes ? (
+        <details className="resp-alert kpi-sugerencias resp-approval-alert" key={JSON.stringify([elegido, organizacion])}>
+          <summary><b>⚠ {totalPendientes} {totalPendientes === 1 ? 'test needs' : 'tests need'} an approved ID</b></summary>
+          {([['sinId', 'No approval ID'], ['noAprobado', 'ID not approved']] as const).map(([grupo, titulo]) => (
+            <section key={grupo}>
+              <h3>{titulo} ({pendientes[grupo].length})</h3>
+              {pendientes[grupo].length > 0 && <ul>
+                {pendientes[grupo].map(({ banco, f }) => (
+                  <li key={JSON.stringify([banco, f.id])}>
+                    <a className="btn ghost sm" href={'#/' + encodeURIComponent(banco)} onClick={(e) => {
+                      e.preventDefault();
+                      abrirEnsayo(banco, f.id);
+                    }}>
+                      {[banco, f.datos.resp, f.datos.project, f.datos.type, f.datos.comments,
+                        grupo === 'noAprobado' ? `ID ${String(f.datos.approvalId).trim()}` : null].filter(Boolean).join(' · ')}
+                    </a>
+                  </li>
+                ))}
+              </ul>}
+            </section>
+          ))}
+        </details>
+      ) : <div className="resp-alert ok"><b>✓ All tests have an approved ID.</b></div>}
       <BloquesKpi responsable={manager ? null : elegido} />
       {manager && (
         <TarjetaRedimensionable clave="mgr-table">

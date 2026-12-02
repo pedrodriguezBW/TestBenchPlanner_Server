@@ -154,7 +154,9 @@ public class ReconciliacionTresVias {
         }
         ArrayNode rotas = informe.putArray("referenciasRotas");
         referenciasRotas(r.ficheros(), local).forEach(rotas::add);
-        long borrados = r.decisiones().stream().filter(d -> !FusionTresVias.CAMPO.equals(d.tipo())).count();
+        long borrados = r.decisiones().stream().filter(d -> !FusionTresVias.CAMPO.equals(d.tipo())
+                && !FusionTresVias.SEMANA_KPI.equals(d.tipo())).count();
+        informe.put("semanasKpiRevisables", r.decisiones().stream().filter(d -> FusionTresVias.SEMANA_KPI.equals(d.tipo())).count());
         informe.put("conflictosPendientes", r.pendientes().size());
         informe.put("conflictosResueltos", r.decisiones().stream().filter(d -> FusionTresVias.CAMPO.equals(d.tipo()) && !d.pendiente()).count());
         informe.put("borradosRevisables", borrados);
@@ -341,6 +343,7 @@ public class ReconciliacionTresVias {
         ObjectNode raiz = JsonJs.objetoVacio();
         raiz.put("instrucciones", "CAMPO: rellena «elegir» con \"local\" (PostgreSQL) o \"sharepoint\". "
                 + "BORRADO / BORRADO_MODIFICADO: «elegir» \"conservar\" o \"borrar\". "
+                + "SEMANA_KPI: semana cambiada en los dos lados; «elegir» \"sharepoint\" (por defecto) o \"local\" (la del servidor). "
                 + "«porDefecto» (\"local\" o \"sharepoint\") se aplica a los CAMPO que queden vacíos. "
                 + "Después vuelve a lanzar la importación pasando este fichero.");
         raiz.put("porDefecto", res.porDefecto());
@@ -358,7 +361,7 @@ public class ReconciliacionTresVias {
             }
             if (FusionTresVias.CAMPO.equals(d.tipo())) {
                 o.put("campo", d.campo());
-            } else {
+            } else if (!FusionTresVias.SEMANA_KPI.equals(d.tipo())) {
                 o.put("borradoEn", d.ladoBorrado());
             }
             o.set("base", nodo(d.base()));

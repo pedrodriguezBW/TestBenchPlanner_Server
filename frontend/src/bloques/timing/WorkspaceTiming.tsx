@@ -5,11 +5,11 @@ import { timingApi, type InformeTiming } from './cliente';
 import { Campo, DetalleTiming, EditorTarea, EstadoTiming } from './DetalleTiming';
 import { DatosSinVincular } from './DatosSinVincular';
 import { PanelOrdenDiario } from './PanelOrdenDiario';
-import { CAMARA_CLIMATICA, enlaceTiming, grupoOrden, GRUPOS_ORDEN, ordenarCola, ordenarTareas, sugerenciasTiming, responsableTiming, tecnicoTiming, tienePerfil, VISTAS_TIMING, type ColumnaTiming, type OrdenTiming, type EquipoTiming, type OpcionesTiming, type TareaTiming, type VistaTiming } from './modelo';
+import { CAMARA_CLIMATICA, enlaceTiming, grupoOrden, GRUPOS_ORDEN, ordenarCola, ordenarTareas, opcionesFiltrosTiming, coincideFiltrosTiming, responsableTiming, tecnicoTiming, tienePerfil, tituloTareaTiming, VISTAS_TIMING, type FiltrosTiming, type ColumnaTiming, type OrdenTiming, type EquipoTiming, type OpcionesTiming, type TareaTiming, type VistaTiming } from './modelo';
 
 const errorTexto = (error: unknown) => error instanceof Error ? error.message : String(error);
 const TAMANO_PAGINA = 35;
-const FILTROS_VACIOS = { texto: '', tipo: '', disponibilidad: '', responsable: '', tecnico: '', proyecto: '', cuenta: '', banco: '' };
+const FILTROS_VACIOS: FiltrosTiming = { texto: '', tipo: '', disponibilidad: '', responsable: '', tecnico: '', proyecto: '', cuenta: '', banco: '' };
 
 export function WorkspaceTiming({ vista, id, sesion }: { vista: VistaTiming; id?: number; sesion: Sesion }) {
   const [datos, setDatos] = useState<{ vista: VistaTiming; tareas: TareaTiming[] }>();
@@ -95,22 +95,11 @@ export function WorkspaceTiming({ vista, id, sesion }: { vista: VistaTiming; id?
   };
 
   const visibles = datos?.vista === vista ? datos.tareas : [];
-  const sugerencias = useMemo(() => sugerenciasTiming(datos?.vista === vista ? datos.tareas : [], opciones), [datos, vista, opciones]);
+  const opcionesFiltro = useMemo(() => opcionesFiltrosTiming(datos?.vista === vista ? datos.tareas : [], opciones), [datos, vista, opciones]);
   const nombresProyecto = useMemo(() => new Map(opciones?.proyectos.map((p) => [p.id, p.nombre])), [opciones]);
   const busca = filtros.texto.toLocaleLowerCase('es-ES').trim();
-  const porTexto = (valor?: string) => valor?.toLocaleLowerCase('es-ES').includes(busca);
-  const coincide = (columna: string, valor?: string) => !columna || !!valor?.toLocaleLowerCase('es-ES').includes(columna.toLocaleLowerCase('es-ES'));
-  const filtradas = visibles.filter((t) => {
-    if (vista === 'planificacion' && (grupo === 'bancos') !== !!t.banco) return false;
-    if (busca && !porTexto(t.codigo) && !porTexto(t.descripcion) && !porTexto(String(t.origenId ?? t.id))) return false;
-    if (filtros.tipo && t.tipo !== filtros.tipo) return false;
-    if (filtros.disponibilidad && (filtros.disponibilidad === 'si') !== t.disponible) return false;
-    return coincide(filtros.responsable, responsableTiming(t))
-      && coincide(filtros.tecnico, tecnicoTiming(t))
-      && (coincide(filtros.proyecto, t.proyecto) || coincide(filtros.proyecto, nombresProyecto.get(t.proyectoId ?? 0)))
-      && coincide(filtros.cuenta, t.cuenta)
-      && coincide(filtros.banco, t.banco);
-  });
+  const filtradas = visibles.filter((t) => (vista !== 'planificacion' || (grupo === 'bancos') === !!t.banco)
+    && coincideFiltrosTiming(t, filtros, busca, nombresProyecto.get(t.proyectoId ?? 0)));
   const ordenadas = orden ? ordenarTareas(filtradas, orden) : vista === 'cola' ? ordenarCola(filtradas) : filtradas;
   const paginas = Math.max(1, Math.ceil(ordenadas.length / TAMANO_PAGINA));
   const paginaVisible = Math.min(pagina, paginas - 1);
@@ -165,7 +154,7 @@ export function WorkspaceTiming({ vista, id, sesion }: { vista: VistaTiming; id?
         <div className="timing-filtros">
           <div className="timing-barra-lista">
           {vista === 'planificacion' && <div className="timing-segmentos" role="group" aria-label="Área de trabajo">
-            <button className="btn ghost" aria-pressed={grupo === 'analisis'} onClick={() => { setGrupo('analisis'); setPagina(0); }}>Análisis</button>
+            <button className="btn ghost" aria-pressed={grupo === 'analisis'} onClick={() => { setGrupo('analisis'); setPagina(0); }}>Tareas</button>
             <button className="btn ghost" aria-pressed={grupo === 'bancos'} onClick={() => { setGrupo('bancos'); setPagina(0); }}>Bancos</button>
           </div>}
           <div className="timing-busqueda">
@@ -180,11 +169,14 @@ export function WorkspaceTiming({ vista, id, sesion }: { vista: VistaTiming; id?
                   {vista !== 'cola' && vista !== 'historico' && <Campo nombre="Disponibilidad"><select className="f" value={filtros.disponibilidad}
                     onChange={(e) => filtro('disponibilidad', e.target.value)}>
                     <option value="">Todas</option><option value="si">Disponible</option><option value="no">No disponible</option>
+                    <option value="en-proceso">En proceso</option>
                   </select></Campo>}
                   {([['proyecto', 'Proyecto'], ['cuenta', 'N.º de proyecto'], ['responsable', 'Responsable'], ['tecnico', 'Técnico'], ['banco', 'Banco']] as const)
-                    .map(([campo, etiqueta]) => <Campo key={campo} nombre={etiqueta}><input className="f" value={filtros[campo]}
-                      list={'timing-filtro-' + campo} onChange={(e) => filtro(campo, e.target.value)} />
-                      <datalist id={'timing-filtro-' + campo}>{sugerencias[campo].map((valor) => <option key={valor} value={valor} />)}</datalist>
+                    .map(([campo, etiqueta]) => <Campo key={campo} nombre={etiqueta}>
+                      <select className="f" value={filtros[campo]} onChange={(e) => filtro(campo, e.target.value)}>
+                        <option value="">Todos</option>
+                        {opcionesFiltro[campo].map(({ valor, etiqueta }) => <option key={valor} value={valor}>{etiqueta}</option>)}
+                      </select>
                     </Campo>)}
                 </div>
                 {activos > 0 && <button className="btn ghost sm" onClick={() => { setFiltros({ ...FILTROS_VACIOS, texto: filtros.texto }); setPagina(0); }}>Limpiar filtros</button>}
@@ -206,8 +198,8 @@ export function WorkspaceTiming({ vista, id, sesion }: { vista: VistaTiming; id?
                   {esCola && <td>{tarea.ordenDiario ?? '—'}</td>}
                   <td>{tarea.prioridad ?? '—'}</td>
                   <td><a href={enlaceTiming(vista, tarea.id)} aria-current={id === tarea.id ? 'true' : undefined} onClick={() => setNueva(false)}>
-                      <span className="timing-fila-resumen">{tarea.descripcion || tarea.codigo}</span>
-                      <span className="timing-fila-info">{[tarea.descripcion && tarea.codigo, tarea.proyecto, tarea.banco].filter(Boolean).join(' · ')}</span>
+                      <strong className="timing-lista-titulo">{tituloTareaTiming(tarea, nombresProyecto.get(tarea.proyectoId ?? 0))}</strong>
+                      {tarea.descripcion && <span className="timing-lista-descripcion">{tarea.descripcion}</span>}
                     </a>
                   </td>
                   <td className="timing-numero">{tarea.cuenta || '—'}</td>

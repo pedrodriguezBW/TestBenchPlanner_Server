@@ -1,6 +1,8 @@
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Sesion } from '../../api/tipos';
+import { BotonCopiar } from '../../componentes/BotonCopiar';
+import '../../estilos/timing-detalle.css';
 import { CAMARA_CLIMATICA, tienePerfil, type AccionTiming, type OpcionesTiming, type TareaTiming } from './modelo';
 
 const ESTADOS = { pendiente: 'Pendiente', 'en-proceso': 'En proceso', cerrada: 'Cerrada', cancelada: 'Cancelada' };
@@ -21,9 +23,9 @@ export function Campo({ nombre, children }: { nombre: string; children: ReactNod
   return <label className="timing-campo"><span>{nombre}</span>{children}</label>;
 }
 
-function Dato({ nombre, valor }: { nombre: string; valor?: string | number | null }) {
-  if (valor == null || valor === '') return null;
-  return <div><dt>{nombre}</dt><dd>{valor}</dd></div>;
+function Dato({ nombre, valor, vacio }: { nombre: string; valor?: string | number | null; vacio?: string }) {
+  const contenido = valor == null || valor === '' ? vacio : valor;
+  return contenido == null ? null : <div><dt>{nombre}</dt><dd>{contenido}</dd></div>;
 }
 
 const texto = (datos: FormData, campo: string) => String(datos.get(campo) ?? '').trim();
@@ -57,8 +59,16 @@ export function EditorTarea({ tarea, opciones, responsableEditable, ocupado, gua
       otrosEquipos: texto(d, 'otrosEquipos'), horasEstimadas: numero(d, 'horasEstimadas'),
     });
   };
+  const piezasEquiposRuta = <div className="timing-form-grid">
+    <Campo nombre="Código de piezas"><input className="f" name="piezasCodigo" defaultValue={tarea?.piezasCodigo} /></Campo>
+    <Campo nombre="Cantidad de piezas"><input className="f" name="piezasCantidad" type="number" min="0" step="any" defaultValue={tarea?.piezasCantidad ?? ''} /></Campo>
+    <Campo nombre="Otros equipos"><input className="f" name="otrosEquipos" defaultValue={tarea?.otrosEquipos} /></Campo>
+    <Campo nombre="Ruta"><input className="f" name="ruta" defaultValue={tarea?.ruta} /></Campo>
+  </div>;
   return <form className="timing-form" onSubmit={enviar}>
-    <Campo nombre="Tarea"><textarea className="f" name="descripcion" rows={3} defaultValue={tarea?.descripcion} /></Campo>
+    <Campo nombre={tarea ? 'Descripción' : 'Tarea'}>
+      <textarea className="f" name="descripcion" rows={3} defaultValue={tarea?.descripcion} autoFocus={!!tarea} />
+    </Campo>
     <div className="timing-form-grid">
       {responsableEditable && <Campo nombre="Responsable">
         <select className="f" name="responsable" defaultValue={tarea?.responsable ?? ''}>
@@ -99,18 +109,13 @@ export function EditorTarea({ tarea, opciones, responsableEditable, ocupado, gua
       </Campo>}
       <Campo nombre="Fecha programada del ensayo"><input className="f" name="fechaEnsayo" type="date" defaultValue={tarea?.fechaEnsayo ?? ''} /></Campo>
     </div>
-    <details className="timing-seccion" open={!!(tarea?.piezasCodigo || tarea?.piezasCantidad != null || tarea?.ruta || tarea?.otrosEquipos) || undefined}>
+    {tarea ? piezasEquiposRuta : <details className="timing-seccion">
       <summary>Piezas, equipos y ruta</summary>
-      <div className="timing-form-grid">
-        <Campo nombre="Código de piezas"><input className="f" name="piezasCodigo" defaultValue={tarea?.piezasCodigo} /></Campo>
-        <Campo nombre="Cantidad de piezas"><input className="f" name="piezasCantidad" type="number" min="0" step="any" defaultValue={tarea?.piezasCantidad ?? ''} /></Campo>
-        <Campo nombre="Otros equipos"><input className="f" name="otrosEquipos" defaultValue={tarea?.otrosEquipos} /></Campo>
-        <Campo nombre="Ruta"><input className="f" name="ruta" defaultValue={tarea?.ruta} /></Campo>
-      </div>
-    </details>
+      {piezasEquiposRuta}
+    </details>}
     <div className="timing-acciones">
-      <button className="btn" disabled={ocupado} type="submit">{tarea ? 'Guardar cambios' : 'Crear tarea'}</button>
-      <button className="btn ghost" type="button" onClick={salir}>Volver</button>
+      <button className="btn" disabled={ocupado} type="submit">{tarea ? 'Guardar' : 'Crear tarea'}</button>
+      <button className="btn ghost" type="button" disabled={!!tarea && ocupado} onClick={salir}>{tarea ? 'Cancelar' : 'Volver'}</button>
     </div>
   </form>;
 }
@@ -121,7 +126,9 @@ export function DetalleTiming({ tarea, sesion, opciones, ocupado, operar, volver
 }) {
   const [formulario, setFormulario] = useState<FormularioTarea | null>(null);
   const [horasCierre, setHorasCierre] = useState(String(tarea.horasRegistradas ?? 0));
-  const [descripcionCompleta, setDescripcionCompleta] = useState(false);
+  const ayudaOrdenDiario = useId();
+  const lapiz = useRef<HTMLButtonElement>(null);
+  const devolverFoco = useRef(false);
   const coordina = tienePerfil(sesion, 'coordinador');
   const gestiona = coordina || sesion.esAdmin;
   const propia = tienePerfil(sesion, 'solicitante') && sesion.email === tarea.responsable;
@@ -133,8 +140,15 @@ export function DetalleTiming({ tarea, sesion, opciones, ocupado, operar, volver
   const puedeIniciar = asignada && pendiente && tarea.disponible;
   const puedeRegistrar = asignada && tarea.estado === 'en-proceso' && tarea.disponible;
   const puedePreparar = editar && pendiente && !tarea.disponible && !gestiona;
-  const descripcion = tarea.descripcion ?? '';
-  const resumenNecesario = descripcion.length > 155 || descripcion.split(/\r?\n/).length > 3;
+  const enEdicion = editar && formulario === 'editar';
+  const formularioAccion = formulario === 'editar' ? null : formulario;
+  const responsable = tarea.responsableNombre || tarea.responsableOrigen || tarea.responsable;
+  useEffect(() => {
+    if (!enEdicion && devolverFoco.current) {
+      devolverFoco.current = false;
+      lapiz.current?.focus();
+    }
+  }, [enEdicion]);
   const ejecutar = (accion: AccionTiming, datos?: object) => { void operar(accion, datos).then((ok) => { if (ok) setFormulario(null); }); };
   const enviar = (e: FormEvent<HTMLFormElement>, accion: AccionTiming) => {
     e.preventDefault();
@@ -154,19 +168,24 @@ export function DetalleTiming({ tarea, sesion, opciones, ocupado, operar, volver
         break;
     }
   };
-  return <section className="timing-detalle card" tabIndex={-1} aria-label={'Detalle ' + tarea.codigo}>
+  return <section className="timing-detalle timing-ficha card" tabIndex={-1} aria-label={'Detalle ' + tarea.codigo}>
     <header className="timing-detalle-cabecera">
       <div className="timing-identidad"><h3>{tarea.codigo}</h3><EstadoTiming tarea={tarea} /></div>
-      <button className="btn ghost timing-cerrar" onClick={volver} aria-label="Cerrar detalle" title="Cerrar detalle">×</button>
+      <div className="timing-ficha-controles">
+        {editar && !enEdicion && !formularioAccion && <button className="btn ghost timing-ficha-lapiz" type="button" ref={lapiz}
+          aria-label="Editar datos de la tarea" title="Editar datos de la tarea" disabled={ocupado}
+          onClick={() => { devolverFoco.current = true; setFormulario('editar'); }}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m15 5 4 4M4 20l4.5-1L20 7.5A2.8 2.8 0 0 0 16 3.5L4.5 15Z" />
+          </svg>
+        </button>}
+        <button className="btn ghost timing-cerrar" type="button" onClick={volver} aria-label="Cerrar detalle" title="Cerrar detalle">×</button>
+      </div>
     </header>
-    {formulario === 'editar' ? <EditorTarea tarea={tarea} opciones={opciones} responsableEditable={gestiona} ocupado={ocupado}
-      guardar={(datos) => ejecutar('editar', datos)} salir={() => setFormulario(null)} /> : <>
-      {descripcion && <div className="timing-texto-tarea">
-        <p className={'timing-descripcion' + (resumenNecesario && !descripcionCompleta ? ' resumida' : '')}>{descripcion}</p>
-        {resumenNecesario && <button type="button" className="timing-enlace" aria-expanded={descripcionCompleta}
-          onClick={() => setDescripcionCompleta(!descripcionCompleta)}>{descripcionCompleta ? 'Ver menos' : 'Ver texto completo'}</button>}
-      </div>}
-      {!formulario && <div className="timing-acciones timing-acciones-tarea">
+    {!enEdicion && tarea.descripcion && <p className="timing-descripcion">{tarea.descripcion}</p>}
+    {!enEdicion && <>
+      {!formularioAccion && <div className="timing-acciones timing-acciones-tarea">
         {gestiona && abierta && <Campo nombre="Estado">
           <select className="f" disabled={ocupado}
             value={tarea.estado === 'en-proceso' ? 'en-proceso' : tarea.disponible ? 'disponible' : 'no-disponible'}
@@ -187,7 +206,6 @@ export function DetalleTiming({ tarea, sesion, opciones, ocupado, operar, volver
           {tarea.tecnico ? 'Planificar' : 'Asignar'}
         </button>}
         {puedePreparar && <button className="btn" disabled={ocupado} onClick={() => ejecutar('disponibilidad', { disponible: true })}>Marcar disponible</button>}
-        {editar && <button className="btn ghost" disabled={ocupado} onClick={() => setFormulario('editar')}>Editar</button>}
         {gestiona && tarea.estado === 'cerrada' && <button className="btn ghost" disabled={ocupado} onClick={() => setFormulario('reabrir')}>Reabrir</button>}
         {((editar && pendiente && !gestiona && !puedePreparar) || propia || puedeCancelar) && <details className="timing-mas">
           <summary className="btn ghost" aria-label="Más acciones" title="Más acciones">···</summary>
@@ -201,74 +219,92 @@ export function DetalleTiming({ tarea, sesion, opciones, ocupado, operar, volver
           </div>
         </details>}
       </div>}
-      {formulario && <form className="timing-form timing-subform" onSubmit={(e) => enviar(e, formulario)}>
-        <h4>{TITULOS_FORMULARIO[formulario]}</h4>
-        {formulario === 'planificar' && <div className="timing-form-grid">
-          <Campo nombre="Técnico">
-            <select className="f" name="tecnico" defaultValue={tarea.tecnico ?? ''}>
-              <option value="">Sin asignar</option>
-              {tarea.tecnico && !opciones.personas.some((p) => p.email === tarea.tecnico && p.tecnico) &&
-                <option value={tarea.tecnico}>{tarea.tecnicoNombre || tarea.tecnicoOrigen || tarea.tecnico}</option>}
-              {opciones.personas.filter((p) => p.tecnico).map((p) => <option key={p.email} value={p.email}>{p.nombre}</option>)}
-            </select>
-          </Campo>
-          <Campo nombre="Prioridad general"><input className="f" name="prioridad" type="number" step="any" defaultValue={tarea.prioridad ?? ''} /></Campo>
-          <Campo nombre="Orden diario (0-8 primero · 9 cola · 99 al final)"><input className="f" name="ordenDiario" type="number" step="any" defaultValue={tarea.ordenDiario ?? ''} /></Campo>
-        </div>}
-        {formulario === 'avance' && <div className="timing-form-grid">
+      {formularioAccion && <form className="timing-form timing-subform" onSubmit={(e) => enviar(e, formularioAccion)}>
+        <h4>{TITULOS_FORMULARIO[formularioAccion]}</h4>
+        {formularioAccion === 'planificar' && <>
+          <div className="timing-form-grid">
+            <Campo nombre="Técnico">
+              <select className="f" name="tecnico" defaultValue={tarea.tecnico ?? ''}>
+                <option value="">Sin asignar</option>
+                {tarea.tecnico && !opciones.personas.some((p) => p.email === tarea.tecnico && p.tecnico) &&
+                  <option value={tarea.tecnico}>{tarea.tecnicoNombre || tarea.tecnicoOrigen || tarea.tecnico}</option>}
+                {opciones.personas.filter((p) => p.tecnico).map((p) => <option key={p.email} value={p.email}>{p.nombre}</option>)}
+              </select>
+            </Campo>
+            <Campo nombre="Prioridad general"><input className="f" name="prioridad" type="number" step="any" defaultValue={tarea.prioridad ?? ''} /></Campo>
+            <Campo nombre="Orden diario"><input className="f" name="ordenDiario" type="number" step="any"
+              aria-describedby={ayudaOrdenDiario} defaultValue={tarea.ordenDiario ?? ''} /></Campo>
+          </div>
+          <p className="timing-ayuda-campo" id={ayudaOrdenDiario}>Orden diario: 0–8 primero · 9 en cola · 99 al final.</p>
+        </>}
+        {formularioAccion === 'avance' && <div className="timing-form-grid">
           <Campo nombre="Fecha"><input className="f" name="fecha" required type="date" max={opciones.hoy} defaultValue={opciones.hoy} /></Campo>
           <Campo nombre="Horas trabajadas"><input className="f" name="horas" required type="number" min="0.000001" step="any" /></Campo>
           <Campo nombre="Horas pendientes"><input className="f" name="pendientes" type="number" min="0" step="any" defaultValue={tarea.horasPendientes ?? ''} /></Campo>
         </div>}
-        {formulario === 'cerrar' && <Campo nombre="Horas reales">
+        {formularioAccion === 'cerrar' && <Campo nombre="Horas reales">
           <input className="f" name="horasReales" type="number" required step="any" min="0" value={horasCierre}
             onChange={(e) => setHorasCierre(e.target.value)} />
         </Campo>}
-        {(formulario === 'reabrir' || (formulario === 'cerrar' && Number(horasCierre) !== (tarea.horasRegistradas ?? 0))) &&
-          <Campo nombre={formulario === 'reabrir' ? 'Motivo de reapertura' : 'Motivo del ajuste'}><textarea className="f" name="motivo" required rows={2} /></Campo>}
-        {(formulario === 'avance' || formulario === 'cerrar') && <Campo nombre="Comentario"><textarea className="f" name="comentario" rows={3} /></Campo>}
+        {(formularioAccion === 'reabrir' || (formularioAccion === 'cerrar' && Number(horasCierre) !== (tarea.horasRegistradas ?? 0))) &&
+          <Campo nombre={formularioAccion === 'reabrir' ? 'Motivo de reapertura' : 'Motivo del ajuste'}><textarea className="f" name="motivo" required rows={2} /></Campo>}
+        {(formularioAccion === 'avance' || formularioAccion === 'cerrar') && <Campo nombre="Comentario"><textarea className="f" name="comentario" rows={3} /></Campo>}
         <div className="timing-acciones"><button className="btn" type="submit" disabled={ocupado}>
-          {formulario === 'cerrar' ? 'Confirmar cierre' : formulario === 'reabrir' ? 'Confirmar reapertura' : 'Guardar'}
+          {formularioAccion === 'cerrar' ? 'Confirmar cierre' : formularioAccion === 'reabrir' ? 'Confirmar reapertura' : 'Guardar'}
         </button><button className="btn ghost" type="button" onClick={() => setFormulario(null)}>Volver</button></div>
       </form>}
-      {!formulario && <>
-        <dl className="timing-datos timing-contexto">
-          <Dato nombre="Proyecto" valor={tarea.proyecto} />
-          <Dato nombre="Técnico" valor={tarea.tecnicoNombre || tarea.tecnicoOrigen || tarea.tecnico || (coordina && abierta ? 'Sin asignar' : '')} />
-          <Dato nombre="Banco" valor={[tarea.banco, tarea.camara].filter(Boolean).join(' · ')} />
-          <Dato nombre={tarea.estado === 'cerrada' ? 'Horas reales' : 'Horas estimadas'} valor={tarea.estado === 'cerrada' ? tarea.horasReales : tarea.horasEstimadas} />
-          {tarea.estado !== 'cerrada' && <Dato nombre="Horas registradas" valor={tarea.horasRegistradas || null} />}
-        </dl>
-        <details className="timing-seccion">
-          <summary>Datos de la tarea</summary>
-          <dl className="timing-datos">
-            <Dato nombre="Responsable" valor={tarea.responsableNombre || tarea.responsableOrigen || tarea.responsable} />
-            <Dato nombre="Tipo" valor={tarea.tipo} />
-            <Dato nombre="Cuenta del proyecto" valor={tarea.cuenta} />
-            <Dato nombre="Fecha de ensayo" valor={tarea.fechaEnsayo} />
-            <Dato nombre="Prioridad" valor={tarea.prioridad} />
-            <Dato nombre="Orden diario" valor={tarea.ordenDiario} />
-            <Dato nombre="Horas pendientes" valor={tarea.horasPendientes} />
-            {tarea.estado === 'cerrada' && <Dato nombre="Horas estimadas" valor={tarea.horasEstimadas} />}
-            {tarea.estado === 'cerrada' && <Dato nombre="Horas registradas" valor={tarea.horasRegistradas || null} />}
-            <Dato nombre="Fecha de cierre" valor={tarea.fechaCierre} />
-            <Dato nombre="Piezas" valor={[tarea.piezasCodigo, tarea.piezasCantidad].filter((v) => v != null && v !== '').join(' · ')} />
-            <Dato nombre="Otros equipos" valor={tarea.otrosEquipos} />
-            <Dato nombre="Motivo del ajuste" valor={tarea.motivoAjuste} />
-          </dl>
-          {tarea.ruta && <p className="timing-ruta"><b>Ruta </b>{tarea.ruta} {navigator.clipboard && <button className="btn ghost sm" onClick={() => { void navigator.clipboard.writeText(tarea.ruta!).catch(() => undefined); }}>Copiar</button>}</p>}
-          {tarea.comentarioCierre && <p className="timing-ruta"><b>Comentario de cierre </b>{tarea.comentarioCierre}</p>}
-        </details>
-      </>}
     </>}
-    {!formulario && !!tarea.avances?.length && <details className="timing-seccion">
+    <div className="timing-ficha-seccion">
+      <h4>Datos del test</h4>
+      {enEdicion ? <EditorTarea tarea={tarea} opciones={opciones} responsableEditable={gestiona} ocupado={ocupado}
+        guardar={(datos) => ejecutar('editar', datos)} salir={() => setFormulario(null)} /> : <>
+        <dl className="timing-datos timing-ficha-datos">
+          <Dato nombre="Tipo" valor={tarea.tipo} vacio="Sin determinar" />
+          <Dato nombre="Proyecto" valor={tarea.proyecto} vacio="Sin determinar" />
+          <Dato nombre="Cuenta del proyecto" valor={tarea.cuenta} />
+          <Dato nombre="Responsable" valor={responsable} vacio="Sin determinar" />
+          <Dato nombre="Banco" valor={tarea.banco} vacio="Sin banco" />
+          <Dato nombre="Cámara climática" valor={tarea.camara} />
+          <Dato nombre="Fecha de ensayo" valor={tarea.fechaEnsayo} vacio="Sin programar" />
+          <Dato nombre="Horas estimadas" valor={tarea.horasEstimadas} vacio="Sin estimar" />
+          <Dato nombre="Código de piezas" valor={tarea.piezasCodigo} />
+          <Dato nombre="Cantidad de piezas" valor={tarea.piezasCantidad} />
+          <Dato nombre="Otros equipos" valor={tarea.otrosEquipos} />
+          {tarea.ruta && <div className="timing-ficha-ancho">
+            <dt>Ruta</dt>
+            <dd className="timing-ficha-ruta">
+              <span>{tarea.ruta}</span>
+              <BotonCopiar valor={tarea.ruta} etiqueta="Copiar" copiado="Copiado" error="No se pudo copiar" />
+            </dd>
+          </div>}
+        </dl>
+      </>}
+    </div>
+    <div className="timing-ficha-seccion">
+      <h4>Seguimiento</h4>
+      <dl className="timing-datos timing-ficha-datos">
+        {enEdicion && !gestiona && <Dato nombre="Responsable" valor={responsable} vacio="Sin determinar" />}
+        <Dato nombre="Técnico" valor={tarea.tecnicoNombre || tarea.tecnicoOrigen || tarea.tecnico} vacio="Sin asignar" />
+        <Dato nombre="Prioridad" valor={tarea.prioridad} />
+        <Dato nombre="Orden diario" valor={tarea.ordenDiario} />
+        <Dato nombre="Horas registradas" valor={tarea.horasRegistradas} />
+        <Dato nombre="Horas pendientes" valor={tarea.horasPendientes} />
+        {tarea.estado === 'cerrada' && <Dato nombre="Horas reales" valor={tarea.horasReales} />}
+        <Dato nombre="Fecha de cierre" valor={tarea.fechaCierre} />
+        <Dato nombre="Motivo del ajuste" valor={tarea.motivoAjuste} />
+        {tarea.comentarioCierre && <div className="timing-ficha-ancho">
+          <dt>Comentario de cierre</dt><dd className="timing-ficha-texto">{tarea.comentarioCierre}</dd>
+        </div>}
+      </dl>
+    </div>
+    {!!tarea.avances?.length && <details className="timing-seccion" open>
       <summary>Avances ({tarea.avances.length})</summary>
       <ul className="timing-eventos">{tarea.avances.map((a, i) => <li key={i}><b>{a.fecha} · {a.autor}</b>
         <span>{a.horas} h trabajadas{a.pendientes == null ? '' : ' · ' + a.pendientes + ' h pendientes'}</span>
         {a.comentario && <p>{a.comentario}</p>}
       </li>)}</ul>
     </details>}
-    {!formulario && !!tarea.historial?.length && <details className="timing-seccion">
+    {!!tarea.historial?.length && <details className="timing-seccion" open>
       <summary>Historial de cambios</summary>
       <ul className="timing-eventos">{tarea.historial.map((h, i) => <li key={i}>
         <b>{ACCIONES[h.accion] || h.accion} · {h.autor}</b><span>{new Date(h.fecha).toLocaleString('es-ES')}</span>
@@ -281,7 +317,7 @@ export function DetalleTiming({ tarea, sesion, opciones, ocupado, operar, volver
         {typeof h.datos.comentario === 'string' && h.datos.comentario && <p>{h.datos.comentario}</p>}
       </li>)}</ul>
     </details>}
-    {!formulario && tarea.legado && <details className="timing-seccion">
+    {tarea.legado && <details className="timing-seccion">
       <summary>Datos originales del Excel · {tarea.origenId}</summary>
       <dl className="timing-datos legado">{Object.entries(tarea.legado).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     </details>}

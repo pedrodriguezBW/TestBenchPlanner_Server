@@ -12,9 +12,8 @@ import java.util.Set;
 /**
  * Calendario laboral: fines de semana y festivos.
  *
- * Igual que en la 4.9.4 (discrepancia D6, se conserva): el calendario es de
- * cada usuario, contiene los festivos de UN año (el elegido en Configuración →
- * Calendario, por defecto el del primer uso) y se puede editar a mano.
+ * Configuración operativa del planificador. El año activo no filtra esta lista:
+ * las fechas explícitas de otros años también cuentan. El archivo anual se guarda aparte.
  */
 public final class Calendario {
 

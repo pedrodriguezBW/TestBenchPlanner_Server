@@ -2,25 +2,22 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
 import type { EnsayoHorario, GestionHorarios, Horario, ParadaHorario, VistaPreviaHorario } from '../../api/tipos';
 import { usePlanificador } from '../../estado/Planificador';
-import { codigosArea, nombresArea, normalizarArea } from '../../utilidades/areas';
 import { fmt } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
+import { catalogoHorarios, ensayosVisibles, proponerFiltro, resolverFiltros, type SeleccionHorario } from './filtrosHorarios';
 
 /*
  * Configuration › Test Calendar / Working Hours (D59). Horario de trabajo de
  * cada ensayo: jornada (24 h, 8 h 06–14 o 16 h 06–22), hora de inicio el
  * primer día y de fin el último, fines de semana y festivos (como el ensayo o
  * anulados aquí), horas de setup, paradas (por franjas de media hora en la
- * rejilla o por horas, afectando o no a los turnos) y una nota. Todos lo ven;
- * solo un Admin o un Lab User lo cambia, y solo con la base de datos del
+ * rejilla o por horas, afectando o no a los turnos) y una nota. Solo un Admin
+ * o un Lab User entra aquí, y solo hay edición con la base de datos del
  * servidor (PostgreSQL). La vista previa (horas facturables por periodo) la
  * calcula el backend con las mismas reglas que la hoja mensual (D60).
  */
 
 const estiloSelect = { padding: 6, borderRadius: 6, background: 'var(--navy)', color: 'var(--text)', border: '1px solid var(--line)', fontSize: 12 };
-
-/** Ensayos cerrados que se listan: los que acabaron en los últimos 3 meses. */
-const DIAS_CERRADOS = 92;
 
 const VENTANA: Record<number, [number, number]> = { 24: [0, 1440], 8: [360, 840], 16: [360, 1320] };
 
@@ -88,19 +85,16 @@ export function HorarioEnsayos() {
   const { vista, soloLectura, mostrarMensaje } = usePlanificador();
   const [gestion, setGestion] = useState<GestionHorarios | null>(null);
   const [sinServicio, setSinServicio] = useState(false);
-  const bancosOrdenados = useMemo(() => {
-    if (!vista) return [] as { area: string; categoria: string; banco: string }[];
-    const codigos = codigosArea(vista);
-    return codigos.flatMap((c) => vista.grupos.filter((g) => normalizarArea(g.area, vista) === c)
-      .flatMap((g) => g.bancos.map((b) => ({ area: c, categoria: g.nombre, banco: b.nombre }))));
-  }, [vista]);
-  const [banco, setBanco] = usePreferencia<string>('tbp_horario_banco', '');
-  const bancoElegido = bancosOrdenados.some((b) => b.banco === banco) ? banco : (bancosOrdenados[0]?.banco ?? '');
-  const [ensayos, setEnsayos] = useState<EnsayoHorario[] | null>(null);
-  const [errorBanco, setErrorBanco] = useState<string | null>(null);
-  const [elegido, setElegido] = useState<string | null>(null);
-  const [borrador, setBorrador] = useState<Horario | null>(null);
-  const [cambiado, setCambiado] = useState(false);
+  const catalogo = useMemo(() => catalogoHorarios(vista), [vista]);
+  const [preferencia, setPreferencia] = usePreferencia<SeleccionHorario | null>('tbp_horario_filtros', null);
+  const [bancoAnterior] = usePreferencia('tbp_horario_banco', '');
+  const { seleccion, categorias, bancos } = resolverFiltros(catalogo, preferencia, bancoAnterior);
+  const banco = seleccion.banco;
+  const alcance = JSON.stringify(seleccion);
+  const [recarga, setRecarga] = useState(0);
+  const [carga, setCarga] = useState<{ alcance: string; recarga: number; ensayos: EnsayoHorario[]; error?: string } | null>(null);
+  const [eleccion, setEleccion] = useState<{ alcance: string; id: string } | null>(null);
+  const [edicion, setEdicion] = useState<Horario | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [previa, setPrevia] = useState<VistaPreviaHorario | null>(null);
   const [errorPrevia, setErrorPrevia] = useState<string | null>(null);
@@ -111,27 +105,22 @@ export function HorarioEnsayos() {
     apiHorarios.gestion().then((g) => { setGestion(g); setSinServicio(false); }).catch(() => setSinServicio(true));
   }, []);
 
-  const cargarBanco = (mantener?: string | null) => {
-    if (!bancoElegido) return;
-    setErrorBanco(null);
-    apiHorarios.banco(bancoElegido)
-      .then((d) => {
-        setEnsayos(d.ensayos);
-        const sigue = mantener ? d.ensayos.find((e) => e.id === mantener) : undefined;
-        if (sigue) {
-          setBorrador(limpio(sigue.horario));
-          setCambiado(false);
-        } else {
-          setElegido(null);
-          setBorrador(null);
-        }
-      })
-      .catch((e: Error) => { setEnsayos([]); setErrorBanco(e.message); });
-  };
-  useEffect(() => { setElegido(null); setBorrador(null); setPrevia(null); cargarBanco(null); }, [bancoElegido]); // eslint-disable-line react-hooks/exhaustive-deps
+  const disponible = !!gestion?.editable;
+  useEffect(() => {
+    if (!disponible || !banco) return;
+    let vigente = true;
+    apiHorarios.banco(banco)
+      .then(({ ensayos }) => { if (vigente) setCarga({ alcance, recarga, ensayos }); })
+      .catch((e: Error) => { if (vigente) setCarga({ alcance, recarga, ensayos: [], error: e.message }); });
+    return () => { vigente = false; };
+  }, [disponible, banco, alcance, recarga]);
 
-  const puedeEditar = !!gestion?.editable && !!gestion?.puedeEditar && !soloLectura;
-  const actual = ensayos?.find((e) => e.id === elegido) ?? null;
+  const datos = banco && carga?.alcance === alcance && carga.recarga === recarga ? carga : null;
+  const puedeEditar = disponible && !!gestion?.puedeEditar && !soloLectura;
+  const elegido = eleccion?.alcance === alcance ? eleccion.id : null;
+  const actual = datos?.ensayos.find((e) => e.id === elegido) ?? null;
+  const guardadoLimpio = actual ? limpio(actual.horario) : null;
+  const borrador = actual ? edicion ?? guardadoLimpio : null;
 
   // Vista previa (backend) del horario que se está editando, medio segundo después del último cambio.
   const claveBorrador = borrador ? JSON.stringify(borrador) : '';
@@ -145,7 +134,7 @@ export function HorarioEnsayos() {
         .catch((e: Error) => { if (vigente) setErrorPrevia(e.message); });
     }, 450);
     return () => { vigente = false; window.clearTimeout(t); };
-  }, [elegido, claveBorrador, actual?.inicio, actual?.fin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [alcance, elegido, claveBorrador, actual?.inicio, actual?.fin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!vista) return null;
 
@@ -162,36 +151,45 @@ export function HorarioEnsayos() {
   }
   if (!gestion) return <div className="empty">Loading&hellip;</div>;
 
-  const nombres = nombresArea(vista);
-  const hoy = vista.hoy;
-  const limiteCerrados = new Date(Date.parse(`${hoy}T00:00:00Z`) - DIAS_CERRADOS * 86400000).toISOString().slice(0, 10);
-  const lista = (ensayos ?? []).filter((e) => !e.especial && (!e.cerrado || (verCerrados && (e.fin ?? '') >= limiteCerrados)));
+  const anio = vista.hoy.slice(0, 4);
+  const lista = ensayosVisibles(datos?.ensayos ?? [], verCerrados, anio);
+  const confirmarSalida = () => !ocupado && (!edicion || window.confirm('Discard the unsaved changes of the current test?'));
 
-  const elegir = (e: EnsayoHorario) => {
-    if (e.id === elegido) return;
-    if (cambiado && !window.confirm('Discard the unsaved changes of the current test?')) return;
-    setElegido(e.id);
-    setBorrador(limpio(e.horario));
-    setCambiado(false);
+  const cambiarFiltro = (cambio: Partial<SeleccionHorario>) => {
+    const siguiente = proponerFiltro(catalogo, seleccion, cambio, confirmarSalida);
+    if (!siguiente) return;
+    setPreferencia(siguiente);
+    setRecarga((n) => n + 1);
+    setEleccion(null);
+    setEdicion(null);
     setPrevia(null);
+    setErrorPrevia(null);
+  };
+  const recargar = () => {
+    if (!banco || !confirmarSalida()) return;
+    setEdicion(null);
+    setRecarga((n) => n + 1);
+  };
+  const elegir = (e: EnsayoHorario) => {
+    if (e.id === elegido || !confirmarSalida()) return;
+    setEleccion({ alcance, id: e.id });
+    setEdicion(null);
+    setPrevia(null);
+    setErrorPrevia(null);
   };
   const cambiar = (c: Partial<Horario>) => {
-    if (!borrador) return;
-    setBorrador({ ...borrador, ...c });
-    setCambiado(true);
+    if (borrador) setEdicion({ ...borrador, ...c });
   };
 
   const aplicar = async (accion: () => Promise<EnsayoHorario>) => {
     setOcupado(true);
     try {
       const nuevo = await accion();
-      setEnsayos((l) => (l ?? []).map((x) => (x.id === nuevo.id ? nuevo : x)));
-      setBorrador(limpio(nuevo.horario));
-      setCambiado(false);
+      setCarga((l) => l?.alcance === alcance && l.recarga === recarga
+        ? { ...l, ensayos: l.ensayos.map((x) => (x.id === nuevo.id ? nuevo : x)) } : l);
+      setEdicion(null);
     } catch (e) {
-      // Conflicto (otra persona lo ha cambiado) u otra regla: se avisa y se vuelve a leer lo guardado.
       mostrarMensaje(e instanceof Error ? e.message : String(e));
-      cargarBanco(elegido);
     } finally {
       setOcupado(false);
     }
@@ -199,15 +197,14 @@ export function HorarioEnsayos() {
   const guardar = () => { if (actual && borrador) void aplicar(() => apiHorarios.guardar(actual.id, borrador, actual.version)); };
   const restablecer = () => {
     if (!actual) return;
-    if (!window.confirm('Reset this test to the default working hours (24 h, weekends as the test, no stops)?')) return;
+    if (!window.confirm('Reset this test and discard any unsaved changes? The default is 24 h, weekends as the test, and no stops.')) return;
     void aplicar(() => apiHorarios.restablecer(actual.id, actual.version));
   };
-  const descartar = () => { if (actual) { setBorrador(limpio(actual.horario)); setCambiado(false); } };
+  const descartar = () => setEdicion(null);
 
   // Qué partes del horario tienen cambios sin guardar (para la barra de acciones).
-  const guardadoLimpio = actual ? limpio(actual.horario) : null;
   const partes: string[] = [];
-  if (cambiado && borrador && guardadoLimpio) {
+  if (edicion && borrador && guardadoLimpio) {
     const ajustes = (h: Horario) => JSON.stringify([h.jornada, deTarde(h), h.horaInicio, h.horaFin, h.finDeSemana, h.setupHoras, h.nota]);
     if (ajustes(borrador) !== ajustes(guardadoLimpio)) partes.push('settings');
     const conFranjas = (h: Horario) => h.paradas.some((p) => p.metodo === 'franjas');
@@ -216,7 +213,6 @@ export function HorarioEnsayos() {
     if (sinFranjas(borrador) !== sinFranjas(guardadoLimpio)) partes.push('stops');
     if (franjas(borrador) !== franjas(guardadoLimpio) && (conFranjas(borrador) || conFranjas(guardadoLimpio))) partes.push('half-hour grid');
   }
-  const hayCambios = cambiado && partes.length > 0;
 
   return (
     <div className="sec" style={{ maxWidth: 'none' }} id="horario-ensayos" data-solo-nueva="">
@@ -229,24 +225,34 @@ export function HorarioEnsayos() {
         {gestion.facturacionHorasDesde ? <> Billing uses these hours from <b>{gestion.facturacionHorasDesde}</b>.</> : ' Hour-based billing is not enabled yet (Billing \u203a Configuration).'}
       </div>
       <div className="tools" style={{ marginBottom: 10 }}>
-        <span>Bench</span>
-        <select id="horario-banco" style={estiloSelect} value={bancoElegido}
-          onChange={(e) => { if (!cambiado || window.confirm('Discard the unsaved changes?')) { setCambiado(false); setBanco(e.target.value); } }}>
-          {codigosArea(vista).map((c) => {
-            const delArea = bancosOrdenados.filter((b) => b.area === c);
-            return delArea.length ? (
-              <optgroup key={c} label={nombres[c] ?? c}>
-                {delArea.map((b) => <option key={b.banco} value={b.banco}>{b.banco} &middot; {b.categoria}</option>)}
-              </optgroup>
-            ) : null;
-          })}
+        <label htmlFor="horario-area">Area</label>
+        <select id="horario-area" style={estiloSelect} value={seleccion.area} disabled={ocupado || !catalogo.length}
+          onChange={(e) => cambiarFiltro({ area: e.target.value })}>
+          {!catalogo.length && <option value="">No areas</option>}
+          {catalogo.map((a) => <option key={a.clave} value={a.clave}>{a.nombre}</option>)}
         </select>
-        <label style={{ fontSize: 12 }}><input type="checkbox" checked={verCerrados} onChange={(e) => setVerCerrados(e.target.checked)} /> Closed tests of the last 3 months</label>
-        <button className="btn ghost sm" onClick={() => cargarBanco(elegido)}>&#8635; Reload</button>
+        <label htmlFor="horario-categoria">Category</label>
+        <select id="horario-categoria" style={estiloSelect} value={seleccion.categoria} disabled={ocupado || !categorias.length}
+          onChange={(e) => cambiarFiltro({ categoria: e.target.value })}>
+          {!categorias.length && <option value="">No categories</option>}
+          {categorias.map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
+        </select>
+        <label htmlFor="horario-banco">Bench</label>
+        <select id="horario-banco" style={estiloSelect} value={banco} disabled={ocupado || !bancos.length}
+          onChange={(e) => cambiarFiltro({ banco: e.target.value })}>
+          {!bancos.length && <option value="">No benches</option>}
+          {bancos.map((b) => <option key={b.nombre} value={b.nombre}>{b.nombre}</option>)}
+        </select>
+        <label style={{ fontSize: 12 }}><input type="checkbox" checked={verCerrados} onChange={(e) => setVerCerrados(e.target.checked)} /> Closed tests in {anio}</label>
+        <button className="btn ghost sm" disabled={ocupado || !banco} onClick={recargar}>&#8635; Reload</button>
       </div>
-      {errorBanco && <div className="fac-error">{errorBanco}</div>}
+      {datos?.error && <div className="fac-error">{datos.error}</div>}
+      {edicion && !actual && <div className="fac-aviso" role="status">
+        The edited test is no longer in this list. Its unsaved changes have been kept.
+        {' '}<button className="btn ghost sm" disabled={ocupado} onClick={() => { if (confirmarSalida()) descartar(); }}>Discard unsaved changes</button>
+      </div>}
       {actual && borrador && (
-        <BarraAcciones ensayo={actual} editable={puedeEditar && !ocupado} ocupado={ocupado} partes={hayCambios ? partes : []}
+        <BarraAcciones ensayo={actual} editable={puedeEditar && !ocupado} ocupado={ocupado} partes={partes}
           bloqueado={!!errorPrevia} onGuardar={guardar} onDescartar={descartar} onRestablecer={restablecer} />
       )}
       <div className="horario-cuerpo">
@@ -254,7 +260,7 @@ export function HorarioEnsayos() {
           <table className="lst" id="horario-ensayos-lista">
             <thead><tr><th>Test</th><th>Dates &amp; schedule</th></tr></thead>
             <tbody>
-              {!lista.length && <tr><td colSpan={2}><div className="empty">No tests.</div></td></tr>}
+              {!lista.length && <tr><td colSpan={2}><div className="empty">{!banco ? 'No bench available.' : datos ? 'No tests.' : 'Loading…'}</div></td></tr>}
               {lista.map((e) => (
                 <tr key={e.id} data-id={e.id} className={e.id === elegido ? 'sel' : ''} style={{ cursor: 'pointer' }} onClick={() => elegir(e)}>
                   <td className="hl-test">
@@ -328,7 +334,7 @@ function BarraAcciones({ ensayo, editable, ocupado, partes, bloqueado, onGuardar
         <div className="ha-botones">
           <button className="btn" id="horario-guardar" disabled={!editable || !pendiente || bloqueado} onClick={onGuardar}
             title="Saves the settings, the stops and the half-hour grid of this test">&#128190; Save all changes</button>
-          <button className="btn ghost" disabled={!pendiente} onClick={onDescartar}
+          <button className="btn ghost" disabled={ocupado || !pendiente} onClick={onDescartar}
             title="Undo every unsaved change of this test (settings, stops and grid)">Discard all changes</button>
           <button className="btn ghost" id="horario-restablecer" disabled={!editable || !ensayo.guardado} onClick={onRestablecer}
             title="Delete the saved working hours of this test (settings, stops and grid) and go back to the defaults">&#8634; Reset test to defaults</button>

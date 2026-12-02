@@ -306,20 +306,44 @@ class ReconciliacionTresViasPostgresTest {
     }
 
     @Test
-    void unaSemanaDeKpiNoSeMezcla() {
+    void unaSemanaDeKpiNoSeMezcla() throws IOException {
         SharePointSimulado sp = new SharePointSimulado(tmp.resolve("sp-kpi"));
         new AlmacenesAuxiliaresLocales.HistoricoKpi(sp.datos).guardarFotos(List.of(fotoKpi(5, 1)));
         Path sharepoint = tmp.resolve("sharepoint-kpi");
         sp.exportar(sharepoint);
         base.almacenes.kpi().guardarFotos(List.of(fotoKpi(7, 0)));
 
+        // Simulación: por defecto vale entera la de SharePoint (D67) y queda como decisión revisable.
+        Path trabajo = tmp.resolve("trabajo-sim");
+        ObjectNode simulado = reconciliacion().ejecutar(exportacionBase, sharepoint, null, trabajo, true, 5000);
+        assertEquals("SIMULADO", simulado.path("resultado").asText(), simulado.toString());
+        assertEquals(1, simulado.path("semanasKpiRevisables").asInt(), simulado.toString());
+        assertTrue(simulado.path("avisos").toString().contains("se toma entera la de SharePoint"), simulado.toString());
+
+        // Eligiendo «local» en conflictos.json se queda entera la del servidor.
+        Path conflictos = trabajo.resolve("conflictos.json");
+        ObjectNode raiz = (ObjectNode) JsonJs.leerObjeto(java.nio.file.Files.readString(conflictos));
+        boolean cambiada = false;
+        for (JsonNode d : raiz.path("decisiones")) {
+            if ("SEMANA_KPI".equals(d.path("tipo").asText())) {
+                assertEquals("sharepoint", d.path("elegir").asText(), d.toString());
+                ((ObjectNode) d).put("elegir", "local");
+                cambiada = true;
+            }
+        }
+        assertTrue(cambiada, raiz.toString());
+        java.nio.file.Files.writeString(conflictos, raiz.toString());
+        ObjectNode servidor = reconciliacion().ejecutar(exportacionBase, sharepoint, conflictos, tmp.resolve("trabajo-local"), true, 5000);
+        assertEquals("SIMULADO", servidor.path("resultado").asText(), servidor.toString());
+        assertTrue(servidor.path("avisos").toString().contains("se toma entera la del servidor"), servidor.toString());
+
+        // Aplicada sin resoluciones: la semana de SharePoint, entera (sin mezclar con la del servidor).
         ObjectNode informe = reconciliacion().ejecutar(exportacionBase, sharepoint, null, tmp.resolve("trabajo"), false, 5000);
         assertEquals("IMPORTADO", informe.path("resultado").asText(), informe.toString());
         JsonNode fila = JsonJs.leerObjeto(base.bd.jdbc().queryForObject(
                 "SELECT fila_json FROM kpi_semana WHERE anio = 2030 AND cw = 5 AND org = 'THERMAL'", String.class));
-        assertEquals(7, fila.path("Benches").asInt(), "la semana del servidor, entera");
-        assertEquals(0, fila.path("DelayedDeclared").asInt(), "sin el retraso de la foto de SharePoint");
-        assertTrue(informe.path("avisos").toString().contains("se conserva entera la del servidor"), informe.toString());
+        assertEquals(5, fila.path("Benches").asInt(), "la semana de SharePoint, entera");
+        assertEquals(1, fila.path("DelayedDeclared").asInt(), "con el retraso de la foto de SharePoint");
     }
 
     @Test

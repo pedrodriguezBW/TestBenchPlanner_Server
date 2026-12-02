@@ -93,11 +93,15 @@ public class TimingPostgres {
         });
         ArrayNode personas = opciones.putArray("personas");
         bd.jdbc().query("SELECT u.email, u.titulo, EXISTS (SELECT 1 FROM timing_perfil p "
-                + "WHERE p.email = u.email AND p.perfil = 'tecnico') AS tecnico FROM usuario u ORDER BY u.titulo",
+                + "WHERE p.email = u.email AND p.perfil = 'tecnico') AS tecnico, "
+                + "EXISTS (SELECT 1 FROM timing_perfil p WHERE p.email = u.email AND p.perfil = 'coordinador') AS coordinador, "
+                + "EXISTS (SELECT 1 FROM timing_perfil p WHERE p.email = u.email AND p.perfil = 'solicitante') AS solicitante "
+                + "FROM usuario u ORDER BY u.titulo",
                 (ResultSet rs) -> {
                     if (acceso.gestiona() || acceso.email().equals(rs.getString(1))) {
                         personas.addObject().put("email", rs.getString(1)).put("nombre", rs.getString(2))
-                                .put("tecnico", rs.getBoolean(3)).put("responsable", true);
+                                .put("tecnico", rs.getBoolean("tecnico")).put("responsable", true)
+                                .put("coordinador", rs.getBoolean("coordinador")).put("solicitante", rs.getBoolean("solicitante"));
                     }
                 });
         ArrayNode equipos = opciones.putArray("equipos");

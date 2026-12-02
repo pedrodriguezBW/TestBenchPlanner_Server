@@ -1,5 +1,6 @@
 package com.borgwarner.tbp.integracion;
 
+import com.borgwarner.tbp.TestBenchPlannerApplication;
 import com.borgwarner.tbp.dominio.comun.JsonJs;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -132,6 +133,7 @@ class ApiLocalTest {
         ResponseEntity<JsonNode> r = http.getForEntity("http://127.0.0.1:" + puerto + "/api/v1/salud", JsonNode.class);
         assertEquals(200, r.getStatusCode().value());
         assertEquals("ok", r.getBody().path("estado").asText());
+        assertEquals(TestBenchPlannerApplication.VERSION, r.getBody().path("version").asText());
         boolean postgres = "postgresql".equals(r.getBody().path("almacen").asText());
         assertEquals(postgres ? "ok" : "no-aplica", r.getBody().path("baseDatos").asText());
         assertEquals(false, r.getBody().path("modoServidor").asBoolean());

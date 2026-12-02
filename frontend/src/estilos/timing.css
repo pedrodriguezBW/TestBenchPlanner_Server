@@ -88,9 +88,15 @@
 }
 .timing-menu a:hover { color: var(--timing-acento); }
 .timing-menu a[aria-current] { border-bottom-color: var(--timing-acento); color: var(--timing-tinta); }
+.timing-scroll {
+  flex: 1; min-height: 0; width: 100%; overflow: auto; color-scheme: light;
+}
 .timing-workspace {
-  min-width: 0; width: 100%; max-width: 1536px; align-self: center;
-  padding: 38px 48px 52px; color-scheme: light;
+  overflow: visible; min-width: 0; width: 100%; max-width: 1536px; margin-inline: auto;
+  padding: 38px 48px 52px;
+}
+@media print {
+  .timing-scroll { overflow: visible; }
 }
 .timing-workspace :is(a, button, input, select, textarea, summary):focus-visible, .timing-menu a:focus-visible {
   outline: 2px solid var(--timing-acento); outline-offset: 2px;
@@ -152,6 +158,15 @@
 .timing-form { display: grid; gap: 14px; }
 .timing-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 12px; }
 .timing-campo { display: grid; align-content: start; gap: 5px; min-width: 0; }
+/* Comparte una pista para las etiquetas y otra para los controles de cada fila. */
+@supports (grid-template-rows: subgrid) {
+  .timing-form-grid > .timing-campo {
+    grid-row: span 2; grid-template-rows: subgrid; row-gap: 5px; align-content: normal;
+  }
+  .timing-form-grid > .timing-campo > :last-child { align-self: start; }
+  .timing-form-grid > .timing-alta-equipo { grid-row: span 2; }
+}
+.timing-ayuda-campo { margin: 0; color: var(--timing-suave); font-size: 12px; }
 .timing-campo > span, .timing-datos dt { color: var(--timing-suave); font-size: 12px; font-weight: 650; }
 .timing-campo output { padding: 8px 0; font-size: 14px; }
 .timing-workspace .f {
@@ -233,9 +248,6 @@
   .timing-workspace { padding: 28px; }
   .timing-contenido.con-detalle { grid-template-columns: minmax(0, 1fr); }
   .timing-contenido.con-detalle .timing-detalle { grid-row: 1; }
-}
-@media (min-width: 1081px) {
-  .timing-workspace .timing-detalle { max-height: max(40vh, calc(100dvh - 240px)); overflow: auto; }
 }
 @media (max-width: 720px) {
   .timing-shell header.topbar { gap: 9px 14px; padding: 10px 16px; }

@@ -12,7 +12,7 @@
  * deja navegar por todas las semanas del año sin servidor.
  */
 import type {
-  BloqueKpi, BloquesKpi, EstadoFotoSemana, FilaEstadistica, FilaOcupacion, Historico, Sesion, SerieTendencia, TablaOcupacion, Tendencia, Vista,
+  AvisoSugerencia, BloqueKpi, BloquesKpi, EstadoFotoSemana, FilaEstadistica, FilaOcupacion, Historico, Sesion, SerieTendencia, TablaOcupacion, Tendencia, Vista,
 } from './tipos';
 import { dia, iso, lunesDe, semanaIso, sumarDias } from '../utilidades/fechas';
 import { AREA_TERMICOS, cumpleFiltro, normalizarArea } from '../utilidades/areas';
@@ -23,6 +23,8 @@ export interface SemanaFoto {
   k: [number, number, number, number];
   /** Lo mismo que k con solo los ensayos de cada responsable (si no aparece, todo ceros). */
   r?: Record<string, [number, number, number, number]>;
+  /** Detalle de sugerencias; no existe en fotos antiguas. */
+  s?: AvisoSugerencia[];
 }
 
 /** GET /api/v1/indicadores/foto-solo-lectura */
@@ -93,23 +95,31 @@ function semanaDe(foto: FotoSoloLectura, lunes: string): number {
   return i;
 }
 
-function bloque(foto: FotoSoloLectura, i: number, filtro: string, responsable: string | null): BloqueKpi {
+function bloque(foto: FotoSoloLectura, i: number, filtro: string, responsable: string | null, detalle: boolean): BloqueKpi {
   const b: BloqueKpi = { total: 0, benches: 0, accr: 0, delayed: 0, sug: 0 };
+  const sugerencias: AvisoSugerencia[] = [];
+  let completo = detalle && responsable === null;
   bancosDelFiltro(foto, filtro).forEach(({ nombre }) => {
     b.total++;
     const s = foto.indicadores.bancos[nombre]?.[i];
     const v = !s ? undefined : responsable === null ? s.k : s.r?.[responsable];
     if (!v) return;
     b.benches += v[0]; b.accr += v[1]; b.delayed += v[2]; b.sug += v[3];
+    if (completo && v[3] > 0) {
+      const avisos = s?.s;
+      if (avisos && avisos.length === v[3]) sugerencias.push(...avisos);
+      else completo = false;
+    }
   });
+  if (completo) b.sugerencias = sugerencias;
   return b;
 }
 
-export function bloquesFoto(foto: FotoSoloLectura, lunes: string, filtro: string, responsable: string | null): BloquesKpi {
+export function bloquesFoto(foto: FotoSoloLectura, lunes: string, filtro: string, responsable: string | null, detalle = false): BloquesKpi {
   const l = iso(lunesDe(dia(lunes) ?? dia(foto.vista.hoy)!));
   const i = semanaDe(foto, l);
   semanaDe(foto, iso(sumarDias(dia(l)!, 7)));
-  return { estaSemana: bloque(foto, i, filtro, responsable), siguiente: bloque(foto, i + 1, filtro, responsable) };
+  return { estaSemana: bloque(foto, i, filtro, responsable, detalle), siguiente: bloque(foto, i + 1, filtro, responsable, detalle) };
 }
 
 const pct = (busy: number, cap: number) => (cap ? Math.round((100 * busy) / cap) : 0);
@@ -210,7 +220,7 @@ export function responderFoto(foto: FotoSoloLectura, metodo: string, ruta: strin
       case '/api/v1/recursos': return { resources: [], blocks: [] };
       case '/api/v1/aprobaciones': return [];
       case '/api/v1/indicadores/bloques':
-        return bloquesFoto(foto, q('lunes') || foto.vista.hoy, q('org') || 'ALL', url.searchParams.has('responsable') ? q('responsable') ?? '' : null);
+        return bloquesFoto(foto, q('lunes') || foto.vista.hoy, q('org') || 'ALL', q('responsable'), q('detalleSugerencias') === 'true');
       case '/api/v1/indicadores/tabla-ocupacion': return tablaFoto(foto, q('desde') ?? '', q('hasta') ?? '', q('org') || 'ALL');
       case '/api/v1/indicadores/tendencia':
         return tendenciaFoto(foto, Number(q('cwDesde')) || 0, Number(q('cwHasta')) || 0, q('org') || 'ALL');

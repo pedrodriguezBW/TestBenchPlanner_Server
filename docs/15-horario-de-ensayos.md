@@ -7,11 +7,18 @@ local no hay horarios y la facturación es la de siempre.
 
 ## 1. Qué es
 
-Pestaña **Configuration › 🕒 Test Calendar / Working Hours**. Todos la ven; solo un
-**Admin** o un **Lab User** la cambia. Arriba se elige el banco (agrupados por
-área); a la izquierda, sus ensayos (abiertos primero y, si se marca, los cerrados de
-los últimos 3 meses) con fechas, opción Weekend, jornada y ⚠ si Working Hours
-contradice la opción Weekend; a la derecha, el editor del ensayo elegido.
+Pestaña **Configuration › 🕒 Test Calendar / Working Hours** para **Admin** y
+**Lab User**. Arriba se elige **Area → Category → Bench** desde el catálogo. Si
+un área no tiene categorías o una categoría no tiene bancos, no se consulta ningún
+banco. Al cambiar de banco, categoría, área o ensayo, o al recargar, se pide
+confirmación si hay cambios sin guardar.
+
+A la izquierda aparecen los ensayos abiertos del banco y, si está marcado
+**Closed tests in AAAA**, también los cerrados cuyo fin real (`fin` del API) cae
+entre el 1 de enero y el 31 de diciembre inclusive del año de `hoy` del backend.
+Los ensayos especiales no se muestran. La lista enseña las fechas, Weekend, la
+jornada y ⚠ si Working Hours contradice la opción Weekend; a la derecha está el
+editor del ensayo elegido.
 
 | Campo | Valores | Por defecto |
 |---|---|---|

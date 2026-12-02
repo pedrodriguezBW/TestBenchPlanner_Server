@@ -613,8 +613,19 @@ sirve la interfaz clásica (en modo servidor, un aviso «Falta la interfaz»).
 - **`/clasico`**: HTML 4.9.4 original sobre el backend Java. **No disponible en
 modo servidor** (D48), igual que la API antigua `/api/*` salvo `/api/heartbeat` y `/api/shutdown`.
 - **`GET /api/v1/exportaciones/plantilla-solo-lectura`**: el mismo HTML, base de 📤 Export read-only.
-- **`/api/v1/calendario`**: con PostgreSQL es el calendario común (`compartido: true`);
-cambiarlo exige Admin (D46).
+- **`/api/v1/calendario`**: contrato operativo (año activo, regla y festivos que usa el plan).
+  `PUT` y `POST /anio` conservan sus acciones históricas; `POST /anio` aún regenera Vigo y activa el año indicado.
+- **`/api/v1/calendario/archivo`**: en Calendar, Year y Month consultan únicamente festivos.
+  `GET /archivo` muestra el año activo y `GET /archivo/{anio}` consulta otro sin cambiar nada;
+  `GET /archivo/{anio}/vigo` previsualiza la plantilla de Vigo (no sustituye la revisión de fechas oficiales).
+  **Apply changes** (`PUT /archivo/{anio}`) guarda solo ese año si se envía `festivos`, cambia
+  el año operativo solo con `activar: true`, y la regla global solo si se envía `saltarFestivos`.
+  Archivar otro año por sí solo no añade festivos al plan. El cálculo previo por fechas explícitas
+  (incluso de otro año) se conserva en la lista operativa hasta activar otro año o sustituirla por la API antigua.
+  PostgreSQL es común (`compartido: true`); en modo local es de este PC. Todos los perfiles pueden consultar el calendario y seleccionar días. Solo Admin puede escribir en la API v1 en ambos modos.
+  V11 copia los festivos existentes al archivo por año de la fecha sin cambiar los datos operativos.
+  `calendario.json` mantiene `year`, `skipHolidays` y `holidays` y añade `holidaysByYear` al guardar.
+  La exportación JSON 4.9.4 sigue siendo solo del calendario operativo; no es una copia del archivo multianual.
 - **`/api/v1/*`**: API usada por React para sesión, planificación, campos,
 operaciones, cierre, configuración, aprobaciones, recursos e indicadores
 (`/api/v1/indicadores/bloques`, `tabla-ocupacion`, `tendencia`, `foto-semanal`,

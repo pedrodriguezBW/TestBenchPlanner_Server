@@ -9,9 +9,14 @@ import com.borgwarner.tbp.dominio.planificacion.Planificacion;
 import com.borgwarner.tbp.dominio.planificacion.ResultadoPlan;
 import com.borgwarner.tbp.dominio.planificacion.Sugerencias;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -23,7 +28,18 @@ import java.util.function.Predicate;
 public final class IndicadoresSemana {
 
     /** Bloque del dashboard («Esta semana», «Semana que viene»). Nombres como en la 4.9.4. */
-    public record Bloque(int total, int benches, int accr, int delayed, int sug) {
+    public record Bloque(int total, int benches, int accr, int delayed, @JsonIgnore List<AvisoSugerencia> sugerencias) {
+        public Bloque {
+            sugerencias = List.copyOf(sugerencias);
+        }
+
+        @JsonProperty("sug")
+        public int sug() {
+            return sugerencias.size();
+        }
+    }
+
+    public record AvisoSugerencia(String banco, String id, String proyecto, String tipo) {
     }
 
     /** KPI de la semana que se guardan en la foto semanal. */
@@ -47,7 +63,8 @@ public final class IndicadoresSemana {
         LocalDate domingo = lunes.plusDays(6);
         int total = 0;
         Set<String> bancosConCarga = new HashSet<>();
-        int corriendo = 0, enRetraso = 0, conSugerencia = 0;
+        int corriendo = 0, enRetraso = 0;
+        List<AvisoSugerencia> sugerencias = new ArrayList<>();
         for (String banco : planificacion.bancos()) {
             if (!filtroBancos.test(banco)) {
                 continue;
@@ -75,11 +92,11 @@ public final class IndicadoresSemana {
                     enRetraso++;
                 }
                 if (Sugerencias.abierta(e, p, plan.contexto())) {
-                    conSugerencia++;
+                    sugerencias.add(new AvisoSugerencia(banco, e.id(), e.texto("project"), e.tipo()));
                 }
             }
         }
-        return new Bloque(total, bancosConCarga.size(), corriendo, enRetraso, conSugerencia);
+        return new Bloque(total, bancosConCarga.size(), corriendo, enRetraso, sugerencias);
     }
 
     public static Semana semana(Planificacion planificacion, ResultadoPlan plan, LocalDate lunes, Predicate<String> filtroBancos) {

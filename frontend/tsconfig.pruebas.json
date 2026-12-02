@@ -12,8 +12,11 @@
     "src/estado/operacionesOptimistas.ts",
     "src/estado/colaConfiguracion.ts",
     "src/utilidades/ganttModerno.ts",
+    "src/utilidades/aprobaciones.ts",
+    "src/utilidades/responsables.ts",
     "src/bloques/timing/modelo.ts",
     "src/bloques/configuracion/nombresProyecto.ts",
+    "src/bloques/configuracion/filtrosHorarios.ts",
     "src/api/tipos.ts"
   ]
 }

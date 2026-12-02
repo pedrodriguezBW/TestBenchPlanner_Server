@@ -95,3 +95,63 @@ tr.guardando-fila > td { opacity: .6; }
 
 /* 📤 Foto de solo lectura: sin servidor no hay exportación a Excel. */
 .foto .xbtn{display:none!important}
+
+/* Avisos de sugerencias del Dashboard. */
+.kpi-sugerencias > summary { cursor: pointer; }
+.kpi-sugerencias > ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.kpi-sugerencias button { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+
+/* Configuration · Approval IDs */
+.sec.approval-catalog { max-width: 82rem; min-width: 0; container-type: inline-size; }
+.approval-catalog > .view-head { justify-content: space-between; flex-wrap: wrap; }
+.approval-catalog-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 14px; }
+.approval-catalog-filters > :first-child { flex: 1 1 16rem; }
+.approval-catalog label { display: grid; min-width: 0; gap: 4px; color: var(--muted); font-size: 13px; }
+.approval-catalog .f { min-width: 0; }
+.approval-catalog select.f { background: var(--navy); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.approval-sort-summary { margin: 0 0 8px; }
+.approval-catalog-table table.done { table-layout: fixed; }
+.approval-catalog-table table.done :is(th, td) { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.approval-col-id { width: 6rem; }
+.approval-col-requester { width: 25%; }
+.approval-col-status { width: 7.5rem; }
+.approval-col-actions { width: 8rem; }
+.approval-sort-button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.approval-sort-button:disabled { cursor: default; }
+.approval-sort-button:not(:disabled):hover, .approval-catalog-table [aria-sort] .approval-sort-button { color: var(--turq2); }
+.approval-sort-button:focus-visible { outline: 2px solid var(--turq); outline-offset: 2px; }
+.approval-row-actions, .approval-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.approval-pagination { justify-content: center; margin-top: 12px; }
+.approval-mobile-label { display: none; }
+
+@media (max-width: 40rem) {
+  .layout:has(> main > .approval-catalog) { flex-direction: column; }
+  .layout:has(> main > .approval-catalog) > nav.side {
+    width: auto; max-height: 7rem; border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .layout:has(> main > .approval-catalog) > main { min-height: 0; padding-inline: .75rem; }
+}
+
+@container (max-width: 38rem) {
+  .approval-catalog-table table.done, .approval-catalog-table :is(thead, tbody, tr, th, td) { display: block; }
+  .approval-catalog-table thead tr { display: flex; flex-wrap: wrap; background: var(--panel2); }
+  .approval-catalog-table table.done th { position: static; width: auto; }
+  .approval-catalog-table table.done th:is(.approval-col-service, .approval-col-status, .approval-col-actions) {
+    position: absolute; width: 1px; height: 1px; padding: 0; border: 0; clip-path: inset(50%);
+  }
+  .approval-catalog-table .approval-data-row { border-bottom: 1px solid var(--line); padding-block: 5px; }
+  .approval-catalog-table table.done .approval-data-row td {
+    display: grid; grid-template-columns: min(40%, 6.5rem) minmax(0, 1fr); align-items: start; gap: 6px; border: 0;
+  }
+  .approval-mobile-label { display: block; color: var(--muted); font-weight: 600; }
+}
+.approval-inline { background: var(--navy); border: 1px solid var(--turq); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.approval-catalog-table .approval-inline { margin: 0; }
+.approval-inline h3 { margin: 0 0 8px; }
+.approval-edit-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 10px; min-width: 0; margin: 0; border: 0; padding: 0; }
+.approval-inline-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.approval-error { color: var(--danger); }
+.resp-approval-alert section { margin-top: 10px; }
+.resp-approval-alert h3 { margin: 0 0 4px; font-size: 14px; }
+.resp-approval-alert ul { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
+.resp-approval-alert a.btn { display: block; text-decoration: none; white-space: normal; overflow-wrap: anywhere; }

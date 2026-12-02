@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { version as VERSION } from '../package.json';
 import { api } from './api/cliente';
 import { useConservarScroll } from './estado/useConservarScroll';
 import { VistaBanco } from './bloques/banco/VistaBanco';
@@ -13,6 +14,8 @@ import { ConfigBancos } from './bloques/configuracion/ConfigBancos';
 import { GestorAreas } from './bloques/configuracion/GestorAreas';
 import { HorarioEnsayos } from './bloques/configuracion/HorarioEnsayos';
 import { ConfigHerramientas } from './bloques/configuracion/ConfigHerramientas';
+import { VistaAprobaciones } from './bloques/configuracion/VistaAprobaciones';
+import { VistaCalendario } from './bloques/configuracion/VistaCalendario';
 import { ConfigProyectos } from './bloques/configuracion/ConfigProyectos';
 import { ConfigUsuarios } from './bloques/configuracion/ConfigUsuarios';
 import { RegistroActividad } from './bloques/configuracion/RegistroActividad';
@@ -36,7 +39,6 @@ import type { Vista } from './api/tipos';
  * lateral y la pantalla elegida.
  */
 
-const VERSION = '5.4.0';
 const WorkspaceTiming = lazy(() => import('./bloques/timing/WorkspaceTiming').then((m) => ({ default: m.WorkspaceTiming })));
 
 const SINCRONIZACION: Record<EstadoSincronizacion, [string, string]> = {
@@ -68,7 +70,7 @@ function recuperarRuta(clave: string, defecto: string) {
   try { return window.sessionStorage.getItem(clave) || defecto; } catch { return defecto; }
 }
 
-const PANTALLAS_CONFIGURACION = ['__benches__', '__areas__', '__horario__', '__rescfg__', '__projects__', '__users__', '__billing_config__'];
+const PANTALLAS_CONFIGURACION = ['__benches__', '__areas__', '__horario__', '__rescfg__', '__projects__', '__users__', '__approvals__', '__calendar__', '__billing_config__'];
 
 export function App() {
   const { vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, personas } = usePlanificador();
@@ -112,7 +114,7 @@ export function App() {
   }, [timingValido, vistaTiming, rutaTiming?.id]);
   useEffect(() => {
     const pantallas = ['__dash__', '__resp__', '__kpihist__', '__resources__', '__rescfg__', '__benches__', '__areas__',
-      '__horario__', '__projects__', '__users__', '__tools__', '__about__', '__activity__',
+      '__horario__', '__projects__', '__users__', '__approvals__', '__calendar__', '__tools__', '__about__', '__activity__',
       '__billing_sheet__', '__billing_registro__', '__billing_config__'];
     if (!rutaTiming && (pantallas.includes(pantalla) || vista?.grupos.some((g) => g.bancos.some((b) => b.nombre === pantalla)))) {
       setUltimaPlanner(actual || '#/');
@@ -206,20 +208,20 @@ export function App() {
       {!rutaTiming && <AvisoSinConexion copia={copiaSinConexion} />}
       {!rutaTiming && !foto && <Bienvenida sesion={sesion} />}
       {rutaTiming ? <div className="layout timing-layout">
-        {timingValido && sesion ? <>
-          <nav className="timing-menu" aria-label="Timing R&T">
+        {timingValido && sesion && <nav className="timing-menu" aria-label="Timing R&T">
             {vistas.map((v) => <a key={v} href={enlaceTiming(v)}
               aria-current={v === vistaTiming ? 'page' : undefined}>{VISTAS_TIMING[v]}</a>)}
-          </nav>
-          <Suspense fallback={<main id="main"><p className="hint">Cargando Timing R&amp;T…</p></main>}>
+          </nav>}
+        <div className="timing-scroll">
+          {timingValido && sesion ? <Suspense fallback={<main id="main" className="timing-workspace"><p className="hint">Cargando Timing R&amp;T…</p></main>}>
             <WorkspaceTiming vista={vistaTiming} id={rutaTiming.id} sesion={sesion} />
-          </Suspense>
-        </> : <main id="main"><section className="card">
-          <h2>Timing R&amp;T</h2>
-          <p role="status">{!sesion && sincronizacion === 'conectando' ? 'Comprobando acceso…' :
-            !puedeTiming ? 'Tu cuenta no tiene acceso a Timing R&T.' : 'Esta vista no existe o tu perfil no permite abrirla.'}</p>
-          <a className="btn ghost" href={puedeTiming ? enlaceTiming() : ultimaPlanner}>{puedeTiming ? 'Volver a Timing R&T' : 'Volver a TestBenchPlanner'}</a>
-        </section></main>}
+          </Suspense> : <main id="main" className="timing-workspace"><section className="card">
+            <h2>Timing R&amp;T</h2>
+            <p role="status">{!sesion && sincronizacion === 'conectando' ? 'Comprobando acceso…' :
+              !puedeTiming ? 'Tu cuenta no tiene acceso a Timing R&T.' : 'Esta vista no existe o tu perfil no permite abrirla.'}</p>
+            <a className="btn ghost" href={puedeTiming ? enlaceTiming() : ultimaPlanner}>{puedeTiming ? 'Volver a Timing R&T' : 'Volver a TestBenchPlanner'}</a>
+          </section></main>}
+        </div>
       </div> : <div className="layout">
         <nav className="side" id="side">
           <div className="menu-sec" style={{ marginTop: 0, borderTop: 'none', paddingTop: 0 }}>Overview</div>
@@ -242,6 +244,8 @@ export function App() {
           {esAdmin && pestana('__rescfg__', <>&#128296; Equipments List</>)}
           {(esAdmin || esEditor) && pestana('__projects__', <>&#128193; Projects</>)}
           {esAdmin && pestana('__users__', <>&#128100; Users/Rights Management</>)}
+          {pestana('__approvals__', <>&#128203; Approval IDs</>)}
+          {pestana('__calendar__', <>&#128197; Calendar</>)}
           {esAdmin && pestana('__tools__', <>&#128295; Tools</>)}
           {pestana('__about__', <>&#8505;&#65039; About</>)}
           {esAdmin && pestana('__activity__', <>&#128220; Activity log</>)}
@@ -266,6 +270,8 @@ export function App() {
           {/* Horario de los ensayos (D59, D62): solo Admin y Lab User, y solo con PostgreSQL. */}
           {vista && pantalla === '__horario__' && (esAdmin || esLabUser ? <HorarioEnsayos /> : <VistaDashboard />)}
           {vista && pantalla === '__users__' && (esAdmin ? <ConfigUsuarios /> : <VistaDashboard />)}
+          {vista && pantalla === '__approvals__' && <VistaAprobaciones />}
+          {vista && pantalla === '__calendar__' && <VistaCalendario />}
           {vista && pantalla === '__tools__' && (esAdmin ? <ConfigHerramientas /> : <VistaDashboard />)}
           {vista && pantalla === '__activity__' && (esAdmin ? <RegistroActividad /> : <VistaDashboard />)}
           {vista && pantalla === '__about__' && <AcercaDe version={VERSION} />}

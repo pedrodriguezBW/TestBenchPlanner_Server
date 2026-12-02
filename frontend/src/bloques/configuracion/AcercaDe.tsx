@@ -1,84 +1,4 @@
-import type { ReactNode } from 'react';
-import { CHANGELOG_4X } from './acercaDe494';
-
-/*
- * ℹ️ About: cabecera con la versión, Highlights (en inglés, como en la 4.9.4),
- * Changelog de la 5.x (en español) y, plegado al final, el changelog de la 4.x
- * copiado del HTML original (D26, D66).
- */
-
-interface Version {
-  version: string;
-  titulo: string;
-  fecha: string;
-  cambios: ReactNode[];
-}
-
-const HIGHLIGHTS: ReactNode[] = [
-  <>One shared <b>server</b> for the whole team (PostgreSQL, HTTPS) with personal accounts and roles: <b>Admin</b>, <b>Lab User</b>, <b>Editor</b> and <b>Read only</b>.</>,
-  <>Per-bench priority tables with drag &amp; drop, multi-select, duplicate and move-between-benches; benches grouped by <b>Area</b> with Area + Org filters.</>,
-  <>Auto scheduling with editable/forced start, committed dates, real start/end, Vigo holidays and weekend logic.</>,
-  <>Mandatory close-out window with real dates, final status, delay reason and downtime; Admin corrections are logged.</>,
-  <>Redesigned general Gantt: one colour per project, parallel lanes, occupancy per bench and a project focus mode with traceability.</>,
-  <>Dashboard KPIs and bench occupancy in % or hours; <b>KPI History</b> with an automatic weekly snapshot every night.</>,
-  <>Billing: monthly sheet like the Excel, billed by hours with a per-test <b>Working Hours</b> calendar, and <b>Tests by person</b>.</>,
-  <>Approval IDs managed in the app by an Admin.</>,
-  <><b>Timing R&amp;T</b>: laboratory task management with requests, planning, technician queues, daily order, progress and hours.</>,
-  <><b>Export read-only</b>: a single HTML file with the Thermal Benches plan, KPIs and history, viewable without the server.</>,
-];
-
-const CHANGELOG_5X: Version[] = [
-  {
-    version: '5.4', titulo: 'Exportación, KPI automáticos y migración segura', fecha: '25-nov-2026', cambios: [
-      <><b>Export read-only con la interfaz nueva.</b> Descarga un único .html que se abre sin servidor, con Dashboard, By Responsible, KPI History y los bancos, <b>solo del área Thermal Benches</b>. Se puede navegar por todas las semanas del año. No lleva usuarios, correos ni datos de otras áreas.</>,
-      <><b>Foto semanal de KPI automática.</b> El servidor guarda cada noche a las 23:55 la foto de la semana en curso y la del domingo la deja <b>cerrada</b>. El botón 📊 Update Yearly Status se mantiene. El Export read-only actualiza la foto sin preguntar.</>,
-      <><b>KPI History muestra cómo se tomó cada foto.</b> Nueva columna «Foto» (cuándo y si fue el botón, la automática o el export) y estado de cada semana: <i>En curso</i>, <i>Cerrada</i> o <i>Provisional</i>, con aviso si alguna semana quedó provisional.</>,
-      <><b>Importación desde SharePoint sin perder lo hecho en el servidor.</b> Se retira la importación que sustituía todo. La fusión comprueba que la exportación base es la correcta, no borra usuarios con perfil de Timing R&amp;T ni proyectos que use, nunca toca Timing, cuentas, horarios ni calendario, avisa de proyectos o bancos renombrados y hace una copia de seguridad antes de aplicar.</>,
-      <><b>Test Benches sin saltos.</b> Al cambiar un Equipment Type, añadir un banco o moverlo con las flechas, la página ya no vuelve arriba.</>,
-    ],
-  },
-  {
-    version: '5.3', titulo: 'Timing R&T', fecha: '24-nov-2026', cambios: [
-      <><b>Nueva sección Timing R&amp;T</b>, en su propia pestaña junto a TestBenchPlanner, con sus propios bancos y cámaras. Se ve con un perfil de <b>Solicitante</b>, <b>Técnico</b> o <b>Coordinador</b>; ser Admin de TestBenchPlanner no da permiso para editarla.</>,
-      <><b>Vistas:</b> Mis solicitudes, Mi cola (técnico), Planificación (colas de <b>Análisis</b> y <b>Bancos</b>), Orden diario, Histórico y Configuración, con búsqueda, filtros y orden por columnas.</>,
-      <><b>Ciclo de la tarea:</b> alta, asignación de técnico, registro de avances con horas y comentario, cierre con horas reales, reapertura con motivo, duplicar y cancelar. Cada cambio queda en el historial de la tarea; un técnico solo registra avances y cierra las tareas que tiene asignadas.</>,
-      <><b>Importación del Excel de Timing R&amp;T</b> con vista previa, recuentos y avisos. Los datos originales del Excel se conservan en cada tarea.</>,
-      <><b>Vinculación automática.</b> Las tareas importadas cuyo responsable, técnico o proyecto aún no existía se enlazan solas cuando se da de alta el usuario o el proyecto. «Datos sin vincular» permite resolver a mano los casos dudosos.</>,
-      <><b>Orden diario</b> como en el Timing R&amp;T original: orden del día, cola y genéricas. El coordinador tiene un panel para reordenar la cola de cada técnico arrastrando o con flechas.</>,
-      <><b>Proyectos con número y nombre por separado.</b> Configuration › Projects tiene las columnas Project Number y Name, editables por Admin y Lab User; el cambio se aplica a todos los ensayos. Los números de la serie 8 pasan al formato largo (80834 → 80000834).</>,
-    ],
-  },
-  {
-    version: '5.2', titulo: 'Facturación, áreas y roles', fecha: '18-nov-2026', cambios: [
-      <><b>Billing › Monthly sheet.</b> Reproduce la hoja mensual del Excel de ensayos a partir de las tareas, con filas plegables, vista previa de lo que falta y exportación a Excel y HTML. Filtro por área.</>,
-      <><b>Billing › Configuration</b> (Admin): tarifas por año y Equipment Type. Cada banco lleva su <b>Equipment Type</b> y cada proyecto su <b>Billing order</b>. Nuevas columnas Pieces, HV y Product Line en la tabla del banco.</>,
-      <><b>Facturación por horas.</b> Desde el mes configurado se facturan las horas de turno reales: el setup no se factura y las paradas se descuentan.</>,
-      <><b>Configuration › 🕒 Test Calendar / Working Hours</b>: por ensayo, jornada de 24, 16 u 8 h, horas de inicio y fin, fines de semana y festivos, horas de setup y paradas con hora.</>,
-      <><b>Billing › 👥 Tests by person</b>: una fila por tarea y mes como la hoja INPUTS del Excel, con el Requester y filtro «Only my tests».</>,
-      <><b>Áreas de bancos.</b> Nivel por encima de las categorías (Thermal Benches, HVCH - CTAG, HVCH - STC), con filtro Area + Org, menú agrupado por área y fotos de KPI por área. Un Admin o un Lab User puede crear, renombrar, ordenar y borrar áreas.</>,
-      <><b>Nuevo rol Lab User</b>: todo lo de un Editor y, además, configura áreas, bancos y Working Hours. Areas, Working Hours y Monthly sheet solo los ven Admin y Lab User; un Editor solo consulta Projects.</>,
-    ],
-  },
-  {
-    version: '5.1', titulo: 'Servidor con PostgreSQL', fecha: '17-nov-2026', cambios: [
-      <><b>Una sola aplicación para todo el equipo</b> en un PC servidor, con base de datos PostgreSQL. Se entra desde el navegador por <b>HTTPS</b>; ya no hace falta instalar nada en cada PC.</>,
-      <><b>Inicio de sesión con cuentas propias</b>: contraseña personal (temporal la primera vez), bloqueo tras varios intentos fallidos y cierre de sesión tras 30 minutos sin actividad. Los roles se siguen gestionando en Users/Rights Management.</>,
-      <><b>Servicio de Windows</b> que arranca solo con el PC, también sin sesión iniciada, y se reinicia si se cae. Copia de seguridad diaria, restauración y actualización con copia previa y vuelta al programa anterior si falla.</>,
-      <><b>Guardados más seguros</b>: un cambio de varias filas se guarda entero o no se guarda, cada cambio queda registrado con la persona real y la presencia de conectados ya no tiene una hora de desfase en verano.</>,
-      <><b>Calendario de festivos común</b> para todos, editable solo por un Admin.</>,
-      <><b>Approval IDs gestionados desde la aplicación</b>: un Admin da de alta, cambia y borra aprobaciones (Approved, Pending, Rejected, NA) desde 📋 Approval IDs.</>,
-    ],
-  },
-  {
-    version: '5.0', titulo: 'Nueva aplicación React + Java', fecha: '16-nov-2026', cambios: [
-      <><b>Reescrita</b> con interfaz React y servidor Java, con su propio Java incluido (sin Python). Misma planificación, estados, KPI y ocupación que la 4.9.4, comprobados caso a caso contra la versión anterior.</>,
-      <><b>Aviso de edición simultánea</b>: si otra persona ha cambiado el mismo ensayo, la app lo avisa y deja elegir entre «Ver su versión» y «Guardar la mía encima».</>,
-      <><b>Gantt general rediseñado</b> en Dashboard y By Responsible: color por proyecto (o por estado con el selector), ensayos simultáneos en carriles, ocupación de cada banco, categorías plegables, tarjeta al pasar el ratón y modo foco con ficha del proyecto y flechas de trazabilidad. El Gantt ocupa todo el alto y es la página la que se desplaza.</>,
-      <><b>Correcciones respecto a la 4.9.4</b>: ✎ Corregir confirma también un cierre antiguo; la foto semanal usa siempre la semana ISO correcta; un usuario Read only ya no guarda fotos de KPI; los Admin salen primero en Users; se ve el mensaje de guardado; el foco de proyecto se recuerda.</>,
-      <><b>Excel de los Gantt</b> generado por el servidor con el mismo aspecto que la 4.9.4.</>,
-    ],
-  },
-];
+import { HISTORIAL_4_9_4 } from './acercaDe494';
 
 export function AcercaDe({ version }: { version: string }) {
   return (
@@ -87,27 +7,74 @@ export function AcercaDe({ version }: { version: string }) {
         <img src="/ciudad.jpg" alt="" style={{ width: 120, height: 70, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--line)' }} />
         <div>
           <h2 style={{ margin: 0 }}>BorgWarner STC Testing Department</h2>
-          <div className="hint">Test Bench Planning &middot; Version {version} (React + Java + PostgreSQL) &middot; sucesora de la 4.9.4 (build 494, 2026-10-02)</div>
+          <div className="hint">Version {version} (React + Java + PostgreSQL) &middot; sucesora de la 4.9.4</div>
         </div>
       </div>
-      <div className="card chg">
-        <h3 style={{ margin: '0 0 6px' }}>Highlights</h3>
-        <ul className="chg">{HIGHLIGHTS.map((h, i) => <li key={i}>{h}</li>)}</ul>
-      </div>
-      <div className="card chg">
-        <h3 style={{ margin: '0 0 6px' }}>Changelog</h3>
-        {CHANGELOG_5X.map((v) => (
-          <section key={v.version}>
-            <h4>v{v.version} &middot; {v.titulo} <span className="hint" style={{ fontWeight: 'normal' }}>({v.fecha})</span></h4>
-            <ul className="chg">{v.cambios.map((c, i) => <li key={i}>{c}</li>)}</ul>
-          </section>
-        ))}
-        <details style={{ marginTop: 14 }}>
-          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Historial 4.x (SharePoint, v1.x – v4.9.4)</summary>
-          {/* Texto estático copiado de la 4.9.4 (sin datos de usuario). */}
-          <div dangerouslySetInnerHTML={{ __html: CHANGELOG_4X }} />
-        </details>
-      </div>
+      <section className="card chg" lang="en">
+        <h3>Highlights</h3>
+        <ul className="chg">
+          <li><strong>Shared PostgreSQL server and role-based access.</strong> Sign in with your own account to see the same plan and calendars as your team. Your role determines what you can change; if someone else saves a test first, review their version before overwriting it.</li>
+          <li><strong>Test benches by area and a redesigned overall Gantt.</strong> Filter by area or organization, switch between the year and an individual week, and focus on a project to follow its tests across benches. In the Dashboard, expand a weekly suggestion summary to jump straight to the test without changing its status.</li>
+          <li><strong>Automatic weekly KPI snapshots.</strong> The server refreshes the current ISO week every night and closes it on Sunday night. Use KPI History to review the saved figures or save the current week on demand from the Dashboard.</li>
+          <li><strong>Hourly billing, Working Hours and Tests by person.</strong> Review and export the Monthly sheet for the 21st–20th billing period. Use Working Hours to set shifts and record setup and stops, then check the net hours before billing. Tests by person shows the yearly breakdown by requester.</li>
+          <li><strong>Shared Approval ID catalog.</strong> Search by ID, requester or service, or filter by Global status. In PostgreSQL, Admins can add, edit and delete records; Lab Users can edit existing records only. Use the magnifier on a test to assign an ID.</li>
+          <li><strong>Timing R&amp;T.</strong> Track requests, plan assignments and record progress in the views available to your profile. Preview Excel imports, review unmatched people and projects, or use Orden diario (Daily Order) to arrange a technician’s queue.</li>
+          <li><strong>Export read-only snapshots.</strong> Admins can share a standalone HTML file for Thermal Benches. Recipients can open it offline, browse the Dashboard, By Responsible and KPI History, and inspect bench plans without changing live data.</li>
+        </ul>
+      </section>
+      <section className="card chg" lang="es">
+        <h3>Changelog</h3>
+        <h4>v5.4.0 · <time dateTime="2026-11-25">25-nov-2026</time></h4>
+        <ul className="chg">
+          <li><strong>Nueva exportación de solo lectura.</strong> <i>Export read-only</i> genera un HTML autónomo limitado a Thermal Benches. El destinatario puede consultar Dashboard, By Responsible, KPI History y los planes de banco sin conexión ni permiso de edición. Antes de generar el archivo, la aplicación intenta actualizar la foto semanal sin pedir confirmación.</li>
+          <li><strong>Foto semanal de KPI automática.</strong> El servidor PostgreSQL actualiza cada noche la semana ISO en curso por organización y área; la toma del domingo por la noche cierra la semana. El botón del Dashboard sigue disponible para guardar una foto de la semana actual sin esperar.</li>
+          <li><strong>Importación segura de SharePoint a PostgreSQL.</strong> La fusión compara, campo a campo, la exportación base verificada, la nueva exportación de SharePoint y el estado de PostgreSQL. La simulación no escribe; los conflictos pendientes impiden aplicar, y el paso final hace una copia de seguridad y verifica los datos importados en una transacción.</li>
+          <li><strong>Test Benches conserva la posición de lectura.</strong> Al guardar un cambio y refrescarse la lista de bancos ya no hay que volver a buscar la fila desde arriba. El ajuste corrige los saltos involuntarios sin impedir el desplazamiento manual.</li>
+          <li><strong>Avisos de sugerencias en el Dashboard.</strong> Los bloques «Esta semana» y «Semana que viene» permiten desplegar los ensayos que cuentan con el filtro Org activo. Cada botón abre el banco y resalta el ensayo sin cambiar su estado declarado. Las fotos nuevas incluyen el detalle; las antiguas conservan solo el contador.</li>
+          <li><strong>Timing R&amp;T: listas y ficha de tarea.</strong> La búsqueda admite código, descripción o ID y se combina con los filtros de catálogo. «En proceso» filtra por estado y «Disponible / No disponible» por el indicador de disponibilidad. El detalle y los formularios usan la barra exterior de Timing; la ficha permite editar con el lápiz o copiar la ruta si está informada.</li>
+        </ul>
+        <h5>Mejoras de la serie vigente · <time dateTime="2026-11-26">26-nov-2026</time></h5>
+        <ul className="chg">
+          <li><strong>Calendario multianual y edición por día.</strong> Las vistas de año y mes permiten consultar y seleccionar días de otros años sin cambiar el año operativo. El Admin puede añadir, renombrar o quitar un festivo desde su día y aplicar los cambios al año consultado; activar otro año de trabajo es una acción explícita.</li>
+          <li><strong>Approval IDs: consulta y mantenimiento del catálogo.</strong> La página reúne búsqueda, filtro por Global status, orden por ID o solicitante y paginación. En PostgreSQL, Admin da de alta, consulta, edita y borra; Lab User puede editar registros existentes, pero no crearlos ni borrarlos. Los demás perfiles solo consultan y la lupa del ensayo sigue sirviendo para asignar un ID.</li>
+          <li><strong>Avisos de aprobación en By Responsible.</strong> El aviso separa los ensayos que no tienen ID de los que tienen un ID aún no aprobado. Los enlaces llevan al banco y resaltan la fila sin modificarla.</li>
+          <li><strong>Working Hours: filtros en cascada y cierres del año natural.</strong> Selecciona Área → Categoría → Banco para ver sus ensayos; si no hay una selección válida no se consulta otro banco. «Closed tests in AAAA» añade los ensayos cuyo fin real cae entre el 1 de enero y el 31 de diciembre de ese año, no los de un periodo de facturación.</li>
+        </ul>
+        <h4>v5.3 · <time dateTime="2026-11-24">24-nov-2026</time></h4>
+        <ul className="chg">
+          <li><strong>Timing R&amp;T con vistas por perfil.</strong> El módulo usa la sesión del servidor. El solicitante sigue sus peticiones, el coordinador planifica en las colas de Tareas y Bancos y el técnico consulta Mi cola. La ficha permite seguir la disponibilidad, la asignación y los avances; el cierre, la reapertura y sus cambios quedan en el historial.</li>
+          <li><strong>Importación de tareas desde Excel.</strong> La vista previa de la hoja <i>query</i> muestra recuentos, correspondencias y avisos antes de aplicar. La recarga reconoce el ID de origen, conserva el estado importado y los datos originales, y no sobrescribe tareas editadas en la aplicación ni elimina las que falten del fichero.</li>
+          <li><strong>Vinculación automática de personas y proyectos.</strong> Al actualizar los catálogos se vuelven a comprobar las referencias pendientes. Solo se completan campos vacíos con coincidencias inequívocas; «Datos sin vincular» permite revisar los casos pendientes y guardar una correspondencia manual.</li>
+          <li><strong>Orden diario por técnico.</strong> Se recupera <i>OrdenDIario</i> del Excel. El coordinador puede mover tareas entre el orden del día y la cola, reordenarlas con el ratón o las flechas y aplicar todo con «Guardar orden»; Mi cola muestra también el tramo de genéricas.</li>
+          <li><strong>Número y nombre de proyecto separados.</strong> En el catálogo del servidor se editan por separado, aunque ensayos y desplegables siguen mostrando «número - nombre». El cambio conserva la identidad y el orden de facturación del proyecto y actualiza sus referencias en ensayos y Timing.</li>
+        </ul>
+        <h4>v5.2 · <time dateTime="2026-11-18">18-nov-2026</time></h4>
+        <ul className="chg">
+          <li><strong>Facturación: Monthly sheet.</strong> La hoja agrupa costes y horas del día 21 del mes anterior al 20 del mes elegido, con detalle por ensayo. La vista previa marca datos incompletos (tipo de equipo, HV o tarifa); Excel y HTML solo incluyen las líneas completas.</li>
+          <li><strong>Facturación por horas y Working Hours.</strong> A partir del primer mes por horas configurado en PostgreSQL, se calculan las horas netas según turnos, inicio y fin, fines de semana y festivos, descontando setup y paradas. La vista previa permite comprobar el resultado sin alterar la ocupación del Gantt; los equipos por piezas mantienen su regla.</li>
+          <li><strong>Tests by person.</strong> Consulta anual por solicitante, con una fila por ensayo y periodo de facturación; muestra proyecto, orden, horas y coste sin modificar la hoja mensual.</li>
+          <li><strong>Áreas de bancos.</strong> Los bancos se agrupan por área y categoría. Los filtros de área y organización ayudan a acotar la planificación sin perder de vista a qué grupo pertenece cada banco.</li>
+          <li><strong>Rol Lab User.</strong> En PostgreSQL puede editar los ensayos como un Editor y además mantener áreas, bancos y horarios de ensayo, sin recibir acceso a la gestión de cuentas.</li>
+        </ul>
+        <h4>v5.1 · <time dateTime="2026-11-17">17-nov-2026</time></h4>
+        <ul className="chg">
+          <li><strong>Servidor compartido con PostgreSQL.</strong> Los usuarios consultan la misma planificación y los mismos catálogos desde el navegador. Cerrar una pestaña no apaga el servicio; los cambios quedan asociados a la cuenta que los hizo.</li>
+          <li><strong>Inicio de sesión y permisos.</strong> El acceso al servidor requiere cuenta propia. Un Admin proporciona una contraseña temporal y el usuario la cambia en el primer acceso; su rol determina qué puede consultar o modificar.</li>
+          <li><strong>Instalación como servicio de Windows, HTTPS y copias.</strong> La instalación del servidor contempla que la aplicación funcione en segundo plano y se acceda por HTTPS, con procedimientos para guardar una copia de la base y restaurarla.</li>
+          <li><strong>Festivos comunes y Approval IDs compartidos.</strong> PostgreSQL centraliza el calendario operativo de festivos que mantiene Admin y conserva el catálogo de aprobaciones para consultar el estado y elegir el ID desde el ensayo.</li>
+        </ul>
+        <h4>v5.0 · <time dateTime="2026-11-16">16-nov-2026</time></h4>
+        <ul className="chg">
+          <li><strong>Nueva aplicación React + Java.</strong> La interfaz React presenta la planificación y los catálogos; el backend Java calcula fechas, estados, ocupación e indicadores. Se mantiene el flujo diario de edición por banco y de cierre de ensayos.</li>
+          <li><strong>Aviso de edición simultánea.</strong> Si otra persona guarda el mismo ensayo primero, se muestra el conflicto en lugar de sobrescribirlo en silencio. Puedes recargar la versión remota o decidir aplicar tus cambios.</li>
+          <li><strong>Gantt general rediseñado.</strong> El color identifica el proyecto y la forma indica el estado. Los solapes se leen en carriles separados y el foco de proyecto permite seguir sus ensayos entre bancos sin perder el contexto del plan.</li>
+          <li><strong>Correcciones respecto a la 4.9.4.</strong> La fecha operativa se actualiza al cambiar de día aunque la pestaña siga abierta. Si la lectura inicial de SharePoint falla, la última copia válida sirve para consultar; no se utiliza para escribir sobre la planificación compartida.</li>
+        </ul>
+      </section>
+      <details lang="es">
+        <summary>Historial 4.x (SharePoint, v1.x – v4.9.4)</summary>
+        <div dangerouslySetInnerHTML={{ __html: HISTORIAL_4_9_4 }} />
+      </details>
     </div>
   );
 }

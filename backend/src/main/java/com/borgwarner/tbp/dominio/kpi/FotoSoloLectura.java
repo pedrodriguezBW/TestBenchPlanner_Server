@@ -38,9 +38,11 @@ public final class FotoSoloLectura {
      *
      * @param trabajando 1 si algún ensayo activo solapa la semana
      * @param kpi        [bancos con carga, corriendo, en retraso, sugerencias] con todos los ensayos
+     * @param sugerencias detalle del contador de sugerencias con todos los ensayos
      * @param porResponsable lo mismo con los ensayos de cada responsable (solo los que no son todo ceros)
      */
-    public record Semana(int trabajando, int inicia, int acaba, long busy, int[] kpi, Map<String, int[]> porResponsable) {
+    public record Semana(int trabajando, int inicia, int acaba, long busy, int[] kpi, Map<String, int[]> porResponsable,
+                         List<IndicadoresSemana.AvisoSugerencia> sugerencias) {
     }
 
     private FotoSoloLectura() {
@@ -84,7 +86,8 @@ public final class FotoSoloLectura {
             for (LocalDate l : lunes) {
                 PanelDashboard.TablaOcupacion tabla = PanelDashboard.tabla(planificacion, plan, l, l.plusDays(6), soloEste);
                 PanelDashboard.FilaOcupacion fila = tabla.grupos().isEmpty() ? null : tabla.grupos().get(0);
-                int[] todos = valores(IndicadoresSemana.bloque(planificacion, plan, l, soloEste));
+                var bloque = IndicadoresSemana.bloque(planificacion, plan, l, soloEste);
+                int[] todos = valores(bloque);
                 Map<String, int[]> porResponsable = new LinkedHashMap<>();
                 for (String responsable : responsables) {
                     int[] suyos = valores(IndicadoresSemana.bloque(planificacion, plan, l, soloEste,
@@ -94,8 +97,8 @@ public final class FotoSoloLectura {
                     }
                 }
                 semanas.add(fila == null
-                        ? new Semana(0, 0, 0, 0, todos, porResponsable)
-                        : new Semana(fila.trabajando(), fila.inicia(), fila.acaba(), fila.busy(), todos, porResponsable));
+                        ? new Semana(0, 0, 0, 0, todos, porResponsable, bloque.sugerencias())
+                        : new Semana(fila.trabajando(), fila.inicia(), fila.acaba(), fila.busy(), todos, porResponsable, bloque.sugerencias()));
             }
             salida.put(banco, semanas);
         }

@@ -2,7 +2,7 @@ import { api } from '../../api/cliente';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { esFoto } from '../../api/foto';
-import { fmt, semanaIso, sumarDias } from '../../utilidades/fechas';
+import { fmt, iso, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { colorEstado } from '../../utilidades/textos';
 import { BloquesKpi } from './BloquesKpi';
 import { SelectorOrganizacion, TarjetaRedimensionable } from './comunes';
@@ -51,7 +51,7 @@ export function VistaDashboard() {
           </button>}
         </NavegacionSemana>
       </div>
-      <BloquesKpi />
+      <BloquesKpi key={`${iso(semana)}:${organizacion}`} interactivo />
       <TarjetaRedimensionable clave="dash-annual" ajustable={false}>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h3 style={{ margin: '0 8px 0 0' }}>Annual plan by bench</h3>

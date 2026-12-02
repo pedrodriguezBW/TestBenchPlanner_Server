@@ -43,9 +43,16 @@ public class IndicadoresController {
 
     @GetMapping("/bloques")
     public JsonNode bloques(@RequestParam(required = false) String lunes, @RequestParam(defaultValue = "ALL") String org,
-                            @RequestParam(required = false) String responsable) {
+                            @RequestParam(required = false) String responsable,
+                            @RequestParam(defaultValue = "false") boolean detalleSugerencias) {
         Vista vista = planificacion.vista();
-        return JsonJs.mapper().valueToTree(indicadores.bloques(vista, fecha(lunes, vista.contexto().hoy()), org, responsable));
+        var bloques = indicadores.bloques(vista, fecha(lunes, vista.contexto().hoy()), org, responsable);
+        ObjectNode salida = JsonJs.mapper().valueToTree(bloques);
+        if (detalleSugerencias) {
+            bloques.forEach((clave, bloque) -> ((ObjectNode) salida.get(clave))
+                    .set("sugerencias", JsonJs.mapper().valueToTree(bloque.sugerencias())));
+        }
+        return salida;
     }
 
     /** Tabla «Ocupación por tipo de banco» (una semana o el acumulado de un rango). */
@@ -137,6 +144,9 @@ public class IndicadoresController {
                 ObjectNode semana = semanas.addObject();
                 semana.set("o", JsonJs.mapper().valueToTree(new long[]{s.trabajando(), s.inicia(), s.acaba(), s.busy()}));
                 semana.set("k", JsonJs.mapper().valueToTree(s.kpi()));
+                if (s.kpi()[3] > 0) {
+                    semana.set("s", JsonJs.mapper().valueToTree(s.sugerencias()));
+                }
                 if (!s.porResponsable().isEmpty()) {
                     semana.set("r", JsonJs.mapper().valueToTree(s.porResponsable()));
                 }

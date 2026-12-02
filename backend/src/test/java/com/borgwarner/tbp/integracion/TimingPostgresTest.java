@@ -95,7 +95,15 @@ class TimingPostgresTest {
         assertEquals("readonly", tecnico.leer("/api/v1/sesion").path("rol").asText());
         assertEquals("tecnico", tecnico.leer("/api/v1/sesion").path("timingRoles").get(0).asText());
         estado(403, tecnico.get(API + "/tareas?vista=planificacion"));
-        assertTrue(admin.leer(API + "/opciones").path("personas").toString().contains(SIN_PERFIL));
+        var personas = admin.leer(API + "/opciones").path("personas");
+        var porEmail = new java.util.HashMap<String, JsonNode>();
+        personas.forEach(p -> porEmail.put(p.path("email").asText(), p));
+        assertTrue(porEmail.get(SIN_PERFIL).path("responsable").asBoolean());
+        assertTrue(porEmail.get(ADMIN).path("coordinador").asBoolean());
+        assertTrue(porEmail.get(SOLICITANTE).path("solicitante").asBoolean());
+        assertTrue(porEmail.get(TECNICO).path("tecnico").asBoolean());
+        assertTrue(porEmail.get(TECNICO).path("coordinador").isBoolean());
+        assertFalse(porEmail.get(TECNICO).path("coordinador").asBoolean());
         assertEquals("00042", admin.leer("/api/v1/catalogos").path("projectNumbers").path("00042 - Proyecto de prueba").asText());
         estado(200, admin.json("PUT", API + "/equipos", objeto().put("clase", "camara").put("nombre", "Cámara de prueba")));
 
@@ -286,8 +294,16 @@ class TimingPostgresTest {
             assertThat(pagina.locator(".timing-filtros-panel")).isHidden();
             pagina.locator(".timing-filtros-extra summary").click();
             assertThat(pagina.getByLabel("Disponibilidad")).isVisible();
-            assertThat(pagina.locator("#timing-filtro-cuenta option[value='00042']")).hasCount(1);
-            assertThat(pagina.locator("#timing-filtro-responsable option[value='Admin sin Timing']")).hasCount(1);
+            var filtros = pagina.locator(".timing-filtros-panel");
+            assertThat(filtros.getByLabel("N.º de proyecto").locator("option[value='00042']")).hasCount(1);
+            assertThat(filtros.getByLabel("Responsable").locator("option[value='" + SIN_PERFIL + "']")).hasText("Admin sin Timing");
+            assertThat(filtros.getByLabel("Responsable").locator("option[value='" + TECNICO + "']")).hasCount(0);
+            assertThat(filtros.getByLabel("Técnico").locator("option[value='" + TECNICO + "']")).hasCount(1);
+            assertThat(filtros.locator("datalist")).hasCount(0);
+            assertThat(pagina.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Tareas").setExact(true))).isVisible();
+            var enlaceTarea = pagina.locator(".timing-tabla-tareas a[href='" + ruta + "']");
+            assertThat(enlaceTarea.locator("strong")).containsText(tarea.path("codigo").asText());
+            assertThat(enlaceTarea.locator(".timing-lista-descripcion")).hasText("Inspección de muestra");
             pagina.locator(".timing-filtros-extra summary").click();
             pagina.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("N.º de proyecto")).click();
             assertThat(pagina.locator("th[aria-sort=ascending]")).containsText("N.º de proyecto");

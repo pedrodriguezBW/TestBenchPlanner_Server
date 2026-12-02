@@ -1,5 +1,5 @@
 import type {
-  Aprobacion, AreaGestion, DatosAprobacion, EstadoCuenta, BancoCatalogo, Conectado, BloquesKpi, CalendarioPc, EstadoFotoSemana, FilaActividad, Recurso, Recursos, UsuarioLista, FilaEnConflicto, FilaEstadistica, FotoSemanal, Historico, PropuestaCierre, RespuestaOperacion, Sesion, TablaOcupacion,
+  Aprobacion, AreaGestion, DatosAprobacion, EstadoCuenta, BancoCatalogo, Conectado, BloquesKpi, CalendarioAnual, CalendarioPc, CambiosCalendarioAnual, FestivoCalendario, EstadoFotoSemana, FilaActividad, Recurso, Recursos, UsuarioLista, FilaEnConflicto, FilaEstadistica, FotoSemanal, Historico, PropuestaCierre, RespuestaOperacion, Sesion, TablaOcupacion,
   Tendencia, TipoOperacion, ValidacionCierre, ValoresCierre, Vista,
 } from './tipos';
 import { codigoPestana } from '../estado/cicloDeVida';
@@ -166,9 +166,10 @@ export const api = {
   borrarArea: (anterior: AreaGestion) => peticion<{ ok: boolean }>('POST', '/api/v1/areas/borrar', { code: anterior.code, anterior }),
 
   // Dashboard (bloque B)
-  bloquesKpi: (lunes: string, org: string, responsable?: string | null) =>
+  bloquesKpi: (lunes: string, org: string, responsable?: string | null, detalleSugerencias = false) =>
     peticion<BloquesKpi>('GET', `/api/v1/indicadores/bloques?lunes=${lunes}&org=${enc(org)}`
-      + (responsable == null ? '' : `&responsable=${enc(responsable)}`)),
+      + (responsable == null ? '' : `&responsable=${enc(responsable)}`)
+      + (detalleSugerencias ? '&detalleSugerencias=true' : '')),
   tablaOcupacion: (desde: string, hasta: string, org: string) =>
     peticion<TablaOcupacion>('GET', `/api/v1/indicadores/tabla-ocupacion?desde=${desde}&hasta=${hasta}&org=${enc(org)}`),
   tendencia: (cwDesde: number, cwHasta: number, org: string) =>
@@ -199,6 +200,10 @@ export const api = {
   calendario: () => peticion<CalendarioPc>('GET', '/api/v1/calendario'),
   guardarCalendario: (c: CalendarioPc) => peticion<CalendarioPc>('PUT', '/api/v1/calendario', c),
   cambiarAnioCalendario: (anio: number) => peticion<CalendarioPc>('POST', '/api/v1/calendario/anio', { anio }),
+  calendarioAnual: (anio?: number) => peticion<CalendarioAnual>('GET', `/api/v1/calendario/archivo${anio === undefined ? '' : `/${anio}`}`),
+  previsualizarFestivosVigo: (anio: number) => peticion<FestivoCalendario[]>('GET', `/api/v1/calendario/archivo/${anio}/vigo`),
+  aplicarCalendarioAnual: (anio: number, cambios: CambiosCalendarioAnual) =>
+    peticion<CalendarioAnual>('PUT', `/api/v1/calendario/archivo/${anio}`, cambios),
   actividad: () => peticion<{ rows: FilaActividad[] }>('GET', '/api/v1/actividad'),
 
   // Recursos auxiliares (bloque D)

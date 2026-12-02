@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 /**
  * Aprobaciones de servicios en la tabla «aprobacion». En el servidor no se
  * puede leer la base de aprobaciones de SharePoint: se importa una vez y desde
- * el corte la gestiona un Admin desde la aplicación (plan §9.2, D54), igual
+ * el corte Admin gestiona las altas y bajas y Admin o Lab User editan, igual
  * que antes se editaba la lista de SharePoint a mano.
  * Mismo formato de respuesta que el adaptador de SharePoint.
  *
@@ -135,7 +135,7 @@ public class AprobacionesPostgres implements ConsultaAprobaciones {
         return salida;
     }
 
-    // ---- gestión desde la aplicación (solo PostgreSQL; el rol Admin se exige en la API) ----
+    // ---- gestión desde la aplicación (solo PostgreSQL; los roles se exigen en la API) ----
 
     @Override
     public boolean editable() {
@@ -240,7 +240,12 @@ public class AprobacionesPostgres implements ConsultaAprobaciones {
         Datos d = datos(cuerpo);
         return bd.enTransaccion(() -> {
             bd.bloquear(CERROJO);
-            ObjectNode actual = existente(id, cuerpo.get("anterior"));
+            JsonNode anterior = cuerpo.get("anterior");
+            if (anterior == null || !anterior.isObject() || !anterior.has("raw")
+                    || !anterior.has("requester") || !anterior.has("service")) {
+                throw new ReglaNoCumplida("Vuelve a cargar la lista antes de editar la aprobación " + id + ".");
+            }
+            ObjectNode actual = existente(id, anterior);
             String[] ec = estadoYColor(d.raw());
             bd.jdbc().update("UPDATE aprobacion SET estado = ?, color = ?, raw = ?, solicitante = ?, servicio = ? WHERE id = ?",
                     ec[0], ec[1], d.raw(), d.solicitante(), d.servicio(), id);

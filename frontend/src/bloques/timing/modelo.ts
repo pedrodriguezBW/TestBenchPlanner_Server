@@ -58,12 +58,21 @@ export interface EquipoTiming {
   version: number;
 }
 
+export interface PersonaTiming {
+  email: string;
+  nombre: string;
+  tecnico: boolean;
+  responsable: boolean;
+  coordinador?: boolean;
+  solicitante?: boolean;
+}
+
 export interface OpcionesTiming {
   hoy: string;
   tipos: string[];
   /** etiqueta: «número - nombre», como se ve en TestBenchPlanner. */
   proyectos: { id: number; nombre: string; cuenta: string | null; etiqueta?: string }[];
-  personas: { email: string; nombre: string; tecnico: boolean; responsable: boolean }[];
+  personas: PersonaTiming[];
   equipos: EquipoTiming[];
 }
 
@@ -167,13 +176,50 @@ export function ordenarTareas(tareas: TareaTiming[], { columna, descendente }: O
   });
 }
 
-export function sugerenciasTiming(tareas: TareaTiming[], opciones?: OpcionesTiming): Record<string, string[]> {
-  const unicos = (valores: (string | null | undefined)[]) => [...new Set(valores.filter((v): v is string => !!v?.trim()))].sort(compararTexto.compare);
+// «responsable» indica elegibilidad en el catálogo, no un perfil asignado en Timing.
+export const esTecnicoDeLista = (p: PersonaTiming) => p.tecnico && !p.coordinador && !p.solicitante;
+export const esResponsableDeLista = (p: PersonaTiming) => p.responsable && !p.tecnico;
+
+export type FiltrosTiming = {
+  texto: string; tipo: string; disponibilidad: string; responsable: string;
+  tecnico: string; proyecto: string; cuenta: string; banco: string;
+};
+
+type CampoLista = Exclude<keyof FiltrosTiming, 'texto' | 'tipo' | 'disponibilidad'>;
+type OpcionFiltro = { valor: string; etiqueta: string };
+
+export function opcionesFiltrosTiming(tareas: TareaTiming[], opciones?: OpcionesTiming): Record<CampoLista, OpcionFiltro[]> {
+  const unicos = (valores: (string | null | undefined)[]) => [...new Set(valores.filter((v): v is string => !!v?.trim()))]
+    .sort(compararTexto.compare).map((valor) => ({ valor, etiqueta: valor }));
+  const personas = opciones?.personas ?? [];
+  const opcionesPersona = (criterio: (p: PersonaTiming) => boolean) => {
+    const candidatas = personas.filter(criterio);
+    const repeticiones = new Map<string, number>();
+    candidatas.forEach((p) => repeticiones.set(p.nombre, (repeticiones.get(p.nombre) ?? 0) + 1));
+    return candidatas.sort((a, b) => compararTexto.compare(a.nombre, b.nombre) || compararTexto.compare(a.email, b.email))
+      .map((p) => ({ valor: p.email, etiqueta: repeticiones.get(p.nombre) === 1 ? p.nombre : `${p.nombre} (${p.email})` }));
+  };
   return {
     proyecto: unicos([...tareas.map((t) => t.proyecto), ...(opciones?.proyectos.map((p) => p.nombre) ?? [])]),
     cuenta: unicos([...tareas.map((t) => t.cuenta), ...(opciones?.proyectos.map((p) => p.cuenta) ?? [])]),
-    responsable: unicos([...tareas.map(responsableTiming), ...(opciones?.personas.filter((p) => p.responsable).map((p) => p.nombre) ?? [])]),
-    tecnico: unicos([...tareas.map(tecnicoTiming), ...(opciones?.personas.filter((p) => p.tecnico).map((p) => p.nombre) ?? [])]),
+    responsable: opcionesPersona(esResponsableDeLista),
+    tecnico: opcionesPersona(esTecnicoDeLista),
     banco: unicos([...tareas.map((t) => t.banco), ...(opciones?.equipos.filter((e) => e.clase === 'banco' && e.activo).map((e) => e.nombre) ?? [])]),
   };
 }
+
+export function coincideFiltrosTiming(t: TareaTiming, f: FiltrosTiming, busca: string, nombreProyecto?: string): boolean {
+  const porTexto = (valor?: string) => valor?.toLocaleLowerCase('es-ES').includes(busca);
+  return (!busca || !!(porTexto(t.codigo) || porTexto(t.descripcion) || porTexto(String(t.origenId ?? t.id))))
+    && (!f.tipo || f.tipo === t.tipo)
+    && (f.disponibilidad === 'en-proceso' ? t.estado === 'en-proceso'
+      : !f.disponibilidad || (f.disponibilidad === 'si') === t.disponible)
+    && (!f.responsable || f.responsable === t.responsable)
+    && (!f.tecnico || f.tecnico === t.tecnico)
+    && (!f.proyecto || f.proyecto === t.proyecto || f.proyecto === nombreProyecto)
+    && (!f.cuenta || f.cuenta === t.cuenta)
+    && (!f.banco || f.banco === t.banco);
+}
+
+export const tituloTareaTiming = (t: TareaTiming, nombreProyecto?: string) =>
+  [t.codigo, t.proyecto || nombreProyecto, t.banco].filter(Boolean).join(' · ');

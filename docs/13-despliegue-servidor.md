@@ -20,6 +20,7 @@ como servicio de Windows**:
 | Copias | Tarea programada diaria (02:30, o al encender si estaba apagado) con `pg_dump`, comprobada, duplicada en otra ubicación si se indica, 30 días; copia extra antes de cada actualización y de cada restauración |
 | Logs | `logs\testbenchplanner.log`, rotación diaria o cada 10 MB, 30 días, máximo 1 GB. Logs del servicio aparte (5 × 10 MB) |
 | Salud | `GET /api/v1/salud` sin iniciar sesión: 200 `{"estado":"ok",...}` o 503 si no llega a la base. No da datos de la planificación ni de personas |
+| Actualizar | Con administrador (`actualizar-servidor.cmd`) o, sin él, dejando el `.jar` en `entrada\` (actualización delegada, apartado 7.1) |
 | Guía | Este documento |
 
 ## 1. Qué hay en la carpeta de instalación
@@ -178,6 +179,8 @@ Todas las sesiones abiertas se pierden: todo el mundo vuelve a entrar.
 
 1. En el repositorio del servidor: traer los cambios y compilar
    (`.\mvnw.cmd -Pinterfaz clean verify`, `BUILD SUCCESS`).
+   Si aplicas un ZIP incremental con `frontend/dist` completo, elimina primero
+   ese directorio del repositorio para no conservar assets de versiones anteriores.
 2. `scripts\servidor\actualizar-servidor.cmd`:
    - si el programa es idéntico al instalado, no hace nada;
    - **copia de seguridad `antes-de-actualizar`** (si falla, no sigue);
@@ -191,6 +194,70 @@ Todas las sesiones abiertas se pierden: todo el mundo vuelve a entrar.
 Avisa antes a los usuarios: durante la actualización (1–2 minutos) no se puede entrar
 y luego hay que volver a iniciar sesión.
 
+### 7.1 Actualización delegada (sin permisos de administrador)
+
+**Si ya está activada:** antes de enviar el JAR 5.4.0, un administrador debe
+comprobar que la tarea no se está ejecutando y sustituir su script instalado
+`<instalación>\herramientas\actualizacion-delegada.ps1` por
+`scripts\servidor\servicio\actualizacion-delegada.ps1` de este ZIP. Comprobar
+la ruta en la acción de la tarea y conservar los permisos de `herramientas\`.
+No hace falta reinstalar, volver a activar la tarea ni cambiar cuentas o permisos.
+Enviar solo el JAR no actualiza el script. No dejar el `.ps1` en `entrada\`.
+
+Para una primera activación, usar también el activador del paquete de recuperación
+junto con el script delegado actualizado de este ZIP.
+
+En BorgWarner los permisos de administrador del servidor los da IT **por un día**.
+Para no pedirlos en cada versión, se activa **una vez** (con permisos) la
+actualización delegada:
+
+1. Como administrador: `scripts\servidor\activar-actualizacion-delegada.cmd`. Pregunta
+   las **cuentas concretas** que podrán dejar versiones nuevas (por defecto, la de
+   quien ha iniciado sesión; varias separadas por comas, p. ej.
+   `BORGWARNER\pedrodriguez, BORGWARNER\pgandara`). Rechaza los grupos de todo el mundo.
+   Crea `entrada\` con escritura **solo** para esas cuentas y la tarea programada
+   `TestBenchPlanner - actualizacion delegada` (SYSTEM, cada 2 minutos). Se puede repetir
+   para cambiar las cuentas.
+2. Para cada versión nueva, **sin administrador**:
+   - compilar en el PC de desarrollo (`.\mvnw.cmd clean verify`, `BUILD SUCCESS`);
+   - entrar en el servidor con la cuenta autorizada (Escritorio remoto) y copiar
+     `backend\target\testbenchplanner.jar` a
+     **`C:\TestBenchPlanner\entrada\testbenchplanner.jar`** (ese nombre exacto);
+   - esperar unos 5 minutos y leer **`entrada\resultado.txt`**.
+3. La tarea hace lo mismo que `actualizar-servidor.cmd`, sin preguntar: espera a que el
+   fichero esté copiado del todo, se lo lleva a `app\` (desde ahí la cuenta autorizada
+   ya no puede tocarlo), comprueba que es un programa de TestBenchPlanner con interfaz,
+   **copia `antes-de-actualizar`**, cambia el programa y espera a que responda. Si no
+   responde, **vuelve sola al anterior** y deja el que falló como
+   `app\testbenchplanner.fallido.jar`.
+
+| `resultado.txt` dice | Qué ha pasado |
+|---|---|
+| `OK: actualizado de la versión X a la Y` | Hecho. Los usuarios vuelven a entrar |
+| `Version: 5.4.0` (línea debajo del `OK`) | La versión del JAR instalado coincide con la que devuelve `/api/v1/salud` en estado `ok` |
+| `Nada que actualizar` | Era el mismo programa; no se añade una línea `Version:` |
+| `RECHAZADO` | No era un `.jar` de TestBenchPlanner con interfaz. No se ha tocado nada |
+| `FALLO: la copia de seguridad previa ha fallado` | No se ha tocado nada. Mirar `logs\scripts.log` |
+| `De vuelta en el programa anterior` | La versión nueva no arrancaba: el servidor sigue con la anterior. Causa en `logs\testbenchplanner.log` (legible sin administrador) |
+| `FALLO GRAVE` | Ni la nueva ni la anterior arrancan: hace falta un administrador (restaurar la copia `antes-de-actualizar`) |
+
+Si después de un `OK` no se puede confirmar la misma versión en el manifiesto
+(`Implementation-Version`) y en salud, no se añade `Version:`. Tampoco se añade
+si hay rechazo, fallo o vuelta atrás; el estado y los códigos de salida no cambian.
+`resultado.txt` es un historial: consulta el bloque del último intento.
+
+Qué **no** cubre (sigue necesitando administrador): cambios en `config\` (puerto,
+claves, certificado), en los scripts de `herramientas\`, restaurar copias, `crear-admin`
+y reinstalar. La interfaz va dentro del `.jar`, así que cualquier mejora de la
+aplicación (backend o interfaz) se sube por aquí.
+
+Seguridad: el `.jar` se ejecuta como `LocalService`, igual que siempre; de `entrada\`
+nunca se ejecuta nada como SYSTEM. Aun así, **quien puede dejar un programa en
+`entrada\` controla la aplicación y sus datos**: autoriza solo cuentas personales de
+quien desarrolla o mantiene TestBenchPlanner, y cuando esa persona deje el puesto,
+repite la activación con las cuentas nuevas (o `desinstalar-servicio` la quita). Lo
+ideal a largo plazo es que IT dé permisos estables a quien mantenga el servidor.
+
 ## 8. Logs y salud
 
 | Fichero | Qué |
@@ -203,7 +270,7 @@ y luego hay que volver a iniciar sesión.
 `https://NOMBRE-DEL-PC:5001/api/v1/salud` responde sin iniciar sesión:
 
 ```json
-{"estado":"ok","version":"5.0.0","almacen":"postgresql","modoServidor":true,
+{"estado":"ok","version":"5.4.0","almacen":"postgresql","modoServidor":true,
  "baseDatos":"ok","arrancadaDesde":"2026-11-18T07:02:11Z","segundosEnMarcha":3600}
 ```
 

@@ -239,6 +239,13 @@ export type TipoOperacion =
 
 /* ===== Dashboard (bloque B) ============================================ */
 
+export interface AvisoSugerencia {
+  banco: string;
+  id: string;
+  proyecto: string;
+  tipo: string;
+}
+
 /** Un bloque KPI («Esta semana» / «Semana que viene»), nombres de la 4.9.4. */
 export interface BloqueKpi {
   total: number;
@@ -246,6 +253,7 @@ export interface BloqueKpi {
   accr: number;
   delayed: number;
   sug: number;
+  sugerencias?: AvisoSugerencia[];
 }
 
 export interface BloquesKpi {
@@ -408,11 +416,27 @@ export interface UsuarioLista {
   responsibleName: string;
 }
 
+export interface FestivoCalendario {
+  fecha: string;
+  nombre: string;
+}
+
+export interface CalendarioAnual extends CalendarioPc {
+  /** Año de trabajo del plan, independiente del año que se está consultando. */
+  anioActivo: number;
+}
+
+export interface CambiosCalendarioAnual {
+  festivos?: FestivoCalendario[];
+  activar?: boolean;
+  saltarFestivos?: boolean;
+}
+
 /** Calendario de festivos de este PC (D6). */
 export interface CalendarioPc {
   anio: number;
   saltarFestivos: boolean;
-  festivos: { fecha: string; nombre: string }[];
+  festivos: FestivoCalendario[];
   /** true: calendario común de la base de datos, solo lo cambia un Admin (D46); false: el de este PC (D6). */
   compartido?: boolean;
 }

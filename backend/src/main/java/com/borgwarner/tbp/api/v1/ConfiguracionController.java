@@ -11,7 +11,9 @@ import com.borgwarner.tbp.aplicacion.puertos.Colaboracion;
 import com.borgwarner.tbp.aplicacion.puertos.ConsultaAprobaciones;
 import com.borgwarner.tbp.aplicacion.puertos.Reloj;
 import com.borgwarner.tbp.aplicacion.ServicioPlanificacion;
+import com.borgwarner.tbp.dominio.calendario.ArchivoFestivos;
 import com.borgwarner.tbp.dominio.calendario.Calendario;
+import com.borgwarner.tbp.dominio.calendario.Fechas;
 import com.borgwarner.tbp.dominio.calendario.Festivo;
 import com.borgwarner.tbp.dominio.comun.JsonJs;
 import com.borgwarner.tbp.dominio.planificacion.Areas;
@@ -28,8 +30,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Catálogos, áreas, usuarios, recursos, calendario, aprobaciones y presencia.
@@ -210,19 +215,17 @@ public class ConfiguracionController {
         ObjectNode salida = JsonJs.objetoVacio().put("anio", c.anio()).put("saltarFestivos", c.saltarFestivos());
         ArrayNode lista = salida.putArray("festivos");
         c.festivos().forEach(f -> lista.addObject().put("fecha", f.date()).put("nombre", f.name()));
-        // true: calendario común (PostgreSQL), solo lo cambia un Admin (D46); false: el de este PC (D6).
+        // true: calendario común (PostgreSQL); false: calendario de este PC.
         salida.put("compartido", calendario.compartido());
         return salida;
     }
 
-    /** El calendario común solo lo cambia un Admin; el de este PC, quien lo usa (como en la 4.9.4). */
+    /** Solo un Admin puede cambiar el calendario, también en modo local. */
     private void exigirPermisoCalendario() {
-        if (calendario.compartido()) {
-            sesion.exigirAdmin(sesion.usuarioActual());
-        }
+        sesion.exigirAdmin(sesion.usuarioActual());
     }
 
-    /** Guarda el calendario: el de este PC o, con PostgreSQL, el común (solo Admin). */
+    /** Guarda el calendario local o compartido (solo Admin). */
     @PutMapping("/calendario")
     public ObjectNode guardarCalendario(@RequestBody JsonNode cuerpo) {
         exigirPermisoCalendario();
@@ -232,7 +235,7 @@ public class ConfiguracionController {
         return leerCalendario();
     }
 
-    /** Cambiar de año regenera los festivos de Vigo de ese año (como «Year» en Configuration → Calendar). */
+    /** Escritura heredada: activa un año y regenera sus festivos de Vigo (solo Admin). */
     @PostMapping("/calendario/anio")
     public ObjectNode cambiarAnio(@RequestBody JsonNode cuerpo) {
         exigirPermisoCalendario();
@@ -242,12 +245,81 @@ public class ConfiguracionController {
         return leerCalendario();
     }
 
+    @GetMapping("/calendario/archivo")
+    public ObjectNode leerArchivoActivo() {
+        ArchivoFestivos archivo = calendario.leerArchivo(reloj.hoy());
+        return representarAnio(archivo, archivo.activo().anio());
+    }
+
+    @GetMapping("/calendario/archivo/{anio}")
+    public ObjectNode leerAnio(@PathVariable("anio") int anio) {
+        validarAnio(anio);
+        return representarAnio(calendario.leerArchivo(reloj.hoy()), anio);
+    }
+
+    @GetMapping("/calendario/archivo/{anio}/vigo")
+    public ArrayNode previsualizarVigo(@PathVariable("anio") int anio) {
+        validarAnio(anio);
+        return representarFestivos(Calendario.festivosDeVigo(anio));
+    }
+
+    @PutMapping("/calendario/archivo/{anio}")
+    public ObjectNode aplicarAnio(@PathVariable("anio") int anio, @RequestBody JsonNode cuerpo) {
+        exigirPermisoCalendario();
+        validarAnio(anio);
+        if (!cuerpo.isObject()) throw new IllegalArgumentException("Invalid calendar changes");
+        Boolean activar = opcionalBooleano(cuerpo, "activar");
+        Boolean saltar = opcionalBooleano(cuerpo, "saltarFestivos");
+        List<Festivo> festivos = null;
+        if (cuerpo.has("festivos")) {
+            if (!cuerpo.path("festivos").isArray()) throw new IllegalArgumentException("Invalid holiday list");
+            Map<LocalDate, Festivo> fechas = new TreeMap<>();
+            for (JsonNode f : cuerpo.path("festivos")) {
+                String texto = f.path("fecha").asText("");
+                LocalDate fecha = Fechas.dia(texto);
+                if (fecha == null || fecha.getYear() != anio || !fecha.toString().equals(texto)) {
+                    throw new IllegalArgumentException("Holiday date must belong to the viewed year: " + anio);
+                }
+                fechas.putIfAbsent(fecha, new Festivo(texto, f.path("nombre").asText("")));
+            }
+            festivos = List.copyOf(fechas.values());
+        }
+        boolean activarAnio = Boolean.TRUE.equals(activar);
+        ArchivoFestivos archivo = festivos == null && saltar == null && !activarAnio
+                ? calendario.leerArchivo(reloj.hoy())
+                : calendario.aplicarAnio(reloj.hoy(), anio, new ArchivoFestivos.Cambio(festivos, activarAnio, saltar));
+        return representarAnio(archivo, anio);
+    }
+
+    private ObjectNode representarAnio(ArchivoFestivos archivo, int anio) {
+        ObjectNode salida = JsonJs.objetoVacio().put("anio", anio).put("anioActivo", archivo.activo().anio())
+                .put("saltarFestivos", archivo.activo().saltarFestivos()).put("compartido", calendario.compartido());
+        salida.set("festivos", representarFestivos(archivo.festivos(anio)));
+        return salida;
+    }
+
+    private static ArrayNode representarFestivos(List<Festivo> festivos) {
+        ArrayNode lista = JsonJs.mapper().createArrayNode();
+        festivos.forEach(f -> lista.addObject().put("fecha", f.date()).put("nombre", f.name()));
+        return lista;
+    }
+
+    private static Boolean opcionalBooleano(JsonNode cuerpo, String campo) {
+        if (!cuerpo.has(campo)) return null;
+        if (!cuerpo.path(campo).isBoolean()) throw new IllegalArgumentException("Invalid " + campo);
+        return cuerpo.path(campo).booleanValue();
+    }
+
+    private static void validarAnio(int anio) {
+        if (anio < 1 || anio > 9999) throw new IllegalArgumentException("Invalid calendar year");
+    }
+
     @GetMapping("/aprobaciones")
     public ArrayNode todasAprobaciones() {
         return aprobaciones.todas();
     }
 
-    /** ¿Se gestionan desde la aplicación? (PostgreSQL: sí, solo un Admin; SharePoint y local: no). */
+    /** Capacidad del almacén (PostgreSQL: sí; SharePoint y local: no). */
     @GetMapping("/aprobaciones/gestion")
     public ObjectNode gestionAprobaciones() {
         return JsonJs.objetoVacio().put("editable", aprobaciones.editable());
@@ -260,10 +332,10 @@ public class ConfiguracionController {
         return aprobaciones.crear(cuerpo);
     }
 
-    /** Cambio de una aprobación (solo Admin, D54). */
+    /** Cambio de una aprobación existente (Admin o Lab User). */
     @PutMapping("/aprobaciones/{id}")
     public ObjectNode modificarAprobacion(@PathVariable("id") int id, @RequestBody JsonNode cuerpo) {
-        sesion.exigirAdmin(sesion.usuarioActual());
+        sesion.exigirAdminOLabUser(sesion.usuarioActual());
         return aprobaciones.modificar(id, cuerpo);
     }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/cliente';
 import type { EstadoCuenta, PerfilTiming, UsuarioLista } from '../../api/tipos';
+import { BotonCopiar } from '../../componentes/BotonCopiar';
 import { usePlanificador } from '../../estado/Planificador';
 
 /*
@@ -144,7 +145,7 @@ export function ConfigUsuarios() {
       {temporal && (
         <div className="card" id="u-temporal" style={{ margin: '10px 0', padding: 12, border: '1px solid #b45309' }}>
           Contraseña temporal de <b>{temporal.email}</b>: <code style={{ fontSize: 16, padding: '2px 8px', userSelect: 'all' }}>{temporal.clave}</code>{' '}
-          <button className="btn ghost sm" onClick={() => void navigator.clipboard?.writeText(temporal.clave)}>Copy</button>{' '}
+          <BotonCopiar valor={temporal.clave} etiqueta="Copy" copiado="Copied" error="Could not copy to clipboard." />{' '}
           <button className="btn ghost sm" onClick={() => setTemporal(null)}>Hide</button>
           <div className="hint" style={{ marginTop: 6 }}>Dásela a esa persona por un canal privado. No se volverá a mostrar; al entrar tendrá que cambiarla.</div>
         </div>

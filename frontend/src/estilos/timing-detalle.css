@@ -1,0 +1,96 @@
+.timing-ficha .timing-identidad {
+  min-width: 0;
+  gap: 8px 12px;
+}
+
+.timing-ficha .timing-identidad h3 {
+  margin: 0;
+  color: var(--timing-tinta);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.timing-ficha .timing-identidad .timing-estado {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.timing-ficha .timing-estado::before {
+  width: 7px;
+  height: 7px;
+}
+
+.timing-ficha-controles {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.timing-ficha .timing-ficha-lapiz.btn {
+  display: grid;
+  width: 36px;
+  min-height: 36px;
+  place-items: center;
+  padding: 0;
+}
+
+.timing-ficha .timing-descripcion {
+  margin: 0 0 16px;
+  color: var(--timing-suave);
+}
+
+.timing-ficha .timing-ficha-seccion {
+  margin: 16px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--timing-linea);
+}
+
+.timing-ficha .timing-ficha-seccion h4 {
+  margin: 0 0 10px;
+  color: var(--timing-tinta);
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.timing-ficha .timing-ficha-datos {
+  grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr));
+  column-gap: 16px;
+  row-gap: 10px;
+}
+
+.timing-ficha-datos > div {
+  min-width: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--timing-linea);
+}
+
+.timing-ficha .timing-ficha-datos dt {
+  color: var(--timing-suave);
+  font-weight: 500;
+}
+
+.timing-ficha .timing-ficha-datos dd {
+  color: var(--timing-tinta);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.timing-ficha-ancho {
+  grid-column: 1 / -1;
+}
+
+.timing-ficha-ruta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.timing-ficha-ruta > span,
+.timing-ficha-texto {
+  min-width: 0;
+  white-space: pre-wrap;
+}

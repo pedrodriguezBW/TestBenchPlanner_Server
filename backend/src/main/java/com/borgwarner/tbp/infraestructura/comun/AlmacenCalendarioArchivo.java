@@ -1,28 +1,22 @@
 package com.borgwarner.tbp.infraestructura.comun;
 
 import com.borgwarner.tbp.aplicacion.puertos.AlmacenCalendario;
+import com.borgwarner.tbp.dominio.calendario.ArchivoFestivos;
 import com.borgwarner.tbp.dominio.calendario.Calendario;
-import com.borgwarner.tbp.dominio.calendario.Festivo;
 import com.borgwarner.tbp.dominio.comun.JsonJs;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
-/**
- * Calendario de festivos de este PC en un fichero (calendario.json), igual que
- * la 4.9.4 lo guardaba en el navegador de cada usuario. La primera vez se crea
- * con los festivos de Vigo del año en curso.
- */
+/** Calendario operativo y archivo anual de este PC, en el mismo calendario.json. */
 public class AlmacenCalendarioArchivo implements AlmacenCalendario {
-
     private final Path fichero;
 
     public AlmacenCalendarioArchivo(Path carpetaUsuario) {
@@ -31,18 +25,28 @@ public class AlmacenCalendarioArchivo implements AlmacenCalendario {
 
     @Override
     public synchronized Calendario leer(LocalDate hoy) {
-        if (!Files.exists(fichero)) {
-            Calendario nuevo = Calendario.porDefecto(hoy);
-            guardar(nuevo);
-            return nuevo;
-        }
+        ArchivoFestivos guardado = leerGuardado(hoy.getYear());
+        if (guardado != null) return guardado.activo();
+        ArchivoFestivos nuevo = ArchivoFestivos.legado(Calendario.porDefecto(hoy));
+        escribir(nuevo);
+        return nuevo.activo();
+    }
+
+    @Override
+    public synchronized ArchivoFestivos leerArchivo(LocalDate hoy) {
+        ArchivoFestivos guardado = leerGuardado(hoy.getYear());
+        return guardado == null ? ArchivoFestivos.legado(Calendario.porDefecto(hoy)) : guardado;
+    }
+
+    private ArchivoFestivos leerGuardado(int anioPorDefecto) {
+        if (!Files.exists(fichero)) return null;
         try {
             JsonNode raiz = JsonJs.mapper().readTree(fichero.toFile());
-            List<Festivo> festivos = new ArrayList<>();
-            for (JsonNode f : raiz.path("holidays")) {
-                festivos.add(new Festivo(f.path("date").asText(), f.path("name").asText("")));
-            }
-            return new Calendario(raiz.path("year").asInt(hoy.getYear()), raiz.path("skipHolidays").asBoolean(true), festivos);
+            Calendario activo = new Calendario(raiz.path("year").asInt(anioPorDefecto),
+                    raiz.path("skipHolidays").asBoolean(true), CalendarioJson.leerFestivos(raiz.path("holidays")));
+            return raiz.path("holidaysByYear").isObject()
+                    ? new ArchivoFestivos(activo, CalendarioJson.leerArchivo(raiz.path("holidaysByYear")))
+                    : ArchivoFestivos.legado(activo);
         } catch (IOException e) {
             throw new UncheckedIOException("No se puede leer " + fichero, e);
         }
@@ -50,16 +54,31 @@ public class AlmacenCalendarioArchivo implements AlmacenCalendario {
 
     @Override
     public synchronized void guardar(Calendario calendario) {
-        ObjectNode raiz = JsonJs.objetoVacio();
-        raiz.put("year", calendario.anio());
-        raiz.put("skipHolidays", calendario.saltarFestivos());
-        ArrayNode lista = raiz.putArray("holidays");
-        for (Festivo f : calendario.festivos()) {
-            lista.addObject().put("date", f.date()).put("name", f.name());
-        }
+        ArchivoFestivos anterior = leerGuardado(calendario.anio());
+        escribir(anterior == null ? ArchivoFestivos.legado(calendario) : anterior.conActivo(calendario));
+    }
+
+    @Override
+    public synchronized ArchivoFestivos aplicarAnio(LocalDate hoy, int anio, ArchivoFestivos.Cambio cambio) {
+        ArchivoFestivos nuevo = leerArchivo(hoy).aplicar(anio, cambio);
+        escribir(nuevo);
+        return nuevo;
+    }
+
+    private void escribir(ArchivoFestivos archivo) {
+        Calendario calendario = archivo.activo();
+        ObjectNode raiz = JsonJs.objetoVacio().put("year", calendario.anio()).put("skipHolidays", calendario.saltarFestivos());
+        CalendarioJson.escribirFestivos(raiz.putArray("holidays"), calendario.festivos());
+        CalendarioJson.escribirArchivo(raiz.putObject("holidaysByYear"), archivo);
+        Path pendiente = fichero.resolveSibling(fichero.getFileName() + ".pendiente");
         try {
             Files.createDirectories(fichero.getParent());
-            JsonJs.mapper().writerWithDefaultPrettyPrinter().writeValue(fichero.toFile(), raiz);
+            JsonJs.mapper().writerWithDefaultPrettyPrinter().writeValue(pendiente.toFile(), raiz);
+            try {
+                Files.move(pendiente, fichero, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(pendiente, fichero, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("No se puede guardar " + fichero, e);
         }

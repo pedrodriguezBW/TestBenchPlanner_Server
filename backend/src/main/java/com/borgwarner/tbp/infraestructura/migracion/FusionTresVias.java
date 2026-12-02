@@ -58,6 +58,8 @@ public final class FusionTresVias {
     public static final String CAMPO = "CAMPO";
     public static final String BORRADO = "BORRADO";
     public static final String BORRADO_MODIFICADO = "BORRADO_MODIFICADO";
+    /** Semana de KPI cambiada en los dos lados (D67): se elige entera; por defecto la de SharePoint. */
+    public static final String SEMANA_KPI = "SEMANA_KPI";
 
     /** Valores admitidos en «elegir». */
     public static final String LOCAL = "local";
@@ -357,10 +359,7 @@ public final class FusionTresVias {
             return s;
         }
         if (KPIS.equals(c.fichero()) && c.elemento().indexOf(" / ") < 0) {
-            // D65: la semana cambió en los dos lados; no se mezclan dos fotos: vale la del servidor.
-            contar(c.fichero(), "semanasDelServidor");
-            avisos.add(KPIS + " " + c.elemento() + ": la semana cambió en SharePoint y en el servidor; se conserva entera la del servidor");
-            return l;
+            return semanaKpi(c, b, s, l);
         }
         if (s instanceof Map<?, ?> sm && l instanceof Map<?, ?> lm) {
             contar(c.fichero(), "elementosFusionados");
@@ -368,6 +367,31 @@ public final class FusionTresVias {
             return fusionarObjetos(c, "", bm, sm, lm);
         }
         return conflicto(c, "", b, s, l);
+    }
+
+    /**
+     * D65/D67: una semana de KPI que cambió en los dos lados no se mezcla campo a
+     * campo: se toma entera de un lado. Por defecto la de SharePoint (mientras se
+     * importa, el trabajo real se hace allí y su foto es la que cuenta); en
+     * conflictos.json se puede elegir "local" para quedarse con la del servidor.
+     */
+    private Object semanaKpi(Contexto c, Object b, Object s, Object l) {
+        String id = c.fichero() + "|" + c.elemento() + "|semana";
+        idsUsados.add(id);
+        String elegido = resoluciones.elegidas().getOrDefault(id, "");
+        if (!elegido.isEmpty() && !elegido.equals(LOCAL) && !elegido.equals(SHAREPOINT)) {
+            throw new IllegalArgumentException("Resolución no válida para " + id + ": \"" + elegido
+                    + "\" (en una semana de KPI solo vale \"local\" o \"sharepoint\")");
+        }
+        if (elegido.isEmpty()) {
+            elegido = SHAREPOINT;
+        }
+        decisiones.add(new Decision(id, SEMANA_KPI, c.fichero(), c.elemento(), "", "", b, s, l, elegido, false));
+        boolean deSharePoint = SHAREPOINT.equals(elegido);
+        contar(c.fichero(), deSharePoint ? "semanasDeSharePoint" : "semanasDelServidor");
+        avisos.add(KPIS + " " + c.elemento() + ": la semana cambió en SharePoint y en el servidor; se toma entera la "
+                + (deSharePoint ? "de SharePoint" : "del servidor"));
+        return deSharePoint ? s : l;
     }
 
     /** Borrado en un lado: se conserva salvo que la resolución diga «borrar» (y el elemento no esté protegido). */

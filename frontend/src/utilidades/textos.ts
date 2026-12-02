@@ -114,5 +114,3 @@ export function estiloPildoraAprobacion(clase: string): CSSProperties {
   return { color: 'var(--muted)' };
 }
 
-/** Formulario de tickets de aprobación (TICKETS_URL de la 4.9.4). */
-export const URL_TICKETS_APROBACION = 'https://borgwarner.sharepoint.com/sites/5001274/processautomation';

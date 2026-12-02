@@ -1,3 +1,4 @@
+import { abrirEnsayo } from '../../estado/navegacionEnsayo';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as EventoRaton, type ReactElement } from 'react';
 import type { FilaEnsayo } from '../../api/tipos';
 import { usePanel } from '../../estado/Panel';
@@ -68,16 +69,6 @@ function forma(b: BarraGantt): string {
   if (b.estado === 'delayed') return 'gm-retraso';
   if (b.estado === 'confirmed') return 'gm-conf';
   return 'gm-cola';
-}
-
-/** Abre el banco del ensayo; VistaBanco lo busca, lo centra y lo resalta. */
-function abrirEnsayo(b: BarraGantt) {
-  try {
-    sessionStorage.setItem('tbp_abrir_ensayo', JSON.stringify({ banco: b.banco, id: b.fila.id, cerrado: b.cerrado }));
-  } catch {
-    // sin almacenamiento de sesión: se abre el banco sin resaltar la fila
-  }
-  window.location.hash = '/' + encodeURIComponent(b.banco);
 }
 
 export function GanttGeneral({ responsable, enResponsable = false }: Props) {
@@ -389,7 +380,7 @@ export function GanttGeneral({ responsable, enResponsable = false }: Props) {
             setTarjeta({ barra: b, x: e.clientX, y: e.clientY, arriba: r.top, abajo: r.bottom });
           }}
           onMouseLeave={() => setTarjeta(null)}
-          onClick={() => abrirEnsayo(b)}>
+          onClick={() => abrirEnsayo(b.banco, b.fila.id, b.cerrado)}>
           <span className="g-lab" style={{ fontSize: 10 }}>{texto}</span>
         </div>,
       );

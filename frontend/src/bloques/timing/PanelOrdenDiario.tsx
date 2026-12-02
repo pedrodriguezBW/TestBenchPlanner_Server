@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { timingApi } from './cliente';
 import { EstadoTiming } from './DetalleTiming';
 import {
-  enlaceTiming, grupoOrden, GRUPOS_ORDEN, nuevoOrdenDiario, ORDEN_FINAL, ORDEN_POR_DEFECTO, ordenarCola, tecnicoTiming,
+  enlaceTiming, esTecnicoDeLista, grupoOrden, GRUPOS_ORDEN, nuevoOrdenDiario, ORDEN_FINAL, ORDEN_POR_DEFECTO, ordenarCola, tituloTareaTiming,
   type GrupoOrden, type OpcionesTiming, type TareaTiming,
 } from './modelo';
 
@@ -44,21 +44,21 @@ export function PanelOrdenDiario({ opciones, revision, ocupado, guardar }: {
     return () => { cancelar = true; };
   }, [revision]);
 
-  // Técnicos habilitados y los que tienen tareas abiertas (aunque ya no tengan el perfil).
+  const nombresProyecto = useMemo(() => new Map(opciones.proyectos.map((p) => [p.id, p.nombre])), [opciones.proyectos]);
   const tecnicos = useMemo(() => {
     const cuenta = new Map<string, { nombre: string; total: number; dia: number }>();
-    opciones.personas.filter((p) => p.tecnico).forEach((p) => cuenta.set(p.email, { nombre: p.nombre, total: 0, dia: 0 }));
+    opciones.personas.filter(esTecnicoDeLista).forEach((p) => cuenta.set(p.email, { nombre: p.nombre, total: 0, dia: 0 }));
     (tareas ?? []).forEach((t) => {
-      if (!t.tecnico) return;
-      const c = cuenta.get(t.tecnico) ?? { nombre: tecnicoTiming(t), total: 0, dia: 0 };
+      const c = t.tecnico ? cuenta.get(t.tecnico) : undefined;
+      if (!c) return;
       c.total++;
       if (grupoOrden(t) === 'dia') c.dia++;
-      cuenta.set(t.tecnico, c);
     });
     return [...cuenta.entries()].map(([email, c]) => ({ email, ...c }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }, [opciones, tareas]);
   const sinTecnico = (tareas ?? []).filter((t) => !t.tecnico).length;
+  const fueraDeOrden = (tareas?.length ?? 0) - sinTecnico - tecnicos.reduce((total, t) => total + t.total, 0);
   const elegido = tecnicos.some((t) => t.email === tecnico) ? tecnico : tecnicos[0]?.email ?? '';
 
   const original = useMemo(() => agrupar((tareas ?? []).filter((t) => t.tecnico === elegido)), [tareas, elegido]);
@@ -132,7 +132,8 @@ export function PanelOrdenDiario({ opciones, revision, ocupado, guardar }: {
   return <div className="timing-orden">
     <section className="card timing-orden-tecnicos" aria-label="Técnicos">
       <label className="timing-campo"><span>Técnico</span>
-        <select className="f" value={elegido} onChange={(e) => elegir(e.target.value)}>
+        <select className="f" value={elegido} onChange={(e) => elegir(e.target.value)} disabled={!tecnicos.length}>
+          {!tecnicos.length && <option value="">Sin técnicos elegibles</option>}
           {tecnicos.map((t) => <option key={t.email} value={t.email}>{t.nombre} ({t.total})</option>)}
         </select>
       </label>
@@ -143,6 +144,7 @@ export function PanelOrdenDiario({ opciones, revision, ocupado, guardar }: {
         </button>)}
       </div>
       {sinTecnico > 0 && <p className="hint">{sinTecnico} tareas abiertas sin técnico: se asignan desde Planificación.</p>}
+      {fueraDeOrden > 0 && <p className="hint">Tareas abiertas asignadas fuera de esta lista de técnicos: {fueraDeOrden}. Revísalas en Planificación.</p>}
     </section>
 
     {!elegido ? <p className="hint">No hay técnicos con perfil de Timing R&amp;T.</p> : <>
@@ -166,8 +168,9 @@ export function PanelOrdenDiario({ opciones, revision, ocupado, guardar }: {
             <span className="timing-orden-asa" aria-hidden="true">⋮⋮</span>
             <span className="timing-orden-posicion" title="Orden diario">{grupo === 'dia' ? i + 1 : grupo === 'cola' ? (t.ordenDiario ?? 9) : (t.ordenDiario ?? 99)}</span>
             <a className="timing-orden-tarea" href={enlaceTiming('planificacion', t.id)}>
-              <b>{t.descripcion || t.codigo}</b>
-              <span>{[t.codigo, t.cuenta, t.proyecto, t.banco].filter(Boolean).join(' · ')}</span>
+              <strong className="timing-lista-titulo">{tituloTareaTiming(t, nombresProyecto.get(t.proyectoId ?? 0))}</strong>
+              {t.descripcion && <span className="timing-lista-descripcion">{t.descripcion}</span>}
+              {t.cuenta && <span className="timing-orden-proyecto">N.º de proyecto: {t.cuenta}</span>}
             </a>
             <span className="timing-orden-dato" title="Prioridad">P {t.prioridad ?? '—'}</span>
             <span className="timing-orden-dato" title="Horas estimadas">{t.horasEstimadas != null ? t.horasEstimadas + ' h' : '—'}</span>

@@ -3,7 +3,8 @@ import { iniciarCicloDeVida } from './cicloDeVida';
 import { colaConfiguracion } from './colaConfiguracion';
 import { aplicarOperacionesOptimistas, crearCola, prepararOperacionOptimista, type OperacionOptimista } from './operacionesOptimistas';
 import { api, ErrorApi, ErrorConflicto, ErrorRegla, ErrorSinConexion, type CambioCampo } from '../api/cliente';
-import type { FilaEnConflicto, FilaEnsayo, RespuestaOperacion, Sesion, TipoOperacion, ValoresCierre, Vista } from '../api/tipos';
+import { responsablesFiltrables } from '../utilidades/responsables';
+import type { UsuarioLista, FilaEnConflicto, FilaEnsayo, RespuestaOperacion, Sesion, TipoOperacion, ValoresCierre, Vista } from '../api/tipos';
 
 /*
  * Estado compartido de la aplicación y comunicación con el backend.
@@ -56,6 +57,7 @@ interface Contexto {
   copiaSinConexion: string | null;
   proyectos: string[];
   personas: string[];
+  personasFiltrables: string[];
   estadosAprobacion: Record<string, string>;
   avisos: Aviso[];
   conflicto: Conflicto | null;
@@ -132,14 +134,14 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
   const [copiaSinConexion, setCopiaSinConexion] = useState<string | null>(null);
   const [sincronizacion, setSincronizacion] = useState<EstadoSincronizacion>('conectando');
   const [proyectos, setProyectos] = useState<string[]>([]);
-  const [usuariosResp, setUsuariosResp] = useState<string[]>([]);
+  const [usuarios, setUsuarios] = useState<UsuarioLista[]>([]);
   const [responsablesCatalogo, setResponsablesCatalogo] = useState<string[]>([]);
 
   /** Proyectos, responsables y personas (se vuelven a leer tras cambiarlos en Configuration). */
   const recargarListas = useCallback(async () => {
     await Promise.all([
       api.catalogos().then((c) => { setProyectos(c.projects ?? []); setResponsablesCatalogo(c.responsibles ?? []); }).catch(() => undefined),
-      api.usuarios().then((u) => setUsuariosResp(u.map((x) => (x.responsibleName ?? '').trim()).filter(Boolean))).catch(() => undefined),
+      api.usuarios().then(setUsuarios).catch(() => undefined),
       sesionRef.current?.modoServidor ? api.sesion().then(setSesion).catch(() => undefined) : undefined,
     ]);
   }, []);
@@ -521,33 +523,38 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
     if (!vistaServidor) return '';
     const ids = new Set<string>();
     Object.values(vistaServidor.bancos).forEach((filas) => filas.forEach((f: FilaEnsayo) => {
-      if (f.datos.approvalId) ids.add(String(f.datos.approvalId));
+      const id = String(f.datos.approvalId ?? '').trim();
+      if (id) ids.add(id);
     }));
     return [...ids].sort().join('\n');
   }, [vistaServidor]);
 
-  // «IDs live» (Tools) fuerza una consulta inmediata de los estados.
+  // El CRUD del catálogo fuerza una consulta inmediata de los estados.
   const [consultaAprobaciones, setConsultaAprobaciones] = useState(0);
   const refrescarAprobaciones = useCallback(() => setConsultaAprobaciones((n) => n + 1), []);
 
   useEffect(() => {
     if (!idsAprobacion) return;
+    let vigente = true;
     const consultar = () => api.estadosAprobacion(idsAprobacion.split('\n'))
-      .then((r) => setEstadosAprobacion(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.status]))))
-      .catch(() => undefined);
+      .then((r) => {
+        if (vigente) setEstadosAprobacion(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.status])));
+      }).catch(() => undefined);
     void consultar();
     const t = window.setInterval(consultar, 60000);
-    return () => window.clearInterval(t);
+    return () => { vigente = false; window.clearInterval(t); };
   }, [idsAprobacion, consultaAprobaciones]);
 
   // Personas (respPool): usuarios + responsables del catálogo + los ya usados en
   // algún ensayo. No se incluye la lista fija de nombres de la 4.9.4 (D24).
   const personas = useMemo(() => {
-    const nombres = new Set(usuariosResp);
+    const nombres = new Set(usuarios.map((x) => (x.responsibleName ?? '').trim()).filter(Boolean));
     responsablesCatalogo.forEach((n) => nombres.add(n));
     if (vistaServidor) Object.values(vistaServidor.bancos).forEach((fs) => fs.forEach((f) => { if (f.datos.resp) nombres.add(String(f.datos.resp)); }));
     return [...nombres].filter(Boolean).sort((a, b) => a.localeCompare(b));
-  }, [usuariosResp, responsablesCatalogo, vistaServidor]);
+  }, [usuarios, responsablesCatalogo, vistaServidor]);
+
+  const personasFiltrables = useMemo(() => responsablesFiltrables(usuarios), [usuarios]);
 
   // Lo que se ve = lo del servidor + lo escrito y aún no guardado.
   const vista = useMemo(
@@ -576,7 +583,7 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
   }, []);
 
   const valor: Contexto = {
-    vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, personas, estadosAprobacion, avisos, conflicto,
+    vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, personas, personasFiltrables, estadosAprobacion, avisos, conflicto,
     mensajeModal, cerrarMensajeModal: () => setMensajeModal(null),
     editarCampo, operar, cerrarEnsayo, avisar, mostrarMensaje: setMensajeModal, recargar: recargarSilencioso, recargarListas, refrescarAprobaciones, versionDe,
   };

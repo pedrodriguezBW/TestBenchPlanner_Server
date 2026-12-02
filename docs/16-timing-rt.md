@@ -8,7 +8,7 @@ Timing R&T funciona en el perfil servidor, con la misma sesión de TestBenchPlan
 1. Preparar una instancia de prueba con PostgreSQL y la interfaz React compilada. En **Configuration → Users/Rights Management**, dar acceso de **Solicitante**, **Técnico** o **Coordinador** según corresponda. El administrador que vaya a importar también necesita al menos un perfil. Un técnico puede tener rol **Read only** en TestBenchPlanner.
 2. Revisar **Configuration → Projects → Project Number** para los proyectos activos. Es la cuenta usada en Timing R&T y conserva los ceros iniciales.
 3. En **Timing R&T → Configuración → Importar tareas**, elegir el Excel de exportación, con la hoja `query`, y pulsar **Vista previa**. Revisar los recuentos, las correspondencias y los avisos. El importador busca responsables y técnicos por correo o nombre en el directorio de TestBenchPlanner. Para proyectos usa el nombre y número, o un número inequívoco si el nombre no coincide. Los datos por conciliar se notifican y se conserva el estado del Excel.
-4. Aplicar la importación en la instancia de prueba. En **Planificación**, comprobar las colas de **Análisis** y **Bancos**, completar los datos de tareas activas y asignar a los técnicos. Con una cuenta técnica, registrar un avance y cerrar una tarea. Comprobar sus horas, comentario e historial.
+4. Aplicar la importación en la instancia de prueba. En **Planificación**, comprobar las colas de **Tareas** y **Bancos**, completar los datos de tareas activas y asignar a los técnicos. Con una cuenta técnica, registrar un avance y cerrar una tarea. Comprobar sus horas, comentario e historial.
 5. Revisar las horas heredadas con el laboratorio. `Horas_Tarea`, `Horas_pendientes` y `Horas_Totales` se pueden consultar en **Datos originales del Excel** junto con la prioridad y demás campos originales. Las horas registradas de la nueva aplicación salen de los avances. El `OrdenDIario` del Excel se importa tal cual como orden diario de la tarea (ver «Orden diario»).
 
 ## Corte
@@ -49,6 +49,16 @@ La migración V8 crea la tabla de correspondencias (`timing_vinculo`) y guarda e
 - Números de la serie 8 en **formato largo** (8 cifras): 80834 → 80000834, 801786 → 80001786, 800001786 → 80001786. Se aplica al importar el Excel de Timing, al vincular, en las correspondencias manuales y al escribir un número en Projects. Otras series (10766, 00877…) no se tocan.
 - Reimportar el Excel no deshace el vínculo de una tarea cuyo proyecto se ha renombrado después en TestBenchPlanner.
 - Importación del export de SharePoint (`ImportadorDatos`): separa igual los títulos «número - nombre»; la etiqueta coincide con el título de SharePoint, así que ensayos, órdenes de facturación y verificación no cambian.
+
+## Listas y filtros
+
+La búsqueda general encuentra coincidencias parciales en código, descripción e ID de origen (o ID interno si no hay ID de origen). Los desplegables filtran por coincidencia exacta y se pueden combinar. En Proyecto, N.º de proyecto y Banco también aparecen los valores importados presentes en las tareas.
+
+En **Disponibilidad**, «En proceso» solo muestra tareas con ese estado, independientemente del indicador de disponibilidad. «Disponible» y «No disponible» siguen filtrando por ese indicador y pueden incluir tareas con el distintivo «En proceso». «Todas» no limita los resultados por disponibilidad ni por estado.
+
+El detalle y los formularios de edición y alta se recorren con el desplazamiento exterior de Timing, cuya barra queda a la derecha. La tabla y el menú conservan su desplazamiento propio donde lo necesitan.
+
+Los filtros de personas usan el catálogo, no los nombres de tareas importadas. «Técnico» (también en Orden diario) incluye solo usuarios con perfil Técnico que no tengan a la vez los perfiles Solicitante ni Coordinador. «Responsable» incluye los usuarios elegibles del catálogo que no tengan perfil Técnico. Las tareas con asignaciones anteriores siguen visibles al quitar estos filtros; el catálogo de asignación y los permisos no cambian.
 
 ## Orden diario
 

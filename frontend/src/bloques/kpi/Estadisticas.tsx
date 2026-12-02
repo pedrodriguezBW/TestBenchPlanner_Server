@@ -64,14 +64,15 @@ function exportarCsv(filas: FilaEstadistica[], desde: string, hasta: string) {
 }
 
 export function Estadisticas() {
-  const { vista, personas } = usePlanificador();
+  const { vista, personasFiltrables } = usePlanificador();
   const { kpiOrg, estadisticas, setEstadisticas } = usePanel();
   const anio = vista!.calendario.anio;
   // statDefaults: si no hay periodo elegido, el año del calendario.
   const desde = estadisticas.desde || `${anio}-01-01`;
   const hasta = estadisticas.hasta || `${anio}-12-31`;
-  const filas = useConsulta(() => api.estadisticas(desde, hasta, kpiOrg, estadisticas.responsable),
-    [desde, hasta, kpiOrg, estadisticas.responsable]) ?? [];
+  const responsable = personasFiltrables.includes(estadisticas.responsable) ? estadisticas.responsable : '';
+  const filas = useConsulta(() => api.estadisticas(desde, hasta, kpiOrg, responsable),
+    [desde, hasta, kpiOrg, responsable]) ?? [];
 
   const poner = (cambio: Partial<typeof estadisticas>) => setEstadisticas({ ...estadisticas, desde, hasta, ...cambio });
   // statQuick: año, año hasta hoy, trimestre y mes de HOY dentro del año del calendario.
@@ -103,9 +104,9 @@ export function Estadisticas() {
         <button className="btn ghost sm" onClick={() => rapido('q')}>Trimestre</button>
         <button className="btn ghost sm" onClick={() => rapido('m')}>Mes</button>
         <label className="hint" style={{ margin: 0 }}>Responsable</label>
-        <select style={caja} value={estadisticas.responsable} onChange={(e) => poner({ responsable: e.target.value })}>
+        <select style={caja} value={responsable} onChange={(e) => poner({ responsable: e.target.value })}>
           <option value="">Todos</option>
-          {personas.map((p) => <option key={p} value={p}>{p}</option>)}
+          {personasFiltrables.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
         <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => exportarCsv(filas, desde, hasta)}>&#11015;&#65039; Exportar CSV</button>
       </div>

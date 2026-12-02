@@ -186,7 +186,10 @@ scripts\servidor\importar-en-postgresql.cmd D:\tbp-exportacion-2026-11-16 D:\tbp
    `credencial`, `horario_ensayo`, `festivo`, `calendario`) se bloquean durante
    la importación; si al terminar han cambiado en algo, se deshace todo (RECHAZADO).
 4. **KPI por semanas enteras.** Una semana (`Year|CW|Org`) que cambió en los dos
-   lados no se mezcla campo a campo: vale entera la del servidor (aviso).
+   lados no se mezcla campo a campo: vale entera la de **SharePoint** (D67: mientras
+   se importa, el trabajo real se hace allí). Queda en `conflictos.json` como
+   decisión `SEMANA_KPI` con `"elegir": "sharepoint"`; con `"local"` se conserva
+   la del servidor. El informe las cuenta en `semanasKpiRevisables`.
 5. **Referencias rotas.** `referenciasRotas` en el informe lista los ensayos que
    llegan de SharePoint con un proyecto o un banco que no existe en el servidor
    (p. ej. renombrado en Configuración › Projects). No bloquea: hay que revisarlos.
@@ -210,7 +213,7 @@ SharePoint del primer volcado.
 | Borrado en el servidor, sin cambios en SharePoint | Sigue borrado. |
 | Borrado en SharePoint | **Se conserva** en la base salvo `"elegir": "borrar"` (y nunca si lo usa Timing o tiene cuenta, D65). |
 | Borrado en un lado y modificado en el otro | Se conserva la versión modificada salvo `"borrar"`. |
-| Semana de KPI cambiada en los dos lados | Vale entera la del servidor (D65). |
+| Semana de KPI cambiada en los dos lados | Vale entera la de SharePoint salvo `"elegir": "local"` (decisión `SEMANA_KPI`, D67). |
 | Registro de actividad | Solo se añaden filas. |
 | Fichero que no está en la base (p. ej. `tipos-equipo.json`) | Manda PostgreSQL y se añade lo nuevo de SharePoint. |
 

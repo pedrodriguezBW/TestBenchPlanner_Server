@@ -2,6 +2,7 @@ package com.borgwarner.tbp.postgresql;
 
 import com.borgwarner.tbp.dominio.facturacion.HojaMensual;
 import com.borgwarner.tbp.infraestructura.postgresql.MigracionesBaseDatos;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,28 @@ class EstructuraYPermisosPostgresTest {
         try (Connection c = PostgresPruebas.conectar(base.base, "tbp_consulta"); Statement s = c.createStatement()) {
             assertEquals(0, contar(c, "SELECT count(*) FROM tbp.festivo WHERE fecha = DATE '2030-01-02'"));
             assertThrows(SQLException.class, () -> s.execute("DELETE FROM tbp.festivo"));
+        }
+    }
+
+    @Test
+    void v11ArchivaFechasPorSuAnioSinCambiarElCalendarioOperativo() throws SQLException {
+        var antigua = PostgresPruebas.nuevaBase();
+        Flyway.configure().dataSource(antigua.url(), "tbp_owner", PostgresPruebas.CLAVE)
+                .schemas("tbp").target("10").load().migrate();
+        try (Connection c = PostgresPruebas.conectar(antigua, "tbp_app"); Statement s = c.createStatement()) {
+            s.execute("INSERT INTO tbp.calendario (anio, saltar_festivos) VALUES (2026, false)");
+            s.execute("INSERT INTO tbp.festivo (fecha, nombre) VALUES ('2026-12-31', 'Viejo'), ('2027-01-01', 'Cruza')");
+        }
+        MigracionesBaseDatos.preparar(BaseDePruebas.propiedades(antigua, true));
+        try (Connection c = PostgresPruebas.conectar(antigua, "tbp_consulta"); Statement s = c.createStatement()) {
+            assertEquals(1, contar(c, "SELECT count(*) FROM tbp.flyway_schema_history WHERE version = '11' AND success"));
+            assertEquals(2, contar(c, "SELECT count(*) FROM tbp.festivo"));
+            assertEquals(1, contar(c, """
+                    SELECT count(*) FROM tbp.calendario WHERE anio = 2026 AND NOT saltar_festivos
+                      AND festivos_por_anio->'2026'->0->>'name' = 'Viejo'
+                      AND festivos_por_anio->'2027'->0->>'date' = '2027-01-01'
+                    """));
+            assertThrows(SQLException.class, () -> s.execute("UPDATE tbp.calendario SET festivos_por_anio = '{}'::jsonb"));
         }
     }
 

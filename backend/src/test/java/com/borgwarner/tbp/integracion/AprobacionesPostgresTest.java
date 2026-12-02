@@ -19,13 +19,14 @@ import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * S5 · aprobaciones gestionadas desde la aplicación (plan §9.2, D54): solo un
- * Admin da de alta, cambia y borra; cada cambio queda en la auditoría con la
+ * Aprobaciones gestionadas desde la aplicación: solo Admin da de alta y borra;
+ * Admin y Lab User editan; cada cambio queda en la auditoría con la
  * persona real; se rechaza lo que no es válido y el cambio sobre una
  * aprobación que otra persona ha tocado mientras tanto.
  */
@@ -34,6 +35,8 @@ class AprobacionesPostgresTest {
 
     static final String ADMIN = "usuario01@ejemplo.local";
     static final String EDITOR = "usuario07@ejemplo.local";
+    static final String LAB = "usuario08@ejemplo.local";
+    static final String LECTOR = "usuario09@ejemplo.local";
     static final String CLAVE = "Clave-de-prueba-1";
 
     @DynamicPropertySource
@@ -62,9 +65,13 @@ class AprobacionesPostgresTest {
     @BeforeEach
     void datos() {
         importador.reiniciar(PostgresPruebas.escenario());
+        bd.jdbc().update("UPDATE usuario SET rol = 'LabUser' WHERE email = ?", LAB);
+        bd.jdbc().update("UPDATE usuario SET rol = 'ReadOnly' WHERE email = ?", LECTOR);
         cuentas.establecerAdmin(ADMIN, "", CLAVE);
-        String temporal = cuentas.claveTemporal(CuentasPostgres.INSTALACION, EDITOR);
-        cuentas.cambiarClave(EDITOR, temporal, CLAVE);
+        for (String email : List.of(EDITOR, LAB, LECTOR)) {
+            String temporal = cuentas.claveTemporal(CuentasPostgres.INSTALACION, email);
+            cuentas.cambiarClave(email, temporal, CLAVE);
+        }
     }
 
     private NavegadorPruebas dentro(String email) {
@@ -78,9 +85,9 @@ class AprobacionesPostgresTest {
         return servicio == null ? o.putNull("service") : o.put("service", servicio);
     }
 
-    private int auditorias(String id, String operacion) {
+    private int auditorias(String id, String operacion, String email) {
         Integer n = bd.jdbc().queryForObject("SELECT count(*) FROM auditoria WHERE entidad = 'aprobacion' AND clave = ? "
-                + "AND operacion = ? AND usuario_email = ?", Integer.class, id, operacion, ADMIN);
+                + "AND operacion = ? AND usuario_email = ?", Integer.class, id, operacion, email);
         return n == null ? 0 : n;
     }
 
@@ -92,16 +99,49 @@ class AprobacionesPostgresTest {
     }
 
     @Test
-    void soloUnAdminLasGestiona() {
-        NavegadorPruebas editor = dentro(EDITOR);
-        assertTrue(editor.leer("/api/v1/aprobaciones/gestion").path("editable").asBoolean(), "con PostgreSQL son editables");
+    void editorYReadOnlySoloConsultan() {
         int antes = bd.jdbc().queryForObject("SELECT count(*) FROM aprobacion", Integer.class);
-        assertEquals(403, editor.json("POST", "/api/v1/aprobaciones", aprobacion("Pending", "Responsable 01", "x")).statusCode());
-        assertEquals(403, editor.json("PUT", "/api/v1/aprobaciones/3397", aprobacion("Approved", "Responsable 32", null)).statusCode());
-        assertEquals(403, editor.json("POST", "/api/v1/aprobaciones/borrar", JsonJs.objetoVacio().put("id", 3397)).statusCode());
+        for (String email : List.of(EDITOR, LECTOR)) {
+            NavegadorPruebas usuario = dentro(email);
+            assertTrue(usuario.leer("/api/v1/aprobaciones/gestion").path("editable").asBoolean(), "PostgreSQL admite edición según el rol");
+            JsonNode catalogo = usuario.leer("/api/v1/aprobaciones");
+            assertEquals(antes, catalogo.size());
+            JsonNode actual = catalogo.get(0);
+            int id = actual.path("id").asInt();
+            assertEquals(403, usuario.json("POST", "/api/v1/aprobaciones", aprobacion("Pending", "Responsable 01", "x")).statusCode());
+            assertEquals(403, usuario.json("PUT", "/api/v1/aprobaciones/" + id,
+                    aprobacion("Approved", "Responsable 32", null).set("anterior", actual)).statusCode());
+            assertEquals(403, usuario.json("POST", "/api/v1/aprobaciones/borrar",
+                    JsonJs.objetoVacio().put("id", id).set("anterior", actual)).statusCode());
+        }
         assertEquals(antes, bd.jdbc().queryForObject("SELECT count(*) FROM aprobacion", Integer.class));
-        // Leerlas y usarlas en los ensayos sigue igual para todos.
-        assertEquals(antes, editor.leer("/api/v1/aprobaciones").size());
+    }
+
+    @Test
+    void labUserEditaExistentesConControlDeConcurrenciaPeroNoDaDeAltaNiBorra() {
+        NavegadorPruebas lab = dentro(LAB);
+        NavegadorPruebas admin = dentro(ADMIN);
+        HttpResponse<String> alta = admin.json("POST", "/api/v1/aprobaciones", aprobacion("Pending", "Admin", null));
+        assertEquals(200, alta.statusCode(), alta.body());
+        JsonNode anterior = JsonJs.leer(alta.body());
+        String id = anterior.path("id").asText();
+        String ruta = "/api/v1/aprobaciones/" + id;
+        assertEquals(anterior, lab.leer("/api/v1/aprobaciones").get(0));
+        ObjectNode cambio = aprobacion("Approved", "Lab", "Updated details");
+        assertEquals(422, lab.json("PUT", ruta, cambio).statusCode(), "requiere la versión anterior");
+        cambio.set("anterior", anterior);
+        HttpResponse<String> editada = lab.json("PUT", ruta, cambio);
+        assertEquals(200, editada.statusCode(), editada.body());
+        JsonNode actual = JsonJs.leer(editada.body());
+        assertEquals("Lab", actual.path("requester").asText());
+        assertEquals("approved", estadoDe(lab, id));
+        assertEquals(1, auditorias(id, "MODIFICACION", LAB));
+        assertEquals(422, lab.json("PUT", ruta, cambio).statusCode(), "no sobrescribe con una versión anterior obsoleta");
+        assertEquals(422, lab.json("PUT", "/api/v1/aprobaciones/999999", cambio).statusCode(), "no crea por PUT");
+        assertEquals(403, lab.json("POST", "/api/v1/aprobaciones", cambio).statusCode());
+        assertEquals(403, lab.json("POST", "/api/v1/aprobaciones/borrar",
+                JsonJs.objetoVacio().put("id", actual.path("id").asInt()).set("anterior", actual)).statusCode());
+        assertEquals(actual, lab.leer("/api/v1/aprobaciones").get(0));
     }
 
     @Test
@@ -121,7 +161,7 @@ class AprobacionesPostgresTest {
         assertEquals(siguiente, admin.leer("/api/v1/aprobaciones").get(0).path("id").asInt(), "la más reciente, la primera");
         String id = String.valueOf(siguiente);
         assertEquals("pending", estadoDe(admin, id));
-        assertEquals(1, auditorias(id, "ALTA"));
+        assertEquals(1, auditorias(id, "ALTA", ADMIN));
 
         // Cambio con el valor que se abrió para editar.
         ObjectNode cambio = aprobacion("Approved", "Responsable 01", "Ensayo de vibración");
@@ -130,7 +170,7 @@ class AprobacionesPostgresTest {
         assertEquals(200, r.statusCode(), r.body());
         assertEquals("green", JsonJs.leer(r.body()).path("color").asText());
         assertEquals("approved", estadoDe(admin, id));
-        assertEquals(1, auditorias(id, "MODIFICACION"));
+        assertEquals(1, auditorias(id, "MODIFICACION", ADMIN));
 
         // Otra persona la había cambiado: se rechaza y no se toca.
         ObjectNode desfasado = aprobacion("Rejected", "Responsable 01", "Ensayo de vibración");
@@ -148,7 +188,7 @@ class AprobacionesPostgresTest {
                 JsonJs.objetoVacio().put("id", siguiente).set("anterior", actual));
         assertEquals(200, baja.statusCode(), baja.body());
         assertEquals("not_created", estadoDe(admin, id));
-        assertEquals(1, auditorias(id, "BAJA"));
+        assertEquals(1, auditorias(id, "BAJA", ADMIN));
         assertEquals(422, admin.json("POST", "/api/v1/aprobaciones/borrar", JsonJs.objetoVacio().put("id", siguiente)).statusCode(),
                 "ya no existe");
     }
@@ -171,7 +211,8 @@ class AprobacionesPostgresTest {
                 "estado que no existe en la lista");
         assertEquals(422, admin.json("POST", "/api/v1/aprobaciones", aprobacion("Approved", "  ", null)).statusCode(),
                 "sin solicitante");
-        assertEquals(422, admin.json("PUT", "/api/v1/aprobaciones/999999", aprobacion("Approved", "Responsable 02", null)).statusCode(),
+        assertEquals(422, admin.json("PUT", "/api/v1/aprobaciones/999999",
+                aprobacion("Approved", "Responsable 02", null).set("anterior", JsonJs.leer(r.body()))).statusCode(),
                 "no existe");
     }
 }
