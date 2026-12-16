@@ -23,11 +23,16 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 @Service
 @ConditionalOnProperty(name = {"planner.raven.habilitada", "planner.servidor.activo"}, havingValue = "true")
 public class ServicioRaven {
+    private static final String BANCO_CLIMATICO_RAVEN = "Cámara Climática";
+    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+");
+
     public static final class Fallo extends RuntimeException {
         private final int estado;
 
@@ -125,8 +130,7 @@ public class ServicioRaven {
         if (ensayo.esTipoEspecial()) throw new Fallo(422, "Bench blocks cannot be sent to Raven.");
         String proyecto = catalogos.numeroOficial(ensayo.texto("project").strip())
                 .orElseThrow(() -> new Fallo(422, "Select an official Planner project for this test."));
-        String responsable = ensayo.texto("resp").strip();
-        if (responsable.isEmpty()) throw new Fallo(422, "Select a test owner in Planner.");
+        String responsable = correoResponsable(ensayo.texto("resp").strip());
         LocalDate inicio = Fechas.dia(ensayo.texto("actualStart"));
         if (inicio == null && ensayo.cerrado()) inicio = Fechas.dia(ensayo.texto("histStart"));
         if (inicio == null) inicio = vista.plan().de(ensayo).inicio();
@@ -136,19 +140,44 @@ public class ServicioRaven {
         if (!Double.isFinite(duracion) || duracion <= 0) throw new Fallo(422, "Enter a positive nominal test duration.");
         BigDecimal horas = BigDecimal.valueOf(duracion).setScale(6, RoundingMode.HALF_UP).stripTrailingZeros();
         if (horas.signum() <= 0) throw new Fallo(422, "The nominal duration is too small for Raven.");
-        String camara = "";
-        JsonNode recursos = ensayo.campo("resources");
-        if (recursos != null && recursos.isArray()) {
-            for (JsonNode recurso : recursos) {
-                String candidata = camaras.get(recurso.asText());
-                if (candidata == null) continue;
-                if (!camara.isEmpty() && !camara.equals(candidata)) throw new Fallo(422, "This test has more than one Raven climate chamber.");
-                camara = candidata;
+        boolean climatico = esBancoClimatico(banco);
+        return JsonJs.objetoVacio().put("proyecto", proyecto).put("responsable", responsable)
+                .put("banco", climatico ? BANCO_CLIMATICO_RAVEN : bancos.getOrDefault(banco, banco))
+                .put("camara", climatico ? camaras.getOrDefault(banco, banco) : "")
+                .put("fecha", inicio.toString()).put("horas", horas);
+    }
+
+    private boolean esBancoClimatico(String banco) {
+        for (JsonNode ficha : catalogos.leer().path("benches")) {
+            if (banco.equals(ficha.path("name").asText())) {
+                String tipo = ficha.path("equipmentType").asText().strip();
+                return tipo.equalsIgnoreCase("Climatic Chamber") || tipo.equalsIgnoreCase("Oven");
             }
         }
-        return JsonJs.objetoVacio().put("proyecto", proyecto).put("responsable", responsable)
-                .put("banco", bancos.getOrDefault(banco, banco)).put("camara", camara)
-                .put("fecha", inicio.toString()).put("horas", horas);
+        return false;
+    }
+
+    private String correoResponsable(String responsable) {
+        if (responsable.isEmpty()) throw new Fallo(422, "Select a test owner in Planner.");
+        boolean porCorreo = EMAIL.matcher(responsable).matches();
+        String encontrado = null;
+        for (JsonNode usuario : sesion.usuarios()) {
+            String correo = usuario.path("email").asText().strip();
+            boolean coincide = porCorreo ? correo.equalsIgnoreCase(responsable)
+                    : responsable.equals(usuario.path("responsibleName").asText().strip());
+            if (!coincide) continue;
+            if (encontrado != null) {
+                throw new Fallo(422, "The test owner matches more than one Planner user. Check ResponsibleName in Users/Rights Management.");
+            }
+            encontrado = correo;
+        }
+        if (encontrado == null) {
+            throw new Fallo(422, "The test owner has no match in the Planner user directory.");
+        }
+        if (encontrado.length() > 320 || !EMAIL.matcher(encontrado).matches()) {
+            throw new Fallo(422, "The Planner user for the test owner has no valid email address.");
+        }
+        return encontrado.toLowerCase(Locale.ROOT);
     }
 
     private static String descripcion(Ensayo ensayo, String banco) {

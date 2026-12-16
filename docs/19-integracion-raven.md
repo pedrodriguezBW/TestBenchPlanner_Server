@@ -8,10 +8,10 @@ La integración se habilita en Planner en modo servidor con PostgreSQL. El naveg
 |---|---|
 | Type | `TEST` al crear. La numeración se asigna en Raven. |
 | Project Number y Project Name | Planner obtiene el número de su catálogo oficial. Raven busca ese número en su propio catálogo y toma de allí el nombre y el ID. |
-| Task owner | Responsable del ensayo. Raven debe reconocer una persona activa por correo, nombre o correspondencia existente y el actor debe poder asignarla. |
+| Task owner | Planner busca el nombre exacto de `ResponsibleName` en Users/Rights Management y envía el correo. Si el responsable ya figura como correo, también debe estar en ese catálogo. Raven busca una persona activa por ese correo. La identidad del actor y sus permisos se comprueban por separado. |
 | Scheduled test date | Inicio real si existe. En un ensayo cerrado también se consulta su inicio histórico. En los demás casos se usa el inicio del motor de planificación y, si falta, el confirmado. |
 | Estimated hours | Duración nominal completa de Planner, incluidos los modos manual y por ciclos. Se convierte a horas y se redondea a seis decimales, la precisión que admite Raven. |
-| Test bench y Climate chamber | El nombre del banco se usa tal cual salvo que se configure una equivalencia. Las cámaras se identifican mediante los recursos de Planner que figuren en el mapa de cámaras. Raven valida ambos en el servicio configurado. |
+| Test bench y Climate chamber | Planner usa el nombre del banco o su equivalencia. Si su Equipment Type es `Climatic Chamber` u `Oven`, Raven recibe la categoría **Climate chamber** y una cámara con el nombre del banco o su equivalencia. Raven valida ambos en el servicio configurado. |
 | Description | Resumen en inglés con ID de ensayo, proyecto, tipo, banco y Approval ID cuando existe. Raven permite editarlo y las actualizaciones desde Planner lo conservan. |
 
 La cantidad de piezas que Planner conserva para facturación tiene su propio significado. Los comentarios, las horas reales y los datos de facturación permanecen en Planner.
@@ -39,12 +39,12 @@ La cantidad de piezas que Planner conserva para facturación tiene su propio sig
        url: https://raven.example.com
        url-publica: https://raven.example.com
        bancos:
-         "[Bench Thermal 01]": "Cámara Climática"
+         "[Bench Thermal 01]": "Thermal Bench 1"
        camaras:
-         "[Planner chamber resource 01]": "Raven chamber 01"
+         "[Planner chamber bench 01]": "Raven chamber 01"
    ```
 
-   Los mapas son opcionales para bancos y necesarios para identificar cámaras por recurso. Si dos recursos asignados apuntan a cámaras distintas, la operación requiere revisar el ensayo. La conexión HTTP de prueba se puede habilitar explícitamente con `permitir-http-local` en ambos bloques y está restringida a loopback. Para servicio usa HTTPS.
+   Ambos mapas son opcionales. `bancos` se usa para bancos convencionales y `camaras` solo se necesita cuando el nombre del banco climático de Planner difiere del nombre de la cámara en Raven. Si ya existían claves de recursos en `camaras`, sustitúyelas por nombres de bancos cuando hagan falta equivalencias. Actualiza ambos backends juntos para usar el contrato de responsable por correo. La conexión HTTP de prueba se puede habilitar explícitamente con `permitir-http-local` en ambos bloques y está restringida a loopback. Para servicio usa HTTPS.
 
 4. Activa ambas configuraciones. Verifica que la persona tiene permiso de escritura en Planner y una identidad activa con el mismo correo en Raven. En Raven se aplican los permisos habituales del servicio configurado, incluidos los permisos para cambiar de responsable. Para deshabilitar la integración, pon `habilitada: false` en ambos bloques. Los vínculos quedan guardados.
 
