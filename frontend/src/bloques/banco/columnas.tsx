@@ -5,7 +5,7 @@ import type { FilaEnsayo } from '../../api/tipos';
 import { SelectorFecha } from '../../componentes/SelectorFecha';
 import { fmt } from '../../utilidades/fechas';
 import {
-  ayudaSugerencias, claseAprobacion, colorEstado, CRITERIO_INICIO, ESTADOS_DECLARABLES, etiquetaMotivo,
+  ayudaSugerencias, claseAprobacion, colorEstadoCss, CRITERIO_INICIO, ESTADOS_DECLARABLES, etiquetaMotivo,
   MOTIVOS_RETRASO, objetivoAvance, unidadDuracion,
 } from '../../utilidades/textos';
 import { Entrada, Selector, texto } from './Celdas';
@@ -225,7 +225,7 @@ export const COLUMNAS: Record<string, Columna> = {
       return (
         <>
           <select data-mstate="1" value={c.estadoDeclarado} disabled={soloLectura} title="Lo decides tu. Compara el fin previsto con el comprometido."
-            style={{ width: '100%', borderColor: colorEstado(c.estado) }} onChange={(e) => declararEstado(e.target.value)}>
+            style={{ width: '100%', borderColor: colorEstadoCss(c.estado) }} onChange={(e) => declararEstado(e.target.value)}>
             {ESTADOS_DECLARABLES.map((e) => <option key={e.valor} value={e.valor}>{e.etiqueta}</option>)}
           </select>
           {c.sugerenciaAbierta && <> <button className="sug-badge ed" disabled={soloLectura} title={ayudaSugerencias(c)} onClick={aplicarSugerencia}><Icono nombre="alert" /> En retraso?</button></>}

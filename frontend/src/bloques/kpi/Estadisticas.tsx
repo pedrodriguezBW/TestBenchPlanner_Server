@@ -4,7 +4,7 @@ import type { FilaEstadistica } from '../../api/tipos';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { dia, fmt, iso } from '../../utilidades/fechas';
-import { colorEstado, etiquetaDeclarado, etiquetaMotivo } from '../../utilidades/textos';
+import { colorEstadoCss, etiquetaDeclarado, etiquetaMotivo } from '../../utilidades/textos';
 import { useConsulta } from '../panel/comunes';
 import { descargar } from '../exportaciones/descargas';
 
@@ -162,7 +162,7 @@ export function Estadisticas() {
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <b style={{ minWidth: 40, textAlign: 'right' }}>{p}%</b>
-                        <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstado('delayed') }} /></div>
+                        <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstadoCss('delayed') }} /></div>
                       </div>
                     </td>
                   </tr>
@@ -189,7 +189,7 @@ export function Estadisticas() {
                   <td style={{ whiteSpace: 'nowrap' }}>{fmt(f.fecha)}</td>
                   <td><b style={{ color: 'var(--turq2)' }}>{f.banco}</b></td>
                   <td>{d.project || '\u2014'}</td><td>{d.type || '\u2014'}</td><td>{d.resp || '\u2014'}</td>
-                  <td><span style={{ color: colorEstado(f.estadoFinal === 'delayed' ? 'delayed' : 'running'), fontWeight: 700 }}>{etiquetaDeclarado(f.estadoFinal)}</span></td>
+                  <td><span style={{ color: colorEstadoCss(f.estadoFinal === 'delayed' ? 'delayed' : 'running'), fontWeight: 700 }}>{etiquetaDeclarado(f.estadoFinal)}</span></td>
                   <td title={String(d.finalComment || '')}>{f.motivo ? etiquetaMotivo(f.motivo) : '\u2014'}{!!d.finalComment && <Icono nombre="record" />}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {d.finalTrueEnd ? fmt(String(d.finalTrueEnd)) : d.histEnd ? <span style={{ color: 'var(--muted)' }}>{fmt(d.histEnd)}</span> : '\u2014'}
@@ -234,12 +234,12 @@ function TablaGrupos({ titulo, columna, grupos, etiqueta }: { titulo: string; co
             return (
               <tr key={o.clave}>
                 <td className="type">{etiqueta(o.clave)}</td><td><b>{o.total}</b></td>
-                <td style={{ color: colorEstado('running') }}>{o.ok}</td>
-                <td style={{ color: o.delayed ? colorEstado('delayed') : 'var(--muted)', fontWeight: 700 }}>{o.delayed}</td>
+                <td style={{ color: colorEstadoCss('running') }}>{o.ok}</td>
+                <td style={{ color: o.delayed ? colorEstadoCss('delayed') : 'var(--muted)', fontWeight: 700 }}>{o.delayed}</td>
                 <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <b style={{ minWidth: 44, textAlign: 'right', color: p > 0 ? colorEstado('delayed') : 'var(--muted)' }}>{p}%</b>
-                    <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstado('delayed') }} /></div>
+                    <b style={{ minWidth: 44, textAlign: 'right', color: p > 0 ? colorEstadoCss('delayed') : 'var(--muted)' }}>{p}%</b>
+                    <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstadoCss('delayed') }} /></div>
                   </div>
                 </td>
               </tr>

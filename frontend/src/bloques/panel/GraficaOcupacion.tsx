@@ -46,7 +46,7 @@ export function GraficaOcupacion() {
       </div>
       <div style={{ marginBottom: 8 }}>
         {datos.series.map((s) => (
-          <span key={s.clave} className="tr-ley" data-clave={s.clave} onClick={() => alternar(s.clave)}
+          <span key={s.clave} className={tendencia.ocultas[s.clave] ? 'tr-ley is-hidden' : 'tr-ley'} data-clave={s.clave} onClick={() => alternar(s.clave)}
             style={{ cursor: 'pointer', opacity: tendencia.ocultas[s.clave] ? 0.35 : 1, display: 'inline-flex', alignItems: 'center', gap: 5, marginRight: 14, fontSize: 12 }}>
             <span style={{ width: 14, height: 3, background: s.color, display: 'inline-block' }} />{s.nombre}
           </span>
@@ -105,7 +105,7 @@ function Svg({ datos, enHoras, ocultas, semanaHoy }: { datos: Tendencia; enHoras
 
   return (
     <div id="trend-svg-wrap" ref={envoltorio} style={{ width: '100%', overflow: 'hidden' }}>
-      <svg width={W} height={H} style={{ display: 'block' }}>
+      <svg className="occupancy-chart" width={W} height={H} style={{ display: 'block' }}>
         {marcas.map((v) => (
           <g key={'y' + v}>
             <line x1={padL} y1={aY(v)} x2={W - padR} y2={aY(v)} stroke="var(--line)" strokeWidth={1} />

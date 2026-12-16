@@ -4,7 +4,7 @@ import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { esFoto } from '../../api/foto';
 import { fmt, iso, semanaIso, sumarDias } from '../../utilidades/fechas';
-import { colorEstado } from '../../utilidades/textos';
+import { colorEstadoCss } from '../../utilidades/textos';
 import { BloquesKpi } from './BloquesKpi';
 import { SelectorOrganizacion, TarjetaRedimensionable } from './comunes';
 import { GanttGeneral } from './GanttGeneral';
@@ -54,10 +54,10 @@ export function VistaDashboard() {
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h3 style={{ margin: '0 8px 0 0' }}>Annual plan by bench</h3>
           <div className="dash-toolbar" style={{ marginLeft: 'auto' }}>
-            <Chip color={colorEstado('queued')} texto="Queued" />
-            <Chip color={colorEstado('confirmed')} texto="Confirmed" />
-            <Chip color={colorEstado('running')} texto="Running" />
-            <Chip color={colorEstado('delayed')} texto="En retraso" />
+            <Chip color={colorEstadoCss('queued')} texto="Queued" />
+            <Chip color={colorEstadoCss('confirmed')} texto="Confirmed" />
+            <Chip color={colorEstadoCss('running')} texto="Running" />
+            <Chip color={colorEstadoCss('delayed')} texto="En retraso" />
             <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}><Icono nombre={zoom ? 'calendar' : 'search'} />{zoom ? 'Full year' : 'Zoom to week'}</button>
           </div>
         </div>

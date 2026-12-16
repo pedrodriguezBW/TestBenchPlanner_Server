@@ -8,7 +8,7 @@ import { FilaDias } from '../../utilidades/diasGantt';
 import { exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
 import { fijarCabeceras } from '../panel/GanttGeneral';
 import { BarraHorizontalFlotante, useCabeceraFlotante } from '../panel/desplazamientoGantt';
-import { colorEstado, colorEstadoTransparente, etiquetaEstado } from '../../utilidades/textos';
+import { colorEstadoCss, colorEstadoTransparente, etiquetaEstado } from '../../utilidades/textos';
 
 /*
  * Gantt diario de un banco (ganttHTML de la 4.9.4): una barra por ensayo
@@ -128,7 +128,7 @@ export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFic
             const inicio = dia(c.inicio)!, fin = dia(c.fin)!;
             const desplazamiento = diasEntre(min, inicio), largo = diasEntre(inicio, fin) + 1;
             const especial = c.tipoEspecial;
-            const color = colorEstado(c.estado);
+            const color = colorEstadoCss(c.estado);
             const comprometido = !!f.datos.confirmedStart && !especial;
             const pct = Math.round(c.fraccionAvance * 100);
             const atenuada = !!foco && f.datos.project !== foco;

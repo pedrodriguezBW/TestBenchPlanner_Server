@@ -50,7 +50,7 @@ export function SelectorRecursos({ banco, id, onCerrar }: { banco: string; id: s
   };
 
   const estiloPestana = (p: 'free' | 'busy') => ({
-    background: pestana === p ? 'var(--turq)' : 'var(--panel2)', color: pestana === p ? '#06231f' : 'var(--turq)',
+    background: pestana === p ? 'var(--turq)' : 'var(--panel2)', color: pestana === p ? 'var(--selected-ink, #06231f)' : 'var(--turq)',
   });
 
   const grupos = porTipo(recursos).map(({ tipo, equipos }) => {

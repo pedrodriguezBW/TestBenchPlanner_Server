@@ -1,7 +1,7 @@
 import { Icono } from '../../componentes/Icono';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
-import { colorEstado } from '../../utilidades/textos';
+import { colorEstadoCss } from '../../utilidades/textos';
 import { BloquesKpi } from './BloquesKpi';
 import { SelectorOrganizacion, TarjetaRedimensionable } from './comunes';
 import { GanttGeneral } from './GanttGeneral';
@@ -108,7 +108,7 @@ export function VistaResponsable() {
               {equipo.map((o) => (
                 <tr key={o.rp}>
                   <td className="type">{o.rp}</td><td><b>{o.tot}</b></td><td>{o.run}</td>
-                  <td>{o.del ? <b style={{ color: colorEstado('delayed') }}>{o.del}</b> : '0'}</td>
+                  <td>{o.del ? <b style={{ color: colorEstadoCss('delayed') }}>{o.del}</b> : '0'}</td>
                 </tr>
               ))}
             </tbody>
@@ -119,8 +119,8 @@ export function VistaResponsable() {
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h3 style={{ margin: '0 8px 0 0' }}>{manager ? 'Team plan by bench' : 'My plan by bench'}</h3>
           <div className="dash-toolbar" style={{ marginLeft: 'auto' }}>
-            <Chip color={colorEstado('running')} texto="Running" />
-            <Chip color={colorEstado('delayed')} texto="En retraso" />
+            <Chip color={colorEstadoCss('running')} texto="Running" />
+            <Chip color={colorEstadoCss('delayed')} texto="En retraso" />
             <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}><Icono nombre={zoom ? 'calendar' : 'search'} />{zoom ? 'Full year' : 'Zoom to week'}</button>
           </div>
         </div>

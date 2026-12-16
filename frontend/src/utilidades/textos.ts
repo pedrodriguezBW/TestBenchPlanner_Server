@@ -13,6 +13,11 @@ export function colorEstado(estado: string): string {
   return COLOR_ESTADO[estado] ?? '#8CA0AD';
 }
 
+/** Para estilos de pantalla. Los cálculos de RGBA y las exportaciones siguen usando hex. */
+export function colorEstadoCss(estado: string): string {
+  return `var(--estado-${estado}, ${colorEstado(estado)})`;
+}
+
 export function colorEstadoTransparente(estado: string, alfa: number): string {
   const hex = colorEstado(estado).replace('#', '');
   return `rgba(${parseInt(hex.slice(0, 2), 16)},${parseInt(hex.slice(2, 4), 16)},${parseInt(hex.slice(4, 6), 16)},${alfa})`;

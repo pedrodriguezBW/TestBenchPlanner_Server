@@ -8,7 +8,7 @@ import { porTipo, useRecursos } from '../../estado/Recursos';
 import { dia, diasEntre, esFinDeSemana, fmt, iso, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
 import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
-import { colorEstado } from '../../utilidades/textos';
+import { colorEstadoCss } from '../../utilidades/textos';
 import { fijarCabeceras } from '../panel/GanttGeneral';
 import { exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
 
@@ -194,7 +194,7 @@ function GanttRecursos({ org }: { org: 'ALL' | 'BW' | 'CTAG' }) {
       if (f.cerrado || !usa || !f.calculo.inicio || !f.calculo.fin) return;
       const s = dia(f.calculo.inicio)!, e = dia(f.calculo.fin)!;
       if (e < min || s > max) return;
-      tramos.push({ s, e, bloqueo: false, proyecto: String(f.datos.project || ''), color: colorEstado(f.calculo.estado),
+      tramos.push({ s, e, bloqueo: false, proyecto: String(f.datos.project || ''), color: colorEstadoCss(f.calculo.estado),
         etiqueta: `${b.nombre} \u00b7 ${f.datos.project || f.datos.type || ''}`,
         titulo: `${b.nombre} \u00b7 ${f.datos.project || f.datos.type || 'ensayo'} \u00b7 ${fmt(s)}\u2192${fmt(e)}` });
     })));

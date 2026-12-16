@@ -9,7 +9,7 @@ import { usePreferencia } from '../../utilidades/preferencias';
 import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
 import { FilaDias } from '../../utilidades/diasGantt';
 import { colorProyecto, exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
-import { colorEstado, etiquetaEstado } from '../../utilidades/textos';
+import { colorEstado, colorEstadoCss, etiquetaEstado } from '../../utilidades/textos';
 import { cumpleFiltro, nombresArea, normalizarArea, type CodigoArea } from '../../utilidades/areas';
 import { asignarCarriles, enlacesTrazabilidad, flechasVisibles, MAX_FLECHAS_A_LA_VEZ, maximoSimultaneo, ocupacionPeriodo, tramoVisible, type Enlace } from '../../utilidades/ganttModerno';
 import { TarjetaEnsayo, type BarraGantt, type DatosTarjeta } from './TarjetaEnsayo';
@@ -393,9 +393,9 @@ export function GanttGeneral({ responsable, enResponsable = false }: Props) {
       if (comprometido && zoom) {
         const centro = top + ALTO_BARRA / 2;
         const cs = dia(d.confirmedStart);
-        if (cs && cs >= min && cs <= max) elementos.push(<div key={f.id + 's'} className="g-circ s" style={{ left: diasEntre(min, cs) * W + W / 2, top: centro, borderColor: colorEstado(c.estado) }} />);
+        if (cs && cs >= min && cs <= max) elementos.push(<div key={f.id + 's'} className="g-circ s" style={{ left: diasEntre(min, cs) * W + W / 2, top: centro, borderColor: colorEstadoCss(c.estado) }} />);
         const ce = dia(d.confirmedEnd);
-        if (ce && ce >= min && ce <= max) elementos.push(<div key={f.id + 'e'} className="g-circ e" style={{ left: diasEntre(min, ce) * W + W / 2, top: centro, borderColor: colorEstado(c.estado) }} />);
+        if (ce && ce >= min && ce <= max) elementos.push(<div key={f.id + 'e'} className="g-circ e" style={{ left: diasEntre(min, ce) * W + W / 2, top: centro, borderColor: colorEstadoCss(c.estado) }} />);
       }
     });
 

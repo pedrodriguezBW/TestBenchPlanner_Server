@@ -5,7 +5,7 @@ import type { EstadoFotoSemana, Historico, SemanaHistorico } from '../../api/tip
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { esFoto } from '../../api/foto';
-import { colorEstado } from '../../utilidades/textos';
+import { colorEstadoCss } from '../../utilidades/textos';
 import { SelectorOrganizacion } from '../panel/comunes';
 import { Estadisticas } from './Estadisticas';
 import { etiquetaFiltro } from '../../utilidades/areas';
@@ -32,9 +32,9 @@ function cuando(e: EstadoFotoSemana): string {
 }
 
 const ETIQUETA_ESTADO: Record<EstadoFotoSemana['estado'], [string, string, string]> = {
-  'en-curso': ['En curso', '#2563eb', 'Semana actual: la foto se actualiza con el bot\u00f3n, el export y cada noche hasta el domingo.'],
-  cerrada: ['Cerrada', '#16a34a', '\u00daltima foto tomada el domingo de esa semana o despu\u00e9s.'],
-  provisional: ['Provisional', '#d97706', 'La \u00faltima foto es anterior al domingo (p. ej. el servidor estuvo apagado esa noche): los datos son los de ese d\u00eda.'],
+  'en-curso': ['En curso', 'var(--estado-confirmed, #2563eb)', 'Semana actual: la foto se actualiza con el bot\u00f3n, el export y cada noche hasta el domingo.'],
+  cerrada: ['Cerrada', 'var(--estado-running, #16a34a)', '\u00daltima foto tomada el domingo de esa semana o despu\u00e9s.'],
+  provisional: ['Provisional', 'var(--estado-behind, #d97706)', 'La \u00faltima foto es anterior al domingo (p. ej. el servidor estuvo apagado esa noche): los datos son los de ese d\u00eda.'],
   importada: ['', '', 'Semana guardada antes de la foto autom\u00e1tica: no se sabe a qu\u00e9 hora se tom\u00f3.'],
 };
 
@@ -164,7 +164,7 @@ function FotoSemanal({ filas, estados, org }: { filas: SemanaHistorico[]; estado
       <div className="card" style={{ overflow: 'auto' }}>
         <h3 style={{ margin: '0 0 8px' }}>Foto semanal &middot; {org}</h3>
         {provisionales.length > 0 && (
-          <div className="hint" data-solo-nueva style={{ color: '#b45309' }}>
+          <div className="hint" data-solo-nueva style={{ color: 'var(--estado-behind, #b45309)' }}>
             <Icono nombre="alert" /> {provisionales.length === 1 ? '1 semana tiene' : `${provisionales.length} semanas tienen`} la foto <b>provisional</b>{' '}
             ({provisionales.slice(-5).map((e) => `CW${String(e.cw).padStart(2, '0')}`).join(', ')}{provisionales.length > 5 ? '\u2026' : ''}):
             la &uacute;ltima foto se tom&oacute; antes del domingo, normalmente porque el servidor estaba apagado esa noche.
@@ -186,11 +186,11 @@ function FotoSemanal({ filas, estados, org }: { filas: SemanaHistorico[]; estado
                 <tr key={`${r.year}-${r.cw}`}>
                   <td className="type">{r.year} &middot; CW{String(r.cw).padStart(2, '0')}</td>
                   <td>{r.benches || 0}{r.total != null && <span style={{ color: 'var(--muted)' }}>/{r.total}</span>}</td>
-                  <td style={corriendo > 0 ? { color: colorEstado('running'), fontWeight: 700 } : undefined}>{corriendo}</td>
+                  <td style={corriendo > 0 ? { color: colorEstadoCss('running'), fontWeight: 700 } : undefined}>{corriendo}</td>
                   <td title={r.occPct != null ? `${r.occBusy} / ${r.occCap} h` : 'Semana guardada antes de 4.9.3: sin dato de ocupación'}>
                     {r.occPct != null ? <b>{r.occPct}%</b> : <span style={{ color: 'var(--muted)' }}>&mdash;</span>}
                   </td>
-                  <td style={retraso > 0 ? { color: colorEstado('delayed'), fontWeight: 700 } : undefined}>{retraso}</td>
+                  <td style={retraso > 0 ? { color: colorEstadoCss('delayed'), fontWeight: 700 } : undefined}>{retraso}</td>
                   <td data-solo-nueva><CeldaFoto e={estadoDe.get(`${r.year}-${r.cw}`)} /></td>
                 </tr>
               );
@@ -212,7 +212,7 @@ function FotoSemanal({ filas, estados, org }: { filas: SemanaHistorico[]; estado
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <b style={{ minWidth: 40, textAlign: 'right' }}>{p}%</b>
-                        <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstado('behind') }} /></div>
+                        <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstadoCss('behind') }} /></div>
                       </div>
                     </td>
                   </tr>

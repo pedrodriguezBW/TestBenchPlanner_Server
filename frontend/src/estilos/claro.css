@@ -1,0 +1,129 @@
+/* Superficies de trabajo. El menú conserva su paleta corporativa sobre azul oscuro. */
+@media screen {
+  :root[data-theme=light] {
+    --bg:#dce4ec;
+    --surface:#eff3f7;
+    --surface2:#e3eaf1;
+    --top:#e9eff4;
+    --line:#b8c7d4;
+    --field:#f8fafc;
+    --control:#687e90;
+    --ink:#142937;
+    --muted:#415567;
+    --accent:#005e55;
+    --accent-bg:#cce9e4;
+    --overview:#075952;
+    --planning:#194e84;
+    --billing:#553980;
+    --equipment:#714205;
+    --configuration:#234e72;
+    --green:#075c38;
+    --red:#9d2034;
+    --yellow:#774000;
+    --blue:#174e94;
+    --selected-ink:white;
+    --estado-running:var(--green);
+    --estado-confirmed:var(--blue);
+    --estado-queued:#47586b;
+    --estado-completed:#385562;
+    --estado-behind:var(--yellow);
+    --estado-risk:#69338b;
+    --estado-delayed:var(--red);
+    --estado-special:#654020;
+    scrollbar-color:var(--control) var(--bg);
+
+    & nav.side { --muted:#b7cbd8; --accent:#70e1d1 }
+    & nav.side .area-num { color:var(--side-text); background:#244454 }
+    & nav.side :focus-visible { outline-color:#8bf1dc }
+    & main[data-section] { --stripe:#e6edf3; --tint:#d5e1eb }
+    & .modal, & .proj-combo-lista, & .gm-tarjeta { background:var(--surface); border-color:var(--control) }
+    & .btn.ghost { border-color:var(--control); background:var(--field) }
+    & :is(.btn,.icbtn):hover:enabled { filter:none; background:var(--accent-bg); color:var(--accent); border-color:var(--accent) }
+    & :is(.rl-admin,.rl-editor), & table.done .ru, & .cal-grid td.day:is(.sel,:hover) { color:white }
+    & .cal-grid td.day.oth { opacity:1; color:var(--muted) }
+    & a:visited { color:var(--billing) }
+    & a:hover { color:var(--blue); text-decoration:underline }
+    & :focus-visible { outline:2px solid #005593; outline-offset:2px }
+    & ::selection { background:#174e79; color:white }
+
+    & :is(main,.modal,.topbar) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea) {
+      background-color:var(--field); border-color:var(--control); color:var(--ink);
+    }
+    & table.work.compacta :is(td[data-col],.record-field) :is(input,select):enabled:not([type=checkbox],[data-mstate],.idok,.idbad,.idwait,.ovr) {
+      background-color:var(--field); border-color:var(--control);
+    }
+    & :is(input,textarea)::placeholder { color:#526577; opacity:1 }
+    & :is(input,textarea,select):enabled:hover { border-color:var(--accent) }
+    & :is(input,textarea,select):enabled:focus { outline:2px solid #005593; outline-offset:1px }
+    & :is(button,input,textarea,select):disabled, & table.work :is(input,select):disabled {
+      opacity:1; background-color:#dbe2e8; color:#465869; border-color:#a1afbd;
+    }
+    & table.work input.idok { color:var(--green); border-color:var(--green) }
+    & table.work input.idwait { color:var(--yellow); border-color:var(--yellow) }
+    & table.work input.idbad { color:var(--red); border-color:var(--red) }
+    & .view-toggle [aria-pressed=true], & .holiday-day[aria-pressed=true] {
+      background:var(--accent-bg); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);
+    }
+    & .holiday-day:hover, & .view-toggle button:hover { background:#c3dfeb; color:var(--ink) }
+    & .bc-cat-item.selected, & .bc-area-card.chosen { border-color:var(--accent) }
+    & .bc-color, & .gm-t-punto, & .gm-chip i { box-shadow:inset 0 0 0 1px #163345aa }
+    & .reg-tabla .reg-desc, & .horario-lista .hl-desc { color:var(--accent) }
+    & .tbp-aviso.error, & .res-busy { background:#f6dce1; color:var(--red) }
+    & .res-free { background:#d5ecdf; color:var(--green) }
+    & #res-toast { background:#f9e6c6; color:var(--yellow) }
+
+    /* Las series y sus leyendas usan el mismo color configurable de categoría. */
+    & .tr-ley > span, & .occupancy-chart :is(polyline,circle) { filter:brightness(.62) }
+    & .tr-ley.is-hidden { opacity:1!important; color:var(--muted); text-decoration:line-through }
+    & .tr-ley.is-hidden > span { filter:grayscale(1) brightness(.65) }
+
+    /* El calendario compacto superpone el avance al color del proyecto. */
+    & :is(.behind,[data-estado=behind]) { --status:var(--yellow) }
+    & :is(.risk,[data-estado=risk]) { --status:var(--estado-risk) }
+    & :is(.special,[data-estado=special]) { --status:var(--estado-special) }
+    & :is(.completed,[data-estado=completed]) { --status:var(--estado-completed) }
+    & .interval { color:#081c28; box-shadow:inset 0 -2px var(--status) }
+    & .interval span { opacity:.11; mix-blend-mode:multiply }
+    & .interval.special { background-color:#f6e5cb; background-image:repeating-linear-gradient(130deg,transparent 0 5px,#dfc59e 5px 7px) }
+    & .bench-line.dim { opacity:1; filter:grayscale(1) }
+
+    /* Gantt general, por responsable, por banco y por equipo. */
+    & .gantt .g-day.today { background:var(--accent); color:white }
+    & .gantt .g-day.hol:not(.today) { background:var(--holbg); color:var(--red) }
+    & .gantt .g-day.we:not(.today,.hol) { background:#cfdbe6 }
+    & .gm-cat-nombre { color:var(--planning)!important }
+    & .gm .g-cat.gm-sinfoco { opacity:1; filter:grayscale(1) }
+    & .gm-ficha b, & .gm-ficha .gm-ficha-cerrar:hover { color:var(--billing) }
+    & .gm .gm-trazas path { stroke:var(--billing); filter:none }
+    & .gm .gm-trazas marker path { fill:var(--billing) }
+    & .gm-tarjeta .gm-t-estado { color:white }
+    & .g-circ { background:var(--field) }
+    & .g-bar.solid:not(.g-dim) { opacity:1 }
+    & .g-bar .g-lab { text-shadow:none; color:white }
+    & .g-bar:is(.striped,.resblk), & .gm-m.gm-esp {
+      background:repeating-linear-gradient(45deg,#594327 0 5px,#805b2b 5px 10px)!important;
+    }
+    & .gm .g-bar.solid, & .gm-m:not(.gm-esp) {
+      --edge:color-mix(in srgb,var(--c) 48%,#102839);
+      background:color-mix(in srgb,var(--c) 54%,var(--surface))!important;
+      box-shadow:inset 0 0 0 1px var(--edge);
+    }
+    & .gm.gm-color-estado .gm-cola[data-estado=queued], & .gm-m.gm-cola { --c:#657d91!important }
+    & .gm .g-bar.solid .g-lab { color:#071827; text-shadow:none }
+    & :is(.gm .g-bar,.gm-m).gm-hecho {
+      background:color-mix(in srgb,var(--c) 18%,#ccd7e0)!important;
+      box-shadow:inset 0 0 0 1px var(--edge), inset 0 -3px var(--edge);
+    }
+    & :is(.gm .g-bar,.gm-m).gm-cola {
+      background:color-mix(in srgb,var(--c) 12%,var(--field))!important;
+      border-color:var(--edge); box-shadow:none;
+    }
+    & :is(.gm .g-bar,.gm-m).gm-curso::before { background:var(--green) }
+    & .gm-m.gm-conf { --c:#629ee3 }
+    & .gm-m.gm-curso { --c:#58c99c }
+    & .gm-m.gm-retraso { --c:#ef8493 }
+    & .gm .g-cat:hover .g-label { filter:none; background:var(--accent-bg) }
+    & .gm .g-bar:hover { filter:none; box-shadow:inset 0 0 0 2px var(--ink) }
+    & .gantt .g-bar.g-foc:not(.gm-retraso) { outline-color:#091a29; outline-offset:1px }
+  }
+}
