@@ -1,4 +1,23 @@
-# TestBenchPlanner · migración a React + Java
+# TestBenchPlanner 6.0.0
+
+Versión de desarrollo para validación. La interfaz React utiliza la [referencia V10](docs/design/planner_design_lab_v10.html).
+El tema claro u oscuro se elige en la cabecera y se recuerda en el navegador.
+En un banco, **Compact** permite desplegar los campos adicionales de cada ensayo.
+**Test record** abre la ficha editable, también accesible desde el Gantt.
+**All columns** reúne las columnas por secciones y admite orden y ancho personalizados.
+
+**Configuration → Test Benches** permite buscar áreas, categorías y bancos.
+La selección delimita las acciones disponibles según el rol y el almacén.
+
+### Cambios acumulados desde 5.4.0
+
+- [Retirada de Timing R&T](docs/17-retirada-timing-rt.md). Se retiraron el módulo y sus perfiles exclusivos. La planificación y la facturación siguen disponibles.
+- [Catálogo oficial de proyectos](docs/18-catalogo-oficial-proyectos.md). Importación de Excel con vista previa y conciliación, protección de proyectos oficiales y conservación de históricos.
+- [Integración con Raven](docs/19-integracion-raven.md). En servidor PostgreSQL con la integración habilitada, Planner permite crear una tarea, abrir el vínculo y revisar los cambios antes de actualizarla. El alta emplea Comments o el resumen de respaldo. Se comunica el correo del responsable y, cuando corresponde, la cámara climática.
+
+Consulta [la guía de interfaz y validación](docs/20-interfaz-v10.md) y el historial de versiones en **Configuration → About**.
+
+## Antecedentes de la migración a React y Java
 
 Migración de **TestBenchPlanner 4.9.4** —una interfaz HTML monolítica con backend
 Python/Flask— a una aplicación local con **React** en el frontend y **Java /
@@ -9,7 +28,7 @@ listas actuales de SharePoint mientras la interfaz se sustituye por bloques. La
 versión 4.9.4 se mantiene sin modificar como oráculo de paridad y como respaldo
 durante la transición.
 
-> **Estado actual (10-nov-2026): migración cerrada y validada en el PC.** H1, H2,
+> **Estado histórico (10-nov-2026): migración cerrada y validada en el PC.** H1, H2,
 > H3 (bloques A–F), el cierre H3Z y la mejora de rendimiento con SharePoint H3R
 > están terminados y validados. Una auditoría función a función de la 4.9.4
 > (`docs/05-auditoria-cierre.md`) confirma que todo está migrado, es código muerto
@@ -110,7 +129,7 @@ durante la transición.
 | **H5 · Facturación** | Módulo «Billing» separado de la planificación: datos de facturación del ensayo (hora real, paradas con fecha y hora, setup, HV, orden, requester, línea de producto, facturable), motor de periodos y tramos, maestros (categorías, tarifas versionadas, reglas, Controlling; orden del proyecto en Projects y categoría del banco en Test Benches), revisión con ajustes trazables y tarifas excepcionales, aprobación con foto inmutable, reapertura, auditoría y exportaciones. Paridad con las 522 filas de 2026 y la hoja Controlling del Excel. | **Código terminado**; pendiente de `mvnw clean verify` y validación |
 | **H7 · Áreas de bancos** | Nivel nuevo por encima de las categorías (Thermal Benches, HVCH - CTAG, HVCH - STC): menú lateral por áreas con selector y secciones plegables, Test Benches por áreas, filtro de dos niveles (área y, en Thermal, Org) en Dashboard, «By Responsible», tarjetas y KPI History, foto semanal por área y filtro Org en List of Equipments. Columna nueva `Area` en TestBenchBenches. Ver `docs/08-areas-de-bancos.md`. | **Código terminado**; pendiente de `mvnw clean verify` y validación |
 | **H8 · Gantt general rediseñado** | Dashboard y «By Responsible»: color por proyecto y estado por forma, carriles para ensayos simultáneos con aviso «N en paralelo», ocupación por banco, categorías plegables, pasado atenuado, tarjeta de detalle al pasar el ratón (clic abre el ensayo, F enfoca el proyecto) y foco con ficha resumen, bancos resaltados y flechas de trazabilidad. Ver `docs/09-gantt-rediseno.md`. | **Código terminado**; pendiente de validación |
-| **H9 · Gantt a altura libre** | Dashboard y «By Responsible»: sin tirador en la tarjeta del Gantt, que ocupa todo el alto que necesita (sin scroll vertical propio), con cabecera y barra horizontal que acompañan al scroll de la página. Banco: el divisor fija el alto de la tabla y el Gantt se desplaza hacia abajo en vez de comprimirse. Ver `docs/09-gantt-rediseno.md`. | **Código terminado**; pendiente de validación |
+| **H9 · Gantt a altura libre** | Dashboard y «By Responsible»: sin tirador en la tarjeta del Gantt, que ocupa todo el alto que necesita (sin scroll vertical propio), con cabecera y barra horizontal que acompañan al scroll de la página. En la 6.0.0 la tabla tiene altura automática y el Gantt queda debajo sin divisor ajustable. Ver `docs/09-gantt-rediseno.md`. | **Código terminado**; pendiente de validación |
 | **S1 · Servidor: base de datos** | Almacén PostgreSQL (`planner.almacen=postgresql`) con modelo híbrido (columnas + `DataJson` íntegro), `version` y auditoría antes/después; Flyway al arrancar (no arranca si la base no cuadra); usuarios de base de datos con permisos separados; exportación desde SharePoint en solo lectura e importación idempotente en una transacción con verificación de paridad. Las pruebas del almacén local se ejecutan también contra PostgreSQL. Ver `docs/10-servidor-postgresql.md`. | **Validado** (17-nov-2026, PC corporativo con datos reales); falta repetirlo en el servidor |
 | **S2 · Servidor: modo servidor** | Perfil `servidor` (dirección y puerto configurables, solo PostgreSQL, comprobado al arrancar); sin apagado por pestañas; sin `/clasico` ni API antigua; Export read-only desde `/api/v1/exportaciones/plantilla-solo-lectura`; calendario común en la base (V2) que solo cambia un Admin; Tools › Reset solo del navegador; scripts para arrancar y abrir el puerto. Ver `docs/11-modo-servidor.md`. | **Probado** en el PC corporativo (17-nov-2026); acceso desde otro PC pendiente (en el servidor) |
 | **S3 · Servidor: inicio de sesión** | Solo en modo servidor: formulario y sesión (Spring Security), contraseñas BCrypt en `credencial` (V3, no legible por `tbp_consulta`), roles de Users/Rights Management leídos en cada petición, contraseña temporal generada por un Admin con cambio obligatorio, bloqueo temporal tras intentos fallidos, cierre por inactividad real (los sondeos no cuentan), protección de origen, primer Admin con `crear-admin.cmd`, auditoría y registro de actividad con la persona real. Ver `docs/12-inicio-de-sesion.md`. | **Probado** en el PC corporativo (17-nov-2026) |
@@ -297,7 +316,7 @@ TestBenchPlanner/
 │   └── backend_testbench_v4_9_4.py
 │
 ├── datos/
-│   ├── escenarios/sharepoint-2026-11-05/ Escenario anonimizado versionado
+│   ├── escenarios/sharepoint-2026-11-05/ Escenario anonimizado externo, excluido de Git
 │   └── privado/                          Lecturas reales; excluidas de Git
 │
 ├── herramientas/
@@ -378,8 +397,9 @@ cd backend
 
 ### Ejecutar en modo local
 
-El modo local arranca con el escenario anonimizado y escribe únicamente en la
-carpeta del usuario.
+El escenario anonimizado debe estar en `datos/escenarios/sharepoint-2026-11-05/`.
+Está excluido de Git. Para probar sin él, consulta la [prueba aislada de la V10](docs/20-interfaz-v10.md).
+El reinicio del ejemplo repone el escenario y sustituye los datos locales de trabajo.
 
 ```bat
 cd backend
@@ -578,7 +598,7 @@ categoría, menú lateral, filtro de dos niveles, renombrar un área y filtro Or
 color por proyecto y «Color: Estado», formas de estado, categorías plegables,
 tarjeta y tecla F, foco con ficha y trazabilidad, y clic que abre el ensayo;
 y la altura libre (H9): sin scroll vertical propio, cabecera y barra horizontal
-flotantes, y divisor del banco que desplaza el Gantt sin comprimirlo.
+flotantes y vistas semanal, anual y completa del banco sin divisor ajustable.
 
 ## Configuración
 

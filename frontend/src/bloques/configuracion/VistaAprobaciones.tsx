@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/cliente';
 import type { Aprobacion, DatosAprobacion } from '../../api/tipos';
@@ -87,7 +88,7 @@ export function VistaAprobaciones() {
   return (
     <section className="sec approval-catalog" aria-labelledby="approval-catalog-title">
       <div className="view-head">
-        <div><h2 id="approval-catalog-title">&#128203; Approval IDs</h2>
+        <div><h2 id="approval-catalog-title"><Icono nombre="equipment" /> Approval IDs</h2>
           <p className="hint">{puedeEditar ? 'Shared catalogue · Changes apply to the whole team.' : 'Read-only catalogue of approval IDs.'}</p></div>
         {puedeAdministrar && <button type="button" className="btn" disabled={controlesBloqueados || !!edicion}
           onClick={() => cambiar({ tipo: 'alta' })}>+ New approval</button>}

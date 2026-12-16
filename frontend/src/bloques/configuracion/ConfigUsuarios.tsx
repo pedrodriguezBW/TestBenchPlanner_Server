@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/cliente';
 import type { EstadoCuenta, UsuarioLista } from '../../api/tipos';
@@ -123,11 +124,11 @@ export function ConfigUsuarios() {
   const filas = [...(usuarios ?? [])].sort((a, b) => (orden(a.role) - orden(b.role)) || String(a.title || '').localeCompare(String(b.title || '')));
   return (
     <div className="sec" style={{ maxWidth: 1000 }} id="config-usuarios">
-      <h2>&#128100; Users/Rights Management</h2>
+      <h2><Icono nombre="user" /> Users/Rights Management</h2>
       {modoServidor ? (
         <div className="hint" id="u-hint-cuentas">
           Cada persona entra con su <b>email</b> y una <b>contraseña de TestBenchPlanner</b> (no la de Windows). Para dar acceso: añádela aquí con su
-          rol y pulsa <b>&#128273;</b> para generar una <b>contraseña temporal</b>; la cambiará al entrar. Si alguien la olvida, genera otra.
+          rol y pulsa <b><Icono nombre="shield" /></b> para generar una <b>contraseña temporal</b>; la cambiará al entrar. Si alguien la olvida, genera otra.
           Quitar a alguien de la lista borra su cuenta. Quien no esté en la lista no puede entrar.
         </div>
       ) : (
@@ -156,7 +157,7 @@ export function ConfigUsuarios() {
         </select>
         <input className="f" id="u-resp" placeholder="ResponsibleName (p. ej. A. Vide)" style={{ minWidth: 190 }} value={form.responsibleName}
           disabled={soloLectura} onChange={(e) => setForm({ ...form, responsibleName: e.target.value })} />
-        <button className="btn sm" disabled={soloLectura} onClick={anadir}>&#65291; Add / Update</button>
+        <button className="btn sm" disabled={soloLectura} onClick={anadir}><Icono nombre="plus" /> Add / Update</button>
         <span className="hint" id="u-status" style={{ marginLeft: 'auto' }}>{estado}</span>
       </div>
       <div className="card" style={{ padding: 0 }}>
@@ -174,13 +175,13 @@ export function ConfigUsuarios() {
                 {gestionaCuentas && <td className="u-cuenta">{estadoCuenta(u.email)}</td>}
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {gestionaCuentas && cuentas[String(u.email || '').toLowerCase()]?.bloqueadaHasta && (
-                    <button className="btn ghost sm" title="Quitar el bloqueo temporal" onClick={() => void desbloquear(u.email)}>&#128275;</button>
+                    <button className="btn ghost sm" title="Quitar el bloqueo temporal" onClick={() => void desbloquear(u.email)}><Icono nombre="lock" /></button>
                   )}
                   {gestionaCuentas && (
-                    <button className="btn ghost sm u-clave" title="Generar una contraseña temporal" onClick={() => void claveTemporal(u.email)}>&#128273;</button>
+                    <button className="btn ghost sm u-clave" title="Generar una contraseña temporal" onClick={() => void claveTemporal(u.email)}><Icono nombre="shield" /></button>
                   )}
-                  <button className="btn ghost sm" disabled={soloLectura} onClick={() => editar(u.email)}>&#9998;</button>
-                  <button className="icbtn del" disabled={soloLectura} onClick={() => quitar(u.email)}>&#128465;</button>
+                  <button className="btn ghost sm" disabled={soloLectura} onClick={() => editar(u.email)}><Icono nombre="edit" titulo="edit" /></button>
+                  <button className="icbtn del" disabled={soloLectura} onClick={() => quitar(u.email)}><Icono nombre="trash" titulo="trash" /></button>
                 </td>
               </tr>
             ))}

@@ -1,3 +1,4 @@
+import { Icono, Marca } from './componentes/Icono';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { version as VERSION } from '../package.json';
 import { api } from './api/cliente';
@@ -69,6 +70,8 @@ export function App() {
   const { vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, catalogoOficial, personas } = usePlanificador();
   // 📤 Foto de solo lectura: solo Dashboard, By Responsible, KPI History y los bancos de Thermal Benches.
   const foto = fotoActiva();
+  const [tema, cambiarTema] = usePreferencia<'light' | 'dark'>('tbp_theme', 'light');
+  useEffect(() => { document.documentElement.dataset.theme = tema; }, [tema]);
   const [actual, setActual] = useState(leerRuta);
 
   useEffect(() => {
@@ -114,29 +117,33 @@ export function App() {
   };
 
   const pestana = (clave: string, contenido: ReactNode) => (
-    <div key={clave} className={`tab ${pantalla === clave ? 'active' : ''}`} onClick={() => ir(clave)}>{contenido}</div>
+    <button type="button" aria-current={pantalla === clave ? "page" : undefined} key={clave} className={`tab ${pantalla === clave ? 'active' : ''}`} onClick={() => ir(clave)}>{contenido}</button>
   );
 
   return (
     <div className={[soloLectura ? 'ro' : '', foto ? 'foto' : ''].join(' ')}>
       <header className="topbar">
-        <div className="logo-chip"><img src="/logo.png" alt="BorgWarner" /></div>
+        <Marca />
         <h1>
           Test Bench Planning <span className="build-tag">v{VERSION}</span>
           {sesion && <span className={`role-pill ${sesion.rol}`}>{sesion.rol === 'readonly' ? 'Read only' : sesion.rol === 'labuser' ? 'Lab User' : sesion.rol}</span>}
         </h1>
         <div className="spacer" />
+        <button className="btn ghost sm no-print" aria-label="Dark theme" aria-pressed={tema === 'dark'}
+          onClick={() => cambiarTema(tema === 'light' ? 'dark' : 'light')}>
+          <Icono nombre="settings" /> {tema === 'light' ? 'Dark' : 'Light'}
+        </button>
         {!foto && !sesion?.modoServidor && <a className="btn ghost sm no-print" href="/clasico" title="Interfaz 4.9.4 (respaldo)">Versión clásica</a>}
         {!foto && <Presencia activa={!!sesion && !copiaSinConexion} />}
         {esAdmin && vista && !foto && (
-          <button onClick={() => void exportarFotoSoloLectura()} title="Exportar una foto HTML de solo lectura para el proveedor">&#128228; Export read-only</button>
+          <button onClick={() => void exportarFotoSoloLectura()} title="Exportar una foto HTML de solo lectura para el proveedor"><Icono nombre="export" /> Export read-only</button>
         )}
         {!foto && <span id="sp-status" style={{ fontSize: 12, fontWeight: 600, color: colorSync, margin: '0 8px', whiteSpace: 'nowrap' }}>{textoSync}</span>}
-        <button onClick={() => window.print()}>&#128424; Print</button>
+        <button onClick={() => window.print()}><Icono nombre="print" /> Print</button>
         {sesion?.modoServidor && !foto && (
           <span className="no-print" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: 8 }}>
-            <span id="cuenta-nombre" title={sesion.email} style={{ fontSize: 12, opacity: 0.85, whiteSpace: 'nowrap' }}>&#128100; {sesion.nombre || sesion.email}</span>
-            <a className="btn ghost sm" id="cuenta-clave" href="/cambiar-clave" title="Cambiar tu contraseña de TestBenchPlanner">&#128273; Password</a>
+            <span id="cuenta-nombre" title={sesion.email} style={{ fontSize: 12, opacity: 0.85, whiteSpace: 'nowrap' }}><Icono nombre="user" /> {sesion.nombre || sesion.email}</span>
+            <a className="btn ghost sm" id="cuenta-clave" href="/cambiar-clave" title="Cambiar tu contraseña de TestBenchPlanner"><Icono nombre="shield"/> Password</a>
             <form method="post" action="/logout" style={{ display: 'inline', margin: 0 }}>
               <button type="submit" className="btn ghost sm" id="cuenta-salir" title="Cerrar la sesión">Log out</button>
             </form>
@@ -145,11 +152,11 @@ export function App() {
       </header>
       {!foto && <AvisoVersion version={VERSION} />}
       {foto && (
-        <div className="ro-banner" id="ro-banner">&#128274; <b>READ-ONLY snapshot</b> &middot; Thermal Benches &middot; generated {fmt(dia(foto.generada) ?? new Date())}
+        <div className="ro-banner" id="ro-banner"><Icono nombre="lock" /> <b>READ-ONLY snapshot</b> &middot; Thermal Benches &middot; generated {fmt(dia(foto.generada) ?? new Date())}
           {' '}{foto.generada.slice(11, 16)} (CW{semanaIso(dia(foto.generada) ?? new Date())}) &middot; data is embedded and cannot be changed</div>
       )}
       {sincronizacion === 'bloqueado' && (
-        <div id="lock-banner" style={{ display: 'block' }}>&#128274; <b>SIN CONEXI&Oacute;N CON SHAREPOINT</b> &middot; no se ha podido leer el servidor,
+        <div id="lock-banner" style={{ display: 'block' }}><Icono nombre="lock" /> <b>SIN CONEXI&Oacute;N CON SHAREPOINT</b> &middot; no se ha podido leer el servidor,
           as&iacute; que la app est&aacute; en <b>solo lectura</b> para proteger los datos. <b>No se guardar&aacute; nada.</b> Cierra y vuelve a abrir cuando tengas sesi&oacute;n.</div>
       )}
       <AvisoSinConexion copia={copiaSinConexion} />
@@ -157,30 +164,30 @@ export function App() {
       <div className="layout">
         <nav className="side" id="side">
           <div className="menu-sec" style={{ marginTop: 0, borderTop: 'none', paddingTop: 0 }}>Overview</div>
-          {pestana('__dash__', <>&#128202; Dashboard</>)}
-          {pestana('__resp__', <>&#128100; By Responsible</>)}
-          {pestana('__kpihist__', <>&#128200; KPI History</>)}
+          {pestana('__dash__', <><Icono nombre="dashboard"/> Dashboard</>)}
+          {pestana('__resp__', <><Icono nombre="user"/> By Responsible</>)}
+          {pestana('__kpihist__', <><Icono nombre="chart"/> KPI History</>)}
           {vista && <MenuBancos vista={vista} pestana={pestana} />}
           {!foto && <>
           <div className="grp-title">Additional Equipment</div>
-          {pestana('__resources__', <>&#128203; List of Equipments</>)}
+          {pestana('__resources__', <><Icono nombre="equipment"/> List of Equipments</>)}
           {/* Facturación: módulo independiente de la planificación y de Settings. */}
           <div className="grp-title">Billing</div>
-          {(esAdmin || esLabUser) && pestana('__billing_sheet__', <>&#128182; Monthly sheet</>)}
-          {pestana('__billing_registro__', <>&#128101; Tests by person</>)}
-          {esAdmin && pestana('__billing_config__', <>&#128296; Configuration</>)}
+          {(esAdmin || esLabUser) && pestana('__billing_sheet__', <><Icono nombre="billing"/> Monthly sheet</>)}
+          {pestana('__billing_registro__', <><Icono nombre="user"/> Tests by person</>)}
+          {esAdmin && pestana('__billing_config__', <><Icono nombre="settings"/> Configuration</>)}
           <div className="grp-title">Configuration</div>
-          {(esAdmin || esLabUser) && pestana('__benches__', <>&#128296; Test Benches</>)}
-          {(esAdmin || esLabUser) && pestana('__areas__', <>&#128450;&#65039; Areas</>)}
-          {(esAdmin || esLabUser) && pestana('__horario__', <>&#128338; Test Calendar / Working Hours</>)}
-          {esAdmin && pestana('__rescfg__', <>&#128296; Equipments List</>)}
-          {(esAdmin || esEditor) && pestana('__projects__', <>&#128193; Projects</>)}
-          {esAdmin && pestana('__users__', <>&#128100; Users/Rights Management</>)}
-          {pestana('__approvals__', <>&#128203; Approval IDs</>)}
-          {pestana('__calendar__', <>&#128197; Calendar</>)}
-          {esAdmin && pestana('__tools__', <>&#128295; Tools</>)}
-          {pestana('__about__', <>&#8505;&#65039; About</>)}
-          {esAdmin && pestana('__activity__', <>&#128220; Activity log</>)}
+          {(esAdmin || esLabUser) && pestana('__benches__', <><Icono nombre="equipment"/> Test Benches</>)}
+          {(esAdmin || esLabUser) && pestana('__areas__', <><Icono nombre="layers"/> Areas</>)}
+          {(esAdmin || esLabUser) && pestana('__horario__', <><Icono nombre="clock"/> Test Calendar / Working Hours</>)}
+          {esAdmin && pestana('__rescfg__', <><Icono nombre="equipment"/> Equipments List</>)}
+          {(esAdmin || esEditor) && pestana('__projects__', <><Icono nombre="folder"/> Projects</>)}
+          {esAdmin && pestana('__users__', <><Icono nombre="user"/> Users/Rights Management</>)}
+          {pestana('__approvals__', <><Icono nombre="check"/> Approval IDs</>)}
+          {pestana('__calendar__', <><Icono nombre="calendar"/> Calendar</>)}
+          {esAdmin && pestana('__tools__', <><Icono nombre="tools"/> Tools</>)}
+          {pestana('__about__', <><Icono nombre="info"/> About</>)}
+          {esAdmin && pestana('__activity__', <><Icono nombre="activity"/> Activity log</>)}
           </>}
         </nav>
         <main id="main" ref={principal}>

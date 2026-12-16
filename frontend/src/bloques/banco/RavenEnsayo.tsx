@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useRef, useState } from 'react';
 import { apiRaven, type PrevisualizacionRaven, type VinculoRaven } from '../../api/raven';
 import type { FilaEnsayo, Vista } from '../../api/tipos';
@@ -10,7 +11,7 @@ const CAMPOS: Record<string, string> = {
 
 function EnlaceRaven({ tarea, texto = tarea.codigo }: { tarea: VinculoRaven; texto?: string }) {
   return <a className="raven-task-link" href={tarea.url} target="_blank" rel="noopener noreferrer" title="Open Raven task">
-    {texto}<span aria-hidden="true">↗</span>
+    <Icono nombre="raven" /> {texto} <Icono nombre="link" />
   </a>;
 }
 
@@ -35,7 +36,7 @@ export function useRavenBanco(banco: string, habilitada: boolean, soloLectura: b
     return <span className="no-print" style={{ whiteSpace: 'nowrap' }}>
       {vinculo && <> <EnlaceRaven tarea={vinculo} /></>}
       {!soloLectura && compatible && <> <button className="btn ghost sm"
-        onClick={() => setAbierto({ banco, id: fila.id, vinculo })}>{vinculo ? 'Update Raven task' : 'Create Raven task'}</button></>}
+        onClick={() => setAbierto({ banco, id: fila.id, vinculo })}><Icono nombre="raven" /> {vinculo ? 'Update Raven task' : 'Create Raven task'}</button></>}
     </span>;
   };
 

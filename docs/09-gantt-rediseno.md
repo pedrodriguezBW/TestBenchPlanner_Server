@@ -86,14 +86,11 @@ la tabla, el Gantt de abajo se comprimía.
   queda por debajo de la pantalla, aparece una copia pegada al borde inferior
   que mueve el diagrama (y se mueve con él). Desaparece en cuanto se ve la del
   propio Gantt.
-- **Banco.** El divisor se mantiene, pero ahora fija el **alto de la tabla** y
-  no un reparto: el Gantt de abajo mide siempre lo que necesita, así que
-  agrandar la tabla lo **desplaza hacia abajo** (la página hace scroll) en vez
-  de comprimirlo. La tabla no se puede abrir más de lo que mide entera. Por
-  defecto la tabla mide lo que necesita, hasta media pantalla. Doble clic en el
-  divisor vuelve al alto por defecto. El alto se recuerda en
-  `tbp_alto_tabla_banco` (deja de usarse `tbp_reparto_banco`).
-- El Gantt del banco usa también la cabecera y la barra horizontal flotantes.
+- **Banco desde 6.0.0.** La tabla tiene altura automática con desplazamiento
+  interno. Se retiraron los tiradores de reparto y de ancho de etiqueta del banco.
+  La vista semanal permite pasar a un año completo. Al pulsar una barra se abre
+  la ficha. **Full schedule** conserva el rango completo, el zoom por día, las
+  marcas de compromiso, la cabecera y la barra horizontal flotantes.
 - Al imprimir no cambia nada (los elementos flotantes llevan `no-print`).
 
 Para la paridad, la tarjeta sigue siendo `.card.rzcard`, el Gantt general
@@ -132,4 +129,4 @@ proyecto» y pasar el ratón por sus ensayos; pulsar F sobre otra barra; clic en
 una barra para abrir el banco; plegar una categoría y recargar; probar «Color:
 Estado»; Zoom to week (círculos del compromiso en su carril). H9: bajar por el
 Dashboard con zoom (cabecera arriba y barra horizontal abajo); en un banco con
-muchos ensayos, bajar el divisor y comprobar que el Gantt baja sin encogerse.
+muchos ensayos, desplegar una fila y verificar que el Gantt conserva su alto.

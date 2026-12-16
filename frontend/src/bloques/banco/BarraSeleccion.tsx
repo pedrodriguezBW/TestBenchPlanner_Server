@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useState } from 'react';
 import type { Vista } from '../../api/tipos';
 
@@ -28,7 +29,7 @@ export function BarraSeleccion({ banco, vista, cantidad, onDuplicar, onMover, on
   return (
     <div className="selbar" id="selbar">
       <b>{cantidad}</b> selected &mdash; drag a selected priority handle to reorder.
-      <button className="btn sm" onClick={onDuplicar}>&#10697; Duplicate</button>
+      <button className="btn sm" onClick={onDuplicar}><Icono nombre="copy" /> Duplicate</button>
       <select id="move-target" style={estilo} value={destino} onChange={(e) => elegirDestino(e.target.value)}>
         <option value="">Move to bench...</option>
         {vista.grupos.flatMap((g) => g.bancos).filter((b) => b.nombre !== banco)
@@ -36,8 +37,8 @@ export function BarraSeleccion({ banco, vista, cantidad, onDuplicar, onMover, on
       </select>
       <input id="move-pos" type="number" min="1" title="Destination priority (defaults to last)" style={{ ...estilo, width: 64 }}
         value={posicion} onChange={(e) => setPosicion(e.target.value)} />
-      <button className="btn sm" onClick={() => onMover(destino, parseInt(posicion, 10))}>&#8594; Move</button>
-      <button className="btn sm" style={{ background: 'var(--danger)', color: '#2a0b0b' }} onClick={onBorrar}>&#128465; Delete</button>
+      <button className="btn sm" onClick={() => onMover(destino, parseInt(posicion, 10))}><Icono nombre="move" /> Move</button>
+      <button className="btn sm" style={{ background: 'var(--danger)', color: '#2a0b0b' }} onClick={onBorrar}><Icono nombre="trash" /> Delete</button>
       <button className="btn sm" onClick={onLimpiar}>Clear</button>
     </div>
   );

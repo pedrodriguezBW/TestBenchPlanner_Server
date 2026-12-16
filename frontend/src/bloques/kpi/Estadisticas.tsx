@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { api } from '../../api/cliente';
 import type { FilaEstadistica } from '../../api/tipos';
 import { usePanel } from '../../estado/Panel';
@@ -94,7 +95,7 @@ export function Estadisticas() {
   const filtros = (
     <div className="card" style={{ padding: '12px 14px', borderColor: 'var(--turq)' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <b style={{ color: 'var(--turq2)' }}>&#128202; Estad&iacute;sticas de ensayos</b>
+        <b style={{ color: 'var(--turq2)' }}><Icono nombre="chart" /> Estad&iacute;sticas de ensayos</b>
         <label className="hint" style={{ margin: '0 0 0 10px' }}>Desde</label>
         <input type="date" id="st-desde" value={desde} style={caja} onChange={(e) => { if (e.target.value) poner({ desde: e.target.value }); }} />
         <label className="hint" style={{ margin: 0 }}>Hasta</label>
@@ -108,7 +109,7 @@ export function Estadisticas() {
           <option value="">Todos</option>
           {personasFiltrables.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
-        <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => exportarCsv(filas, desde, hasta)}>&#11015;&#65039; Exportar CSV</button>
+        <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => exportarCsv(filas, desde, hasta)}><Icono nombre="export" /> Exportar CSV</button>
       </div>
       <div className="hint" style={{ margin: '8px 0 0' }}>
         Ensayos <b>ya cerrados</b>, contados por el <b>estado final que declaraste</b>. La fecha de referencia es la de <b>arranque</b> (real
@@ -189,7 +190,7 @@ export function Estadisticas() {
                   <td><b style={{ color: 'var(--turq2)' }}>{f.banco}</b></td>
                   <td>{d.project || '\u2014'}</td><td>{d.type || '\u2014'}</td><td>{d.resp || '\u2014'}</td>
                   <td><span style={{ color: colorEstado(f.estadoFinal === 'delayed' ? 'delayed' : 'running'), fontWeight: 700 }}>{etiquetaDeclarado(f.estadoFinal)}</span></td>
-                  <td title={String(d.finalComment || '')}>{f.motivo ? etiquetaMotivo(f.motivo) : '\u2014'}{d.finalComment ? ' \u{1F4AC}' : ''}</td>
+                  <td title={String(d.finalComment || '')}>{f.motivo ? etiquetaMotivo(f.motivo) : '\u2014'}{!!d.finalComment && <Icono nombre="record" />}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {d.finalTrueEnd ? fmt(String(d.finalTrueEnd)) : d.histEnd ? <span style={{ color: 'var(--muted)' }}>{fmt(d.histEnd)}</span> : '\u2014'}
                   </td>
@@ -197,7 +198,7 @@ export function Estadisticas() {
                   <td>{d.finalDowntimeDays ? `${d.finalDowntimeDays} d` : '\u2014'}</td>
                   <td>
                     {f.confirmado
-                      ? <span style={{ color: 'var(--ok)' }} title={`Confirmado por ${d.finalConfirmedBy || ''}`}>&#10004; confirmado</span>
+                      ? <span style={{ color: 'var(--ok)' }} title={`Confirmado por ${d.finalConfirmedBy || ''}`}><Icono nombre="check" /> confirmado</span>
                       : <span style={{ color: 'var(--warn)' }} title="Cerrado sin la ventana de cierre (versión anterior). Fechas no confirmadas.">sin confirmar</span>}
                   </td>
                 </tr>

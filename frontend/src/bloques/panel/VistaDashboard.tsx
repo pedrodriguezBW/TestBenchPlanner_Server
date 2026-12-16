@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { api } from '../../api/cliente';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
@@ -37,17 +38,14 @@ export function VistaDashboard() {
 
   return (
     <div id="vista-dashboard">
-      <div className="hero">
-        <img src="/ciudad.jpg" alt="" />
-        <div className="ov" /><div className="ov2" />
-        <div className="cap"><div className="s">Weekly Test Bench Planning</div><h2>BorgWarner STC Testing Department</h2></div>
-        <div className="accent" />
-      </div>
+      <div className="eyebrow">Test Lab / Overview</div>
+      <h2>Dashboard</h2>
+      <p className="sub">Weekly Test Bench Planning · BorgWarner STC Testing Department</p>
       <div className="view-head">
         <NavegacionSemana activarZoom>
           <SelectorOrganizacion valor={organizacion} onCambiar={setOrganizacion} />
           {!esFoto() && <button className="btn ghost sm" disabled={soloLectura} onClick={() => void fotoSemanal()} title={automatica ? 'Save this week\u2019s KPIs now (ALL / BW / CTAG and by area). The server also refreshes them every night and closes the week on Sunday night.' : 'Freeze this week\u2019s KPIs (ALL / BW / CTAG and by area) into the annual history'}>
-            &#128202; Update Yearly Status
+            <Icono nombre="chart" /> Update Yearly Status
           </button>}
         </NavegacionSemana>
       </div>
@@ -60,7 +58,7 @@ export function VistaDashboard() {
             <Chip color={colorEstado('confirmed')} texto="Confirmed" />
             <Chip color={colorEstado('running')} texto="Running" />
             <Chip color={colorEstado('delayed')} texto="En retraso" />
-            <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}>{zoom ? '\u{1F5D3} Full year' : '\u{1F50D} Zoom to week'}</button>
+            <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}><Icono nombre={zoom ? 'calendar' : 'search'} />{zoom ? 'Full year' : 'Zoom to week'}</button>
           </div>
         </div>
         <div className="hint">

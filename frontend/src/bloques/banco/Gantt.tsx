@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type MouseEvent as EventoRaton } from 'react';
+import { CalendarioBanco } from './CalendarioBanco';
+import { Icono } from '../../componentes/Icono';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { FilaEnsayo, Vista } from '../../api/tipos';
 import { dia, diasEntre, esFinDeSemana, fmt, iso, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
@@ -18,9 +20,9 @@ import { colorEstado, colorEstadoTransparente, etiquetaEstado } from '../../util
 
 const ANCHO_DIA_POR_DEFECTO = 30;
 
-export function Gantt({ banco, filas, vista, proyectos }: { banco: string; filas: FilaEnsayo[]; vista: Vista; proyectos: string[] }) {
+export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFicha: (id: string) => void; banco: string; filas: FilaEnsayo[]; vista: Vista; proyectos: string[] }) {
+  const [detalle, mostrarDetalle] = useState(false);
   const [anchoDia, setAnchoDia] = usePreferencia<number>('bw_bench_gw', ANCHO_DIA_POR_DEFECTO);
-  const [anchoEtiqueta, setAnchoEtiqueta] = usePreferencia<number | null>('bw_gantt_lw', null);
   const [foco, setFoco] = usePreferencia<string>('tbp_gantt_foco', '');
   const caja = useRef<HTMLDivElement>(null);
   const W = anchoDia;
@@ -45,10 +47,10 @@ export function Gantt({ banco, filas, vista, proyectos }: { banco: string; filas
   // Al abrir, centrar el día de hoy (scrollGantt).
   useEffect(() => {
     if (!caja.current || !rango) return;
-    const etiqueta = anchoEtiqueta ?? 170;
+    const etiqueta = 220;
     caja.current.scrollLeft = Math.max(0, etiqueta + diasEntre(rango.min, hoy) * W - caja.current.clientWidth / 2);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rango?.min.getTime(), W]);
+  }, [rango?.min.getTime(), W, detalle]);
 
   // Cabeceras (meses, CW, días) fijas al hacer scroll vertical, como en la 4.9.4.
   useLayoutEffect(() => fijarCabeceras(caja.current));
@@ -62,19 +64,22 @@ export function Gantt({ banco, filas, vista, proyectos }: { banco: string; filas
 
   const barra = (
     <div className="g-toolbar no-print">
-      <span>Zoom:</span>
+      <button className="btn ghost sm" aria-pressed={detalle} onClick={() => mostrarDetalle(!detalle)}>
+        <Icono nombre="calendar" /> {detalle ? 'Week / year' : 'Full schedule'}
+      </button>
+      {detalle && <><span>Zoom:</span>
       <button className="zbtn" onClick={() => zoom(-1)} title="Alejar">&#8722;</button>
       <span className="zlvl">{Math.round((W / ANCHO_DIA_POR_DEFECTO) * 100)}%</span>
       <button className="zbtn" onClick={() => zoom(1)} title="Acercar">&#43;</button>
-      <button className="zbtn" onClick={() => setAnchoDia(ANCHO_DIA_POR_DEFECTO)} title="Restablecer zoom" style={{ fontSize: 11 }}>100%</button>
+      <button className="zbtn" onClick={() => setAnchoDia(ANCHO_DIA_POR_DEFECTO)} title="Restablecer zoom" style={{ fontSize: 11 }}>100%</button></>}
       <select className="g-focsel" value={foco} onChange={(e) => setFoco(e.target.value)}
         title="Resalta un proyecto y atenúa el resto (vista para cliente)">
         <option value="">Focus proyecto: (todos)</option>
         {proyectos.map((p) => <option key={p} value={p}>{p.length > 46 ? p.slice(0, 46) + '…' : p}</option>)}
       </select>
-      <button className="xbtn" onClick={() => void exportarGanttExcel(matrizGantt(vista, { tipo: 'banco', banco, filas }, foco))} title="Exportar este Gantt a un Excel editable">&#128202; Excel</button>
+      <button className="xbtn" onClick={() => void exportarGanttExcel(matrizGantt(vista, { tipo: 'banco', banco, filas }, foco))} title="Exportar este Gantt a un Excel editable"><Icono nombre="chart" /> Excel</button>
       <span className="hint" style={{ margin: '0 0 0 8px' }}>
-        Elige un proyecto para resaltarlo (el resto se aten&uacute;a). Arrastra el borde de la 1&ordf; columna para ensancharla.
+        Elige un proyecto para resaltarlo (el resto se aten&uacute;a).
       </span>
     </div>
   );
@@ -84,13 +89,14 @@ export function Gantt({ banco, filas, vista, proyectos }: { banco: string; filas
     return <div className="empty">No scheduled tests. Add a duration to see the Gantt.</div>;
   }
 
+  if (!detalle) return <>{barra}<CalendarioBanco filas={filas} hoy={hoy} foco={foco} abrirFicha={abrirFicha} festivos={festivos} /></>;
   const { min, n, dias } = rango;
   const etiquetas = conFechas.map((f, i) => {
     const a1 = `P${i + 1} - ${f.datos.project || f.datos.type || ''}`;
     const a2 = [f.datos.type, f.datos.comments || ''].filter(Boolean).join(' - ');
     return a1.length > a2.length ? a1 : a2;
   });
-  const LW = anchoEtiqueta ?? Math.min(440, Math.max(180, etiquetas.reduce((m, s) => Math.max(m, s.length), 0) * 7 + 26));
+  const LW = Math.min(440, Math.max(220, etiquetas.reduce((m, s) => Math.max(m, s.length), 0) * 7 + 26));
   const esFestivo = (d: Date) => festivos.has(iso(d));
 
   const meses: { etiqueta: string; dias: number }[] = [];
@@ -108,21 +114,10 @@ export function Gantt({ banco, filas, vista, proyectos }: { banco: string; filas
     <div key={d.getTime()} className={`g-cell ${esFinDeSemana(d) ? 'we' : ''} ${esFestivo(d) ? 'hol' : ''}`} style={{ width: W, minWidth: W }} />
   ));
 
-  const empezarAnchoEtiqueta = (e: EventoRaton) => {
-    e.preventDefault();
-    const x0 = e.clientX, w0 = LW;
-    const mover = (ev: MouseEvent) => setAnchoEtiqueta(Math.max(110, Math.min(640, Math.round(w0 + ev.clientX - x0))));
-    const soltar = () => { document.removeEventListener('pointermove', mover); document.removeEventListener('pointerup', soltar); };
-    document.addEventListener('pointermove', mover);
-    document.addEventListener('pointerup', soltar);
-  };
-
   return (
     <>
       {barra}
       <div className="gantt gantt-banco gm-alto-libre" id="ganttbox" ref={caja} style={{ ['--lw' as string]: `${LW}px`, position: 'relative' }}>
-        <div className="g-lwgrip no-print" style={{ left: LW - 4 }} onPointerDown={empezarAnchoEtiqueta}
-          onDoubleClick={() => setAnchoEtiqueta(null)} />
         <div style={{ width: LW + n * W, position: 'relative' }}>
           <div className="g-months"><div className="g-label" />{meses.map((m, i) => <div key={i} className="g-month" style={{ width: m.dias * W, minWidth: m.dias * W }}>{m.etiqueta}</div>)}</div>
           <div className="g-months"><div className="g-label" />{semanas.map((s, i) => <div key={i} className="g-month" style={{ width: s.dias * W, minWidth: s.dias * W }}>CW{s.cw}</div>)}</div>
@@ -151,6 +146,9 @@ export function Gantt({ banco, filas, vista, proyectos }: { banco: string; filas
                 <div className="g-track" style={{ width: n * W }}>
                   {celdas}
                   <div className={`g-bar ${especial ? 'striped' : 'solid'}${comprometido ? ' haloq' : ''}${atenuada ? ' g-dim' : ''}${resaltada ? ' g-foc' : ''}`} data-proj={f.datos.project ?? ''}
+                    role="button" tabIndex={0} aria-label={titulo}
+                    onClick={() => abrirFicha(f.id)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFicha(f.id); } }}
                     title={titulo}
                     style={{
                       left: desplazamiento * W, width: Math.max(largo * W - 4, 20),

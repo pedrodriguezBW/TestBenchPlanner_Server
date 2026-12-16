@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { api } from '../../api/cliente';
 import { Dialogo } from '../../componentes/Dialogo';
@@ -42,7 +43,7 @@ export function VistaRecursos() {
   return (
     <div id="vista-recursos">
       <div className="view-head">
-        <h2>&#128295; Additional Equipment</h2>
+        <h2><Icono nombre="tools" /> Additional Equipment</h2>
         <div className="week-nav no-print" style={{ marginLeft: 'auto' }}>
           <span data-solo-nueva="" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <label className="hint" style={{ margin: 0 }}>Org:</label>
@@ -51,12 +52,12 @@ export function VistaRecursos() {
               {(['ALL', 'BW', 'CTAG'] as const).map((o) => <option key={o}>{o}</option>)}
             </select>
           </span>
-          <button className="btn ghost sm" onClick={() => setSemana(sumarDias(semana, -7))}>&#9664; Prev</button>
+          <button className="btn ghost sm" onClick={() => setSemana(sumarDias(semana, -7))}><Icono nombre="left" /> Prev</button>
           <b>CW{semanaIso(semana)}</b>
-          <button className="btn ghost sm" onClick={() => setSemana(sumarDias(semana, 7))}>Next &#9654;</button>
+          <button className="btn ghost sm" onClick={() => setSemana(sumarDias(semana, 7))}>Next <Icono nombre="right" /></button>
           <button className="btn ghost sm" onClick={() => setSemana(lunesDe(dia(vista.hoy)!))}>Today</button>
-          <button className="btn ghost sm" onClick={() => setZoomRecursos(!zoomRecursos)}>{zoomRecursos ? '\u{1F5D3} Full year' : '\u{1F50D} Zoom to week'}</button>
-          {puedeEscribir && <button className="btn sm" onClick={() => setBloquear('')}>&#128274; Bloquear recurso</button>}
+          <button className="btn ghost sm" onClick={() => setZoomRecursos(!zoomRecursos)}><Icono nombre={zoomRecursos ? 'calendar' : 'search'} />{zoomRecursos ? 'Full year' : 'Zoom to week'}</button>
+          {puedeEscribir && <button className="btn sm" onClick={() => setBloquear('')}><Icono nombre="lock" /> Bloquear recurso</button>}
         </div>
       </div>
       <div className="hint">
@@ -67,7 +68,7 @@ export function VistaRecursos() {
       <div className="card">
         <h3 style={{ margin: '0 0 8px' }}>Bloqueos manuales ({lista.length})</h3>
         {!lista.length
-          ? <div className="hint">No hay bloqueos. Usa &#128274; Bloquear recurso para reservar un equipo por calibración, avería, etc.</div>
+          ? <div className="hint">No hay bloqueos. Usa <Icono nombre="lock" /> Bloquear recurso para reservar un equipo por calibración, avería, etc.</div>
           : (
             <table className="lst" id="tabla-bloqueos">
               <thead><tr><th>Recurso</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th>Nota</th><th /></tr></thead>
@@ -76,7 +77,7 @@ export function VistaRecursos() {
                   <tr key={String(b.id)}>
                     <td><b>{b.resource || ''}</b></td><td>{b.start ? fmt(b.start) : '\u2014'}</td><td>{b.end ? fmt(b.end) : '\u2014'}</td>
                     <td>{b.reason || ''}</td><td>{b.note || ''}</td>
-                    <td style={{ textAlign: 'right' }}>{puedeEscribir && <button className="icbtn del" onClick={() => void borrar(b.id)}>&#128465;</button>}</td>
+                    <td style={{ textAlign: 'right' }}>{puedeEscribir && <button className="icbtn del" onClick={() => void borrar(b.id)}><Icono nombre="trash" titulo="trash" /></button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -201,7 +202,7 @@ function GanttRecursos({ org }: { org: 'ALL' | 'BW' | 'CTAG' }) {
       if (bl.resource !== eq.name || !bl.start || !bl.end) return;
       const s = dia(bl.start)!, e = dia(bl.end)!;
       if (e < min || s > max) return;
-      tramos.push({ s, e, bloqueo: true, proyecto: '', color: '', etiqueta: `\u{1F512} ${bl.reason || 'Bloqueo'}`,
+      tramos.push({ s, e, bloqueo: true, proyecto: '', color: '', etiqueta: bl.reason || 'Bloqueo',
         titulo: `${bl.reason || 'Bloqueo'}${bl.note ? ` \u00b7 ${bl.note}` : ''} \u00b7 ${fmt(s)}\u2192${fmt(e)}` });
     });
     // Solape con otro tramo del mismo equipo → contorno ámbar.
@@ -220,7 +221,7 @@ function GanttRecursos({ org }: { org: 'ALL' | 'BW' | 'CTAG' }) {
               <div key={i} className={`${t.bloqueo ? 'g-bar resblk' : 'g-bar solid'}${t.solape ? ' resconf' : ''}${focoClase}`} data-proj={t.proyecto}
                 title={t.titulo + (t.solape ? ' \u00b7 \u26A0 solape' : '')}
                 style={{ left: diasEntre(min, s) * W, width: Math.max((diasEntre(s, e) + 1) * W - 2, 6), ...(t.bloqueo ? {} : { background: t.color }) }}>
-                <span className="g-lab" style={{ fontSize: 10 }}>{t.etiqueta}</span>
+                <span className="g-lab" style={{ fontSize: 10 }}>{t.bloqueo && <Icono nombre="lock" />} {t.etiqueta}</span>
               </div>
             );
           })}
@@ -241,7 +242,7 @@ function GanttRecursos({ org }: { org: 'ALL' | 'BW' | 'CTAG' }) {
           <option value="">Focus proyecto: (todos)</option>
           {proyectos.map((p) => <option key={p} value={p}>{p.length > 46 ? p.slice(0, 46) + '\u2026' : p}</option>)}
         </select>
-        <button className="xbtn" onClick={() => void exportarGanttExcel(matrizGantt(vista!, { tipo: 'recursos', recursos, bloqueos }, foco))} title="Exportar este Gantt a un Excel editable">&#128202; Excel</button>
+        <button className="xbtn" onClick={() => void exportarGanttExcel(matrizGantt(vista!, { tipo: 'recursos', recursos, bloqueos }, foco))} title="Exportar este Gantt a un Excel editable"><Icono nombre="chart" /> Excel</button>
         <span className="hint" style={{ margin: '0 0 0 8px' }}>
           Elige un proyecto para resaltarlo (el resto se aten&uacute;a). Arrastra el borde de la 1&ordf; columna para ensancharla.
         </span>

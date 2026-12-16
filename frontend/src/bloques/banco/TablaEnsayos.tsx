@@ -1,3 +1,6 @@
+import { Fragment } from 'react';
+import { Icono } from '../../componentes/Icono';
+import { Dialogo } from '../../componentes/Dialogo';
 import { useRef, useState, type MouseEvent as EventoRaton, type ReactNode } from 'react';
 import type { AvisosHorario, FilaEnsayo } from '../../api/tipos';
 import { usePreferencia } from '../../utilidades/preferencias';
@@ -26,7 +29,35 @@ export interface AccionesFila {
   soltar: (origen: string, destino: string) => void;
 }
 
-export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, onSeleccion, acciones, soloLectura, porPiezas = null, avisosHorario }: {
+const grupos = [
+  ['Priority & test', ['prio', 'type', 'responsible', 'project', 'comments', 'approvalId']],
+  ['Readiness', ['weekend', 'inputs', 'avail']],
+  ['Dates', ['confirmedStart', 'confirmedEnd', 'actualStart', 'trueEnd', 'start', 'end']],
+  ['Progress & status', ['planned', 'progressActual', 'progPct', 'status', 'reason', 'lastUpdate']],
+  ['Duration & factors', ['durMode', 'cycles', 'cycleVal', 'cycleUnit', 'durManual', 'manualUnit', 'cf', 'downtime']],
+  ['Actions & resources', ['resources', 'setupHours', 'hv', 'productLine', 'actions']],
+] as const;
+const resumen = ['prio', 'project', 'type', 'responsible', 'approvalId', 'inputs', 'start', 'end', 'progPct', 'status'];
+
+function Campos({ contexto, acciones, completos }: { contexto: ContextoCelda; acciones: AccionesFila; completos: boolean }) {
+  return <div className="record-grid">{grupos.map(([titulo, claves]) => {
+    const visibles = claves.filter(k => (completos || !resumen.includes(k)) && !(contexto.soloLectura && k === 'actions'));
+    return visibles.length > 0 && <section key={titulo}>
+      <h4>{titulo}</h4>
+      <div className="record-fields">{visibles.map(k =>
+        <div className={'record-field campo-' + k} key={k}>
+          <div className="field-label">{COLUMNAS[k].cabecera}</div>
+          {COLUMNAS[k].celda(contexto)}
+          {k === 'actions' && acciones.raven?.(contexto.fila)}
+        </div>)}</div>
+    </section>;
+  })}</div>;
+}
+
+export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, estadosAprobacion, seleccion, onSeleccion, acciones, soloLectura, porPiezas = null, avisosHorario }: {
+  compacta: boolean;
+  ficha: string | null;
+  setFicha: (id: string | null) => void;
   banco: string;
   filas: FilaEnsayo[];
   hoy: string;
@@ -42,17 +73,29 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
 }) {
   const [prefs, setPrefs] = usePreferencia<{ version: string; orden: string[] | null; anchos: Record<string, number> }>(
     'tbp_columnas_v1', { version: VERSION_COLUMNAS, orden: null, anchos: {} });
-  const orden = ordenColumnas(prefs.version === VERSION_COLUMNAS ? prefs.orden : null);
+  const [abiertas, setAbiertas] = useState<string[]>([]);
+  const completas = ordenColumnas(prefs.version === VERSION_COLUMNAS && prefs.orden
+    ? prefs.orden : grupos.flatMap(([, claves]) => [...claves]));
+  const orden = compacta ? resumen : completas.filter(k => !soloLectura || k !== 'actions');
+  // Conservar el orden personalizado, incluso si una sección queda repartida en varios tramos.
+  const tramos: { titulo: string; ancho: number }[] = [];
+  for (const k of orden) {
+    const titulo = compacta && k === 'approvalId' ? 'Readiness'
+      : grupos.find(([, claves]) => claves.some(c => c === k))?.[0] ?? 'Other';
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo?.titulo === titulo) ultimo.ancho++;
+    else tramos.push({ titulo, ancho: 1 });
+  }
   const anchos = prefs.version === VERSION_COLUMNAS ? prefs.anchos : {};
   const [columnaArrastrada, setColumnaArrastrada] = useState<string | null>(null);
   const [columnaDestino, setColumnaDestino] = useState<string | null>(null);
   const [filaDestino, setFilaDestino] = useState<string | null>(null);
   const filaArrastrada = useRef<string | null>(null);
 
-  const guardarPrefs = (cambio: Partial<typeof prefs>) => setPrefs({ version: VERSION_COLUMNAS, orden, anchos, ...cambio });
+  const guardarPrefs = (cambio: Partial<typeof prefs>) => setPrefs({ version: VERSION_COLUMNAS, orden: completas, anchos, ...cambio });
 
   const moverColumna = (desde: string, hasta: string) => {
-    if (desde === hasta) return;
+    if (compacta || desde === hasta) return;
     const nuevo = orden.filter((k) => k !== desde);
     nuevo.splice(nuevo.indexOf(hasta), 0, desde);
     guardarPrefs({ orden: nuevo });
@@ -86,8 +129,13 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
   const todasSeleccionadas = filas.length > 0 && filas.every((f) => seleccion.has(f.id));
 
   return (
-    <table className="work">
+    <table className={compacta ? "work compacta" : "work"}>
       <thead>
+        <tr className="queue-groups">
+          <th className="selcol" />
+          {tramos.map((t, i) => <th key={i} colSpan={t.ancho}>{t.titulo}</th>)}
+          <th>Actions</th>
+        </tr>
         <tr>
           <th className="selcol">
             <input type="checkbox" id="selall" title="Select all" checked={todasSeleccionadas}
@@ -103,7 +151,7 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
                 onDragOver={(e) => { if (columnaArrastrada) { e.preventDefault(); setColumnaDestino(clave); } }}
                 onDragLeave={() => setColumnaDestino(null)}
                 onDrop={(e) => { e.preventDefault(); if (columnaArrastrada) moverColumna(columnaArrastrada, clave); setColumnaArrastrada(null); setColumnaDestino(null); }}>
-                <span className="colh-lbl" draggable title="Drag to reorder column"
+                <span className="colh-lbl" draggable={!compacta} title={compacta ? undefined : 'Drag to reorder column'}
                   onDragStart={(e) => { e.dataTransfer.setData('text/x-columna', clave); setColumnaArrastrada(clave); }}
                   onDragEnd={() => { setColumnaArrastrada(null); setColumnaDestino(null); }}>{c.cabecera}</span>
                 <span className="colrz" title="Drag to resize (double-click to reset)"
@@ -111,11 +159,12 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
               </th>
             );
           })}
+          <th>Details</th>
         </tr>
       </thead>
       <tbody id="tb">
         {!filas.length && (
-          <tr><td colSpan={orden.length + 1}><div className="empty">No active tests &mdash; click "Add test".</div></td></tr>
+          <tr><td colSpan={orden.length + 2}><div className="empty">No active tests &mdash; click "Add test".</div></td></tr>
         )}
         {filas.map((fila, indice) => {
           const c = fila.calculo;
@@ -140,8 +189,10 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
             abrirBuscadorAprobaciones: () => acciones.abrirBuscadorAprobaciones(fila),
             abrirRecursos: () => acciones.abrirRecursos(fila),
           };
+          const abierta = abiertas.includes(fila.id);
           return (
-            <tr key={fila.id} data-id={fila.id} className={clases}
+            <Fragment key={fila.id}>
+            <tr data-id={fila.id} data-estado={c.estado} className={clases}
               title={fila.optimista ? 'Guardando en SharePoint…' : undefined}
               onDragOver={(e) => { if (filaArrastrada.current) { e.preventDefault(); setFilaDestino(fila.id); } }}
               onDragLeave={() => setFilaDestino(null)}
@@ -163,7 +214,7 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
                 const col = COLUMNAS[clave];
                 const esPrioridad = clave === 'prio';
                 return (
-                  <td key={clave} className={[esPrioridad ? 'prio' : col.clase, ['start', 'end', 'planned', 'progPct', 'confirmedStart', 'confirmedEnd'].includes(clave) && 'calc',
+                  <td key={clave} data-col={clave} className={[esPrioridad ? 'prio' : col.clase, ['start', 'end', 'planned', 'progPct', 'confirmedStart', 'confirmedEnd'].includes(clave) && 'calc',
                     clave === 'reason' && c.estado !== 'delayed' && 'shaded'].filter(Boolean).join(' ')}
                     data-drag={esPrioridad && !soloLectura ? '1' : undefined} draggable={(esPrioridad && !soloLectura) || undefined}
                     title={esPrioridad ? 'Drag to reorder row' : undefined}
@@ -174,7 +225,28 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
                   </td>
                 );
               })}
+              <td className="record-actions">
+                {compacta && <button className="btn ghost sm" aria-label="Additional fields" aria-expanded={abierta}
+                  onClick={() => setAbiertas(abierta ? abiertas.filter(id => id !== fila.id) : [...abiertas, fila.id])}>
+                  <Icono nombre={abierta ? 'collapse' : 'expand'} />
+                </button>}
+                <button className="btn ghost sm" aria-label="Test record" onClick={() => setFicha(fila.id)}><Icono nombre="record" /></button>
+              </td>
             </tr>
+            {compacta && abierta && <tr><td colSpan={orden.length + 2}>
+              <Campos contexto={contexto} acciones={acciones} completos={false} />
+            </td></tr>}
+            {ficha === fila.id && <tr className="record-host"><td colSpan={orden.length + 2}>
+              <Dialogo abierto ancho="xwide" onCerrar={() => setFicha(null)}>
+                <div className="queue-head">
+                  <h3>Test record · {banco} · P{indice + 1}</h3>
+                  <button className="btn ghost" onClick={() => setFicha(null)}>Close <Icono nombre="x" /></button>
+                </div>
+                {!soloLectura && <p className="hint">Changes are saved as you edit.</p>}
+                <Campos contexto={contexto} acciones={acciones} completos />
+              </Dialogo>
+            </td></tr>}
+            </Fragment>
           );
         })}
       </tbody>

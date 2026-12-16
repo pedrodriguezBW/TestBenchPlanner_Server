@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type FichaProyecto, type ImportacionOficial, type InformeCatalogoOficial } from '../../api/cliente';
 import { Dialogo } from '../../componentes/Dialogo';
@@ -258,7 +259,7 @@ export function ConfigProyectos() {
     }
   };
 
-  if (proyectos === null) return <div className="sec"><h2>&#128193; Projects</h2><div className="hint">Loading&hellip;</div></div>;
+  if (proyectos === null) return <div className="sec"><h2><Icono nombre="folder" /> Projects</h2><div className="hint">Loading&hellip;</div></div>;
   const q = busqueda.toLowerCase();
   const porEtiqueta = new Map((fichas ?? []).map((f) => [f.label, f] as const));
   const conNumeroEnNombre = fichas ? proyectos.filter((p) => !porEtiqueta.get(p)?.official && nombreConNumero(porEtiqueta.get(p)?.name ?? p)).length : 0;
@@ -311,7 +312,7 @@ export function ConfigProyectos() {
                   title={aviso ? 'The name still includes the number: move it to Project Number.' : undefined}
                   onBlur={(e) => editar(f, { name: e.target.value })}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /> : f.name}
-                  {aviso && <span title="The name still includes the number: move it to Project Number.">&#9888;&#65039;</span>}
+                  {aviso && <span title="The name still includes the number: move it to Project Number."><Icono nombre="alert" /></span>}
                 </div></td>
                 {oficial && <td>{f.official
                   ? <><span className="tag-proj oficial" title="Official catalog: updated only by importing the official Excel">Official</span>
@@ -321,7 +322,7 @@ export function ConfigProyectos() {
                 </td>}
                 {celdaOrden(p)}
                 <td style={{ textAlign: 'right' }}>
-                  {puedeEditar && !f.official && <button className="icbtn del" title="Delete" onClick={() => void guardar(proyectos.filter((x) => x !== p))}>&#128465;</button>}
+                  {puedeEditar && !f.official && <button className="icbtn del" title="Delete" onClick={() => void guardar(proyectos.filter((x) => x !== p))}><Icono nombre="trash" titulo="trash" /></button>}
                 </td>
               </tr>
             );
@@ -373,7 +374,7 @@ export function ConfigProyectos() {
 
   return (
     <div className="sec" id="config-proyectos">
-      <h2>&#128193; Projects</h2>
+      <h2><Icono nombre="folder" /> Projects</h2>
       <div className="hint">{fichas && oficial
         ? 'Shared project list feeding the Project selector in every bench: the official catalog (from the official Excel) and the historic projects.'
         : 'Shared project list feeding the Project dropdown in every bench. Add manually, import a .csv/.txt or paste a column.'}</div>
@@ -381,7 +382,7 @@ export function ConfigProyectos() {
       <div className="hint" data-solo-nueva=""><b>Billing order</b>: accounting order used by Billing (several separated by ;). Only an Admin can
         change it; you can paste &laquo;project&raquo; and &laquo;order&raquo; as two columns (tab or ;).</div>
       {!puedeEditar && (
-        <div className="hint" id="proj-solo-ver">&#128065; View only: only an Admin or a Lab User can add, import or delete projects.</div>
+        <div className="hint" id="proj-solo-ver"><Icono nombre="info" /> View only: only an Admin or a Lab User can add, import or delete projects.</div>
       )}
       {fichas && bloqueOficial()}
       {puedeEditar && !(fichas && oficial) ? <><div className="tools">
@@ -396,7 +397,7 @@ export function ConfigProyectos() {
           if (!v) return;
           setNuevo('');
           if (!proyectos.includes(v)) void guardar([v, ...proyectos]);
-        }}>&#65291; Add</button>
+        }}><Icono nombre="plus" /> Add</button>
         <button className="btn ghost sm" disabled={bloqueado} onClick={() => fichero.current?.click()}>&#11014; Import CSV/TXT</button>
         <input ref={fichero} id="proj-file" type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={(e) => {
           const f = e.target.files?.[0];
@@ -407,12 +408,12 @@ export function ConfigProyectos() {
         }} />
         <input className="f" id="proj-search" placeholder="Search..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
           style={{ marginLeft: 'auto', minWidth: 200 }} />
-        <button className="btn ghost sm" disabled={bloqueado} onClick={() => { if (window.confirm('Clear the whole list?')) void guardar([]); }}>&#128465; Clear all</button>
+        <button className="btn ghost sm" disabled={bloqueado} onClick={() => { if (window.confirm('Clear the whole list?')) void guardar([]); }}><Icono nombre="trash" /> Clear all</button>
       </div>
       <textarea id="proj-paste" placeholder="Paste a table/column here (one project per line) then press Add pasted" value={pegado}
         disabled={bloqueado} onChange={(e) => setPegado(e.target.value)} />
       <div className="tools">
-        <button className="btn sm" disabled={bloqueado} onClick={() => { const t = pegado; setPegado(''); anadirVarios(leerLineasConOrden(t), (n) => `${n} added.`); }}>&#65291; Add pasted</button>
+        <button className="btn sm" disabled={bloqueado} onClick={() => { const t = pegado; setPegado(''); anadirVarios(leerLineasConOrden(t), (n) => `${n} added.`); }}><Icono nombre="plus" /> Add pasted</button>
         <span className="hint">{proyectos.length} projects{q ? ` \u00b7 ${visibles.length} shown` : ''}</span>
       </div></> : (
         <div className="tools">
@@ -425,7 +426,7 @@ export function ConfigProyectos() {
         </div>
       )}
       {fichas && conNumeroEnNombre > 0 && (
-        <div className="hint" id="proj-con-numero" data-solo-nueva="">&#9888;&#65039; {conNumeroEnNombre} project(s) still have the number in
+        <div className="hint" id="proj-con-numero" data-solo-nueva=""><Icono nombre="alert" /> {conNumeroEnNombre} project(s) still have the number in
           the name. Move it to <b>Project Number</b> and leave only the name: tests are updated automatically.{' '}
           <button className="btn ghost sm" onClick={() => setSoloConNumero((v) => !v)}>{soloConNumero ? 'Show all' : 'Show them'}</button>
         </div>
@@ -441,7 +442,7 @@ export function ConfigProyectos() {
                 <td style={{ color: 'var(--muted)' }}>{i + 1}</td><td>{p}</td>
                 {celdaOrden(p)}
                 <td style={{ textAlign: 'right' }}>
-                  {puedeEditar && <button className="icbtn del" title="Delete" onClick={() => void guardar(proyectos.filter((x) => x !== p))}>&#128465;</button>}
+                  {puedeEditar && <button className="icbtn del" title="Delete" onClick={() => void guardar(proyectos.filter((x) => x !== p))}><Icono nombre="trash" titulo="trash" /></button>}
                 </td>
               </tr>
             )) : <tr><td colSpan={4} className="empty">No projects.</td></tr>}
@@ -484,8 +485,8 @@ function InformeOficial({ informe, fichero, trabajando, onImportar, onCerrar }: 
           &#9940; Import blocked: some official labels would repeat historic projects (listed below). Rename or delete those historic projects and preview again. Nothing has been changed.
         </div>
       )}
-      {sinCambios && <div className="hint">&#10004; The official catalog is already up to date with this file: importing it again changes nothing.</div>}
-      {importado && <div className="hint" style={{ color: 'var(--ok)' }}>&#10004; Imported. {informe.ensayosActualizados ?? 0} test(s) now show the official project label.</div>}
+      {sinCambios && <div className="hint"><Icono nombre="check" /> The official catalog is already up to date with this file: importing it again changes nothing.</div>}
+      {importado && <div className="hint" style={{ color: 'var(--ok)' }}><Icono nombre="check" /> Imported. {informe.ensayosActualizados ?? 0} test(s) now show the official project label.</div>}
       <div style={{ maxHeight: '62vh', overflow: 'auto', fontSize: 13 }}>
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <table className="lst" style={{ minWidth: 300, width: 'auto', flex: 1 }}><tbody>

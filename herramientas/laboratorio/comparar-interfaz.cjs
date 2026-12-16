@@ -49,6 +49,8 @@ async function main() {
     const idsIniciales = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, '../../datos/escenarios', caso.escenario, 'planner.json'), 'utf8')).map((f) => f.uid));
     const contexto = await navegador.newContext({ timezoneId: 'Europe/Madrid', locale: 'es-ES', viewport: { width: 1700, height: 1000 } });
     const pagina = await contexto.newPage();
+    // Los pasos históricos editan campos que solo están juntos en All columns.
+    await contexto.addInitScript(() => localStorage.setItem('tbp_compacta', 'false'));
     const errores = [];
     pagina.on('pageerror', (e) => errores.push(String(e.message || e)));
     pagina.on('dialog', (d) => (d.type() === 'confirm' ? (caso.aceptarDialogos === false ? d.dismiss() : d.accept()) : d.accept()));

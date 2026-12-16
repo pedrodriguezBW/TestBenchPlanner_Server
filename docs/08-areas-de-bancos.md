@@ -62,11 +62,13 @@ significaban lo mismo, por eso el histórico guardado sigue valiendo. Ya no exis
   Arriba hay un desplegable («All areas» o un área) y cada área se pliega con un
   clic en su título. Las dos cosas se recuerdan en el navegador y no dependen del
   filtro del Dashboard. Un área sin categorías no aparece en el menú.
-- **Configuration › Test Benches:** un bloque por área (también las vacías) con
-  su nombre editable, su «＋ Add category» y sus categorías. Cada categoría tiene
+- **Configuration › Test Benches** muestra una tarjeta por área, incluidas las vacías.
+  El buscador localiza áreas, categorías y bancos. Al elegir un resultado se abre su
+  ruta. Las acciones de área y la lista de categorías corresponden al área seleccionada.
+  El detalle de la categoría reúne los bancos y sus acciones. Cada categoría tiene
   un selector de área para moverla (pide confirmación y avisa de la organización
   que tomarán sus bancos). ▲/▼ de categoría mueve dentro de su área. La columna
-  Org solo aparece en Thermal Benches. «Move to category» indica el área de las
+  Org aparece en las áreas sin organización fija. «Move to category» indica el área de las
   categorías de otra área; al mover un banco a otra área toma su organización.
 - **Gantt del Dashboard y de «By Responsible»:** si se ven bancos de más de un
   área, una fila de título por área. El Excel del Gantt lleva esa misma fila.

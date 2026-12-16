@@ -66,3 +66,17 @@ Las referencias solo se regeneran si cambia el **escenario** o se añaden casos.
 Nunca para «hacer pasar» una comparación: si la versión nueva difiere, primero
 se clasifica la diferencia (regresión, ambigüedad, error de la prueba,
 discrepancia documentada o mejora aprobada). Ver `docs/02-discrepancias.md`.
+
+## Comprobación de la interfaz 6.0.0
+
+Tras compilar React y empaquetar el JAR, ejecuta `node pruebas-v10.cjs` desde esta carpeta.
+El script usa Playwright y admite `CHROMIUM_PATH`. Levanta su propio backend temporal con un banco de prueba.
+Consulta [la guía V10](../../docs/20-interfaz-v10.md) para los requisitos y el alcance.
+Los casos históricos de edición arrancan en **All columns** para acceder a las mismas celdas que en la 4.9.4.
+
+La prueba recorre las pestañas de la sesión local de administrador en ambos temas y
+comprueba que el contenido no desborde el panel principal a 1440 × 900. Para conservar
+las capturas de las pantallas, el detalle, la ficha, las columnas y el año completo,
+define `TBP_CAPTURAS` con una carpeta de salida. Se generan las subcarpetas `light`
+y `dark`. El recorrido comprueba navegación y presentación con datos de prueba
+locales. Las funciones exclusivas del servidor requieren una validación aparte.

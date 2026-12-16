@@ -11,7 +11,7 @@
  * categorías plegadas solas, flechas de trazabilidad, tarjeta al pasar el
  * ratón, tecla F y clic que abre el ensayo en su banco. H9: Gantt a altura
  * libre (sin tirador ni scroll vertical propio, cabecera y barra horizontal
- * flotantes) y divisor del banco que desplaza el Gantt en vez de comprimirlo.
+ * flotantes) y vistas del banco sin divisor ajustable.
  */
 const assert = require('assert');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -176,29 +176,22 @@ const PRUEBAS = [
     await p.waitForTimeout(200);
     assert.strictEqual(await p.evaluate(() => document.querySelector('#ganttbox .g-months').style.transform), '', 'arriba del todo la cabecera vuelve a su sitio');
   }],
-  ['H9 · banco: ampliar la tabla desplaza el Gantt sin comprimirlo; se recuerda y doble clic lo restablece', async (p) => {
+  ['V10 · banco sin divisor, con navegación semanal, anual y planificación completa', async (p) => {
     await p.evaluate(() => { location.hash = '#/' + encodeURIComponent('1500 WC'); });
+    await p.waitForSelector('#benchsplit .bench-time');
+    assert.strictEqual(await p.locator('#bsdiv').count(), 0);
+    const cabecera = p.locator('.bench-time > .periods > div');
+    assert.strictEqual(await cabecera.count(), 7);
+    await p.getByRole('button', { name: 'Full year' }).click();
+    assert.strictEqual(await cabecera.count(), 12);
+    await p.getByRole('button', { name: 'Full schedule' }).click();
     await p.waitForSelector('#benchsplit #ganttbox .g-bar');
-    await p.waitForTimeout(300);
-    const medir = () => p.evaluate(() => { const g = document.getElementById('ganttbox'); return {
-      tabla: document.querySelector('.bs-pane.top').getBoundingClientRect().height, alto: g.clientHeight, scroll: g.scrollHeight, arriba: g.getBoundingClientRect().top }; });
-    const a = await medir();
-    assert.ok(a.scroll <= a.alto + 1, 'el Gantt del banco no hace scroll vertical');
-    const d = await p.locator('#bsdiv').boundingBox();
-    await p.mouse.move(d.x + d.width / 2, d.y + 6); await p.mouse.down();
-    await p.mouse.move(d.x + d.width / 2, d.y + 400, { steps: 8 }); await p.mouse.up();
-    await p.waitForTimeout(250);
-    const b = await medir();
-    assert.ok(b.tabla > a.tabla + 20, `la tabla crece (${a.tabla} → ${b.tabla})`);
-    assert.strictEqual(b.alto, a.alto, 'el Gantt conserva su alto');
-    assert.ok(Math.abs((b.arriba - a.arriba) - (b.tabla - a.tabla)) <= 2, 'el Gantt baja lo mismo que crece la tabla');
-    const guardado = Number(await p.evaluate(() => localStorage.getItem('tbp_alto_tabla_banco')));
-    assert.ok(Math.abs(guardado - b.tabla) <= 1, 'alto recordado');
-    await p.reload(); await p.waitForSelector('#benchsplit #ganttbox'); await p.waitForTimeout(300);
-    assert.ok(Math.abs((await medir()).tabla - b.tabla) <= 1, 'se mantiene al recargar');
-    await p.locator('#bsdiv').dblclick(); await p.waitForTimeout(200);
-    assert.ok(Math.abs((await medir()).tabla - a.tabla) <= 1, 'doble clic vuelve al alto por defecto');
-    assert.strictEqual(await p.evaluate(() => localStorage.getItem('tbp_alto_tabla_banco')), 'null');
+    const alto = () => p.locator('#ganttbox').evaluate(g => [g.clientHeight, g.scrollHeight]);
+    const [visible, total] = await alto();
+    assert.ok(total <= visible + 1, 'el Gantt del banco no hace scroll vertical');
+    await p.getByRole('button', { name: 'Additional fields' }).first().click();
+    assert.deepStrictEqual(await alto(), [visible, total], 'el detalle no comprime el Gantt');
+    assert.strictEqual(await p.locator('#ganttbox .g-lwgrip').count(), 0);
   }],
 ];
 

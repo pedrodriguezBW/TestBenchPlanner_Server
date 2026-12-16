@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { abrirEnsayo } from '../../estado/navegacionEnsayo';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as EventoRaton, type ReactElement } from 'react';
 import type { FilaEnsayo } from '../../api/tipos';
@@ -259,7 +260,7 @@ export function GanttGeneral({ responsable, enResponsable = false }: Props) {
           {traza ? '\u2611' : '\u2610'} Trazabilidad
         </button>
       </span>
-      <button className="xbtn" onClick={() => void exportarGanttExcel(vista ? matrizGantt(vista, { tipo: 'general', responsable: enResponsable, organizacion }, foco) : null)} title="Exportar este Gantt a un Excel editable">&#128202; Excel</button>
+      <button className="xbtn" onClick={() => void exportarGanttExcel(vista ? matrizGantt(vista, { tipo: 'general', responsable: enResponsable, organizacion }, foco) : null)} title="Exportar este Gantt a un Excel editable"><Icono nombre="chart" /> Excel</button>
       <span className="hint" style={{ margin: '0 0 0 8px' }}>
         Pasa el rat&oacute;n por una barra para ver el detalle. Arrastra el borde de la 1&ordf; columna para ensancharla.
       </span>

@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { colorEstado } from '../../utilidades/textos';
@@ -54,13 +55,14 @@ export function VistaResponsable() {
 
   return (
     <div id="vista-responsable">
+      <div className="eyebrow">Test Lab / Overview</div>
       <div className="view-head">
-        <h2>{manager ? '\u{1F465} Team planning' : '\u{1F464} My planning'}</h2>
+        <h2>{manager ? 'Team planning' : 'My planning'}</h2>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           <label className="hint" style={{ margin: 0 }}>Responsible:</label>
           <select id="resp-sel" value={elegido} onChange={(e) => setResponsable(e.target.value)}
             style={{ padding: 7, borderRadius: 8, background: 'var(--navy)', color: 'var(--text)', border: '1px solid var(--line)', fontSize: 13 }}>
-            <option value={VISTA_MANAGER}>{'\u{1F465} Manager View \u2014 all team'}</option>
+            <option value={VISTA_MANAGER}>{'Manager View \u2014 all team'}</option>
             {personasFiltrables.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
           <SelectorOrganizacion valor={organizacion} onCambiar={setOrganizacion} />
@@ -69,7 +71,7 @@ export function VistaResponsable() {
       <div className="view-head"><NavegacionSemana activarZoom={false} /></div>
       {totalPendientes ? (
         <details className="resp-alert kpi-sugerencias resp-approval-alert" key={JSON.stringify([elegido, organizacion])}>
-          <summary><b>⚠ {totalPendientes} {totalPendientes === 1 ? 'test needs' : 'tests need'} an approved ID</b></summary>
+          <summary><b><Icono nombre="alert" /> {totalPendientes} {totalPendientes === 1 ? 'test needs' : 'tests need'} an approved ID</b></summary>
           {([['sinId', 'No approval ID'], ['noAprobado', 'ID not approved']] as const).map(([grupo, titulo]) => (
             <section key={grupo}>
               <h3>{titulo} ({pendientes[grupo].length})</h3>
@@ -119,7 +121,7 @@ export function VistaResponsable() {
           <div className="dash-toolbar" style={{ marginLeft: 'auto' }}>
             <Chip color={colorEstado('running')} texto="Running" />
             <Chip color={colorEstado('delayed')} texto="En retraso" />
-            <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}>{zoom ? '\u{1F5D3} Full year' : '\u{1F50D} Zoom to week'}</button>
+            <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}><Icono nombre={zoom ? 'calendar' : 'search'} />{zoom ? 'Full year' : 'Zoom to week'}</button>
           </div>
         </div>
         <div className="hint">

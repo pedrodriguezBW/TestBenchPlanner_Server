@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/cliente';
 import type { EstadoFotoSemana, Historico, SemanaHistorico } from '../../api/tipos';
@@ -91,9 +92,9 @@ export function VistaKpiHistorico() {
   const filas = historico?.semanas ?? [];
   const cabecera = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-      <h2 style={{ margin: 0 }}>&#128200; KPI History</h2>
+      <h2 style={{ margin: 0 }}><Icono nombre="chart" /> KPI History</h2>
       <SelectorOrganizacion valor={kpiOrg} onCambiar={setKpiOrg} />
-      {!esFoto() && <button className="btn ghost sm" onClick={() => void leer()}>&#8635; Reload from SharePoint</button>}
+      {!esFoto() && <button className="btn ghost sm" onClick={() => void leer()}><Icono nombre="undo" /> Reload from SharePoint</button>}
       <span id="kpi-fresh" className={`data-fresh ${leyendo ? 'updating' : leidoEn ? 'ok' : 'stale'}`}>
         <span className="rf-dot" />{leyendo ? 'Actualizando\u2026' : leidoEn ? `Actualizado ${sello(leidoEn)}` : 'Sin datos aún'}
       </span>
@@ -104,7 +105,7 @@ export function VistaKpiHistorico() {
   );
 
   if (!historico) {
-    return <div className="sec"><h2>&#128200; KPI History</h2><div className="hint">Loading weekly snapshots&hellip;</div></div>;
+    return <div className="sec"><h2><Icono nombre="chart" /> KPI History</h2><div className="hint">Loading weekly snapshots&hellip;</div></div>;
   }
 
   return (
@@ -112,14 +113,14 @@ export function VistaKpiHistorico() {
       {cabecera}
       <div className="hint">
         Dos lecturas distintas y complementarias: arriba, las <b>estad&iacute;sticas de ensayos</b> (cada ensayo cuenta <b>una sola vez</b>,
-        por su estado final al cerrarlo); abajo, la <b>foto semanal</b> guardada con <b>&#128202; Update Yearly Status</b>, que es una
+        por su estado final al cerrarlo); abajo, la <b>foto semanal</b> guardada con <b><Icono nombre="chart" /> Update Yearly Status</b>, que es una
         instant&aacute;nea de c&oacute;mo estaba cada semana.
       </div>
       <Estadisticas />
       {filas.length ? <FotoSemanal filas={filas} estados={estados} org={etiquetaFiltro(kpiOrg, vista)} /> : (
         <div className="card">
           <h3 style={{ margin: '0 0 8px' }}>Foto semanal</h3>
-          <div className="empty">A&uacute;n no hay fotos semanales para {etiquetaFiltro(kpiOrg, vista)}. Pulsa &#128202; Update Yearly Status en el Dashboard para guardar esta semana.</div>
+          <div className="empty">A&uacute;n no hay fotos semanales para {etiquetaFiltro(kpiOrg, vista)}. Pulsa <Icono nombre="chart" /> Update Yearly Status en el Dashboard para guardar esta semana.</div>
         </div>
       )}
     </div>
@@ -164,7 +165,7 @@ function FotoSemanal({ filas, estados, org }: { filas: SemanaHistorico[]; estado
         <h3 style={{ margin: '0 0 8px' }}>Foto semanal &middot; {org}</h3>
         {provisionales.length > 0 && (
           <div className="hint" data-solo-nueva style={{ color: '#b45309' }}>
-            &#9888; {provisionales.length === 1 ? '1 semana tiene' : `${provisionales.length} semanas tienen`} la foto <b>provisional</b>{' '}
+            <Icono nombre="alert" /> {provisionales.length === 1 ? '1 semana tiene' : `${provisionales.length} semanas tienen`} la foto <b>provisional</b>{' '}
             ({provisionales.slice(-5).map((e) => `CW${String(e.cw).padStart(2, '0')}`).join(', ')}{provisionales.length > 5 ? '\u2026' : ''}):
             la &uacute;ltima foto se tom&oacute; antes del domingo, normalmente porque el servidor estaba apagado esa noche.
             Sus datos son los del d&iacute;a de la foto y ya no se pueden rehacer.

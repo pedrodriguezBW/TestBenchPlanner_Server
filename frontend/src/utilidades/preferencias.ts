@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 /*
  * Preferencias de presentación guardadas solo en este navegador (orden y ancho
- * de columnas, reparto tabla/Gantt, zoom del Gantt…), como en la 4.9.4.
+ * de columnas, vista compacta, zoom del Gantt…), como en la 4.9.4.
  * No viajan al backend ni afectan a los demás.
  */
 export function usePreferencia<T>(clave: string, porDefecto: T): [T, (v: T) => void] {

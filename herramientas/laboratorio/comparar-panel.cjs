@@ -383,34 +383,39 @@ async function pasoComun(pagina, paso, esOriginal, avanzar) {
       await main.getByRole('button', { name: /Add category/ }).first().click(); // D39: una caja por área; la primera es Thermal Benches
       break;
     case 'cfgBanco': {
+      await main.locator('.bc-searchline input').fill(paso.banco);
+      await main.locator(`[data-banco-resultado=${JSON.stringify(paso.banco)}]`).click();
       const fila = main.locator('table.lst tbody tr').filter({ has: pagina.locator(`input[value="${paso.banco}"]`) }).first();
       if (paso.nuevo !== undefined) { const c = fila.locator('input').first(); await c.fill(paso.nuevo); await c.press('Tab'); }
       // Sin los desplegables que solo tiene la versión nueva (categoría de facturación, D38).
       const propios = fila.locator('td:not([data-solo-nueva]) select');
       if (paso.org !== undefined) await propios.first().selectOption(paso.org);
       if (paso.categoria !== undefined) await propios.nth(1).selectOption({ label: paso.categoria });
-      if (paso.subir) await fila.getByRole('button', { name: '\u25B2' }).click();
-      if (paso.bajar) await fila.getByRole('button', { name: '\u25BC' }).click();
+      if (paso.subir) await fila.getByRole('button', { name: 'up' }).click();
+      if (paso.bajar) await fila.getByRole('button', { name: 'down' }).click();
       if (paso.borrar) await fila.locator('button.del').click();
       break;
     }
     case 'cfgBancoNuevo': {
+      await main.getByText(paso.categoria, { exact: true }).first().click();
       const caja = main.locator(`input[placeholder="New bench in ${paso.categoria}..."]`);
       await caja.fill(paso.banco);
       await caja.locator('xpath=following-sibling::button').click();
       break;
     }
     case 'cfgCategoria': {
-      const cat = paso.indice !== undefined ? main.locator('.cfg-cat').nth(paso.indice)
-        : main.locator('.cfg-cat').filter({ has: pagina.locator(`.catrow input.f[value="${paso.categoria}"]`) }).first();
+      const opciones = main.locator('.bc-cat-name');
+      if (paso.indice !== undefined) await opciones.nth(paso.indice).click();
+      else await main.getByText(paso.categoria, { exact: true }).first().click();
+      const cat = main.locator('.cfg-cat');
       if (paso.nuevo !== undefined) { const c = cat.locator('.catrow input.f'); await c.fill(paso.nuevo); await c.press('Tab'); }
-      if (paso.subir) await cat.locator('.catrow').getByRole('button', { name: '\u25B2' }).click();
+      if (paso.subir) await cat.locator('.catrow').getByRole('button', { name: 'up' }).click();
       if (paso.borrar) await cat.locator('.catrow').getByRole('button', { name: /Delete/ }).click();
       break;
     }
     case 'proyNuevo':
       await main.locator('#proj-new').fill(paso.valor);
-      await main.getByRole('button', { name: /^\uFF0B Add$/ }).click();
+      await main.getByRole('button', { name: /^Add$/ }).click();
       break;
     case 'proyBuscar':
       await main.locator('#proj-search').fill(paso.valor);

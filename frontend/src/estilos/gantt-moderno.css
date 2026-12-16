@@ -113,7 +113,7 @@ tr.gm-destello td{animation:gm-destello 2.4s ease-out}
 .gantt-banco .g-row,.gantt-banco .g-row .g-label,.gantt-banco .g-track,.gantt-banco .g-cell{height:36px}
 .gantt-banco .g-bar{height:24px;display:flex;align-items:center}
 
-/* Banco: el divisor fija el alto de la tabla; el Gantt de abajo no se comprime. */
+/* Banco: la tabla tiene altura automática; el Gantt de abajo no se comprime. */
 .bench-split.bs-libre{display:block;height:auto;min-height:0}
 .bench-split.bs-libre .bs-pane.top{min-height:140px}
 .bench-split.bs-libre .bs-pane.top.bs-auto{min-height:0}

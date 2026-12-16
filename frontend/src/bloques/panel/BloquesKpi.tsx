@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { api } from '../../api/cliente';
 import type { BloqueKpi } from '../../api/tipos';
 import { abrirEnsayo } from '../../estado/navegacionEnsayo';
@@ -23,15 +24,15 @@ export function BloquesKpi({ responsable = null, interactivo = false }: { respon
 }
 
 function Bloque({ titulo, cw, k, interactivo }: { titulo: string; cw: number; k: BloqueKpi; interactivo: boolean }) {
-  const aviso = `⚠️ ${k.sug} ensayo(s) con sugerencia de la app`;
+  const aviso = <><Icono nombre="alert" /> {k.sug} ensayo(s) con sugerencia de la app</>;
   const sugerencias = interactivo && k.sugerencias?.length === k.sug ? k.sugerencias : undefined;
   return (
     <div className="kpi-block">
       <div className="kpi-block-h">{titulo} &middot; <span style={{ color: 'var(--turq2)' }}>CW{cw}</span></div>
       <div className="kpis">
-        <div className="kpi"><div className="n">{k.benches}<span style={{ fontSize: 16, color: 'var(--muted)' }}>/{k.total}</span></div><div className="l">Bancos con carga</div></div>
-        <div className="kpi green"><div className="n">{k.accr}</div><div className="l">Corriendo / acumulando horas</div></div>
-        <div className="kpi bad"><div className="n">{k.delayed}</div><div className="l">En retraso (declarado)</div></div>
+        <div className="kpi"><div className="n">{k.benches}<span style={{ fontSize: 16, color: 'var(--muted)' }}>/{k.total}</span>{k.total > 0 && <progress aria-label="Bancos con carga" max={k.total} value={k.benches} />}</div><div className="l"><Icono nombre="equipment" /> Bancos con carga</div></div>
+        <div className="kpi green"><div className="n">{k.accr}</div><div className="l"><Icono nombre="play" /> Corriendo / acumulando horas</div></div>
+        <div className="kpi bad"><div className="n">{k.delayed}</div><div className="l"><Icono nombre="alert" /> En retraso (declarado)</div></div>
       </div>
       {k.sug > 0 && (sugerencias ? (
         <details className="kpi-pend kpi-sugerencias">

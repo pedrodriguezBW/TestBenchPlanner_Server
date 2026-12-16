@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useMemo, useState } from 'react';
 import { apiFacturacion, type ConfiguracionFacturacion, type FacturacionPorHoras, type TipoEquipo } from '../../api/facturacion';
 import { usePlanificador } from '../../estado/Planificador';
@@ -80,7 +81,7 @@ export function VistaConfiguracionFacturacion() {
   return (
     <div>
       <div className="fac-head">
-        <h2>&#128182; Billing &middot; Configuration</h2>
+        <h2><Icono nombre="billing" /> Billing &middot; Configuration</h2>
         <span className="sub">Equipment Types por año (lista TestBenchEquipmentTypes de SharePoint)</span>
         <div className="fac-acciones">
           <button className="btn ghost" disabled={!cambiado || guardando} onClick={cargar}>Descartar</button>
@@ -99,8 +100,8 @@ export function VistaConfiguracionFacturacion() {
             {anios.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
           <button className="btn ghost sm" id="fac-nuevo-anio" onClick={nuevoAnio}>
-            &#10133; Año {ultimoAnio === null ? anio : ultimoAnio + 1}{ultimoAnio === null ? '' : ` (copia de ${ultimoAnio})`}</button>
-          {delAnio.length > 0 && <button className="btn ghost sm" onClick={borrarAnio}>&#128465; Borrar {anio}</button>}
+            <Icono nombre="plus" /> Año {ultimoAnio === null ? anio : ultimoAnio + 1}{ultimoAnio === null ? '' : ` (copia de ${ultimoAnio})`}</button>
+          {delAnio.length > 0 && <button className="btn ghost sm" onClick={borrarAnio}><Icono nombre="trash" /> Borrar {anio}</button>}
           <span className="fac-nota" style={{ marginLeft: 'auto' }}>Se aplica la tarifa del año del mes facturado. Vacío = no tiene esa tarifa.
             Product Line STC &rarr; coste 0; proyecto 0 &rarr; coste 0 (reglas del Excel).</span>
         </div>
@@ -127,7 +128,7 @@ export function VistaConfiguracionFacturacion() {
                   const usados = bancosDe(t.titulo);
                   if (usados.length && !window.confirm(`«${t.titulo}» lo usan ${usados.join(', ')}. Sus tareas de ${anio} quedarán sin tarifa. ¿Borrarlo?`)) return;
                   cambiar(tipos.filter((_, j) => j !== i));
-                }}>&#128465;</button></td>
+                }}><Icono nombre="trash" titulo="trash" /></button></td>
               </tr>
             ))}</tbody>
           </table>
@@ -135,7 +136,7 @@ export function VistaConfiguracionFacturacion() {
         </div>
         <button className="btn ghost sm" id="fac-nuevo-tipo" style={{ marginTop: 8 }}
           onClick={() => cambiar([...tipos, { titulo: '', grupo: '', anio, sinHv: null, conHv: null, unidad: 'HORAS', regla: 'LINEAR' }])}>
-          &#10133; Equipment Type</button>
+          <Icono nombre="plus" /> Equipment Type</button>
         {!delAnio.length && <div className="empty">No hay Equipment Types en {anio}.</div>}
         <div className="fac-nota" style={{ marginTop: 8 }}>Group es la columna de la hoja mensual (Shakers, Climático, HVCH (STC)&hellip;).
           Qué Equipment Type usa cada banco se indica en <b>Configuration &rsaquo; Test Benches</b>; si renombras uno, vuelve a asignarlo allí.</div>

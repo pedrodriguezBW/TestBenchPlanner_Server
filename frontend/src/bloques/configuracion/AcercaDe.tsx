@@ -1,43 +1,39 @@
+import { Icono, Marca } from '../../componentes/Icono';
+
+const destacados = [
+  ['shield', 'Shared PostgreSQL server and role-based access'],
+  ['equipment', 'Bench plans, editable test records and overall Gantt'],
+  ['chart', 'Automatic weekly KPI snapshots'],
+  ['billing', 'Hourly billing, Working Hours and Tests by person'],
+  ['check', 'Shared Approval ID catalogue'],
+  ['export', 'Export read-only snapshots'],
+  ['folder', 'Official project import and reconciliation'],
+  ['raven', 'Link tests to Raven tasks'],
+] as const;
+
 import { HISTORIAL_4_9_4 } from './acercaDe494';
 
 export function AcercaDe({ version }: { version: string }) {
   return (
     <div className="sec" id="acerca-de">
-      <div className="about-card" style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 14 }}>
-        <img src="/ciudad.jpg" alt="" style={{ width: 120, height: 70, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--line)' }} />
-        <div>
-          <h2 style={{ margin: 0 }}>BorgWarner STC Testing Department</h2>
-          <div className="hint">Version {version} (React + Java + PostgreSQL) &middot; sucesora de la 4.9.4</div>
-        </div>
-      </div>
-      <section className="card chg" lang="en">
-        <h3>Highlights</h3>
-        <ul className="chg">
-          <li><strong>Shared PostgreSQL server and role-based access.</strong> Sign in with your own account to see the same plan and calendars as your team. Your role determines what you can change; if someone else saves a test first, review their version before overwriting it.</li>
-          <li><strong>Test benches by area and a redesigned overall Gantt.</strong> Filter by area or organization, switch between the year and an individual week, and focus on a project to follow its tests across benches. In the Dashboard, expand a weekly suggestion summary to jump straight to the test without changing its status.</li>
-          <li><strong>Automatic weekly KPI snapshots.</strong> The server refreshes the current ISO week every night and closes it on Sunday night. Use KPI History to review the saved figures or save the current week on demand from the Dashboard.</li>
-          <li><strong>Hourly billing, Working Hours and Tests by person.</strong> Review and export the Monthly sheet for the 21st–20th billing period. Use Working Hours to set shifts and record setup and stops, then check the net hours before billing. Tests by person shows the yearly breakdown by requester.</li>
-          <li><strong>Shared Approval ID catalog.</strong> Search by ID, requester or service, or filter by Global status. In PostgreSQL, Admins can add, edit and delete records; Lab Users can edit existing records only. Use the magnifier on a test to assign an ID.</li>
-          <li><strong>Export read-only snapshots.</strong> Admins can share a standalone HTML file for Thermal Benches. Recipients can open it offline, browse the Dashboard, By Responsible and KPI History, and inspect bench plans without changing live data.</li>
-        </ul>
+      <h2>About</h2>
+      <section className="card v9-about">
+        <Marca />
+        <h1>BorgWarner STC Testing Department</h1>
+        <p className="sub">Test Bench Planning · Version {version} · React + Java + PostgreSQL · successor to 4.9.4</p>
       </section>
-      <section className="card chg" lang="es">
+      <section className="card" lang="en">
+        <h3>Highlights</h3>
+        <div className="v9-highlights">{destacados.map(([icono, texto]) =>
+          <div key={icono}><Icono nombre={icono} /><b>{texto}</b></div>)}</div>
+      </section>
+      <section className="card chg v9-changelog" lang="es">
         <h3>Changelog</h3>
-        <h4>v5.4.0 · <time dateTime="2026-11-25">25-nov-2026</time></h4>
+        <h4>v6.0.0</h4>
         <ul className="chg">
-          <li><strong>Nueva exportación de solo lectura.</strong> <i>Export read-only</i> genera un HTML autónomo limitado a Thermal Benches. El destinatario puede consultar Dashboard, By Responsible, KPI History y los planes de banco sin conexión ni permiso de edición. Antes de generar el archivo, la aplicación intenta actualizar la foto semanal sin pedir confirmación.</li>
-          <li><strong>Foto semanal de KPI automática.</strong> El servidor PostgreSQL actualiza cada noche la semana ISO en curso por organización y área; la toma del domingo por la noche cierra la semana. El botón del Dashboard sigue disponible para guardar una foto de la semana actual sin esperar.</li>
-          <li><strong>Importación segura de SharePoint a PostgreSQL.</strong> La fusión compara, campo a campo, la exportación base verificada, la nueva exportación de SharePoint y el estado de PostgreSQL. La simulación no escribe; los conflictos pendientes impiden aplicar, y el paso final hace una copia de seguridad y verifica los datos importados en una transacción.</li>
-          <li><strong>Test Benches conserva la posición de lectura.</strong> Al guardar un cambio y refrescarse la lista de bancos ya no hay que volver a buscar la fila desde arriba. El ajuste corrige los saltos involuntarios sin impedir el desplazamiento manual.</li>
-          <li><strong>Avisos de sugerencias en el Dashboard.</strong> Los bloques «Esta semana» y «Semana que viene» permiten desplegar los ensayos que cuentan con el filtro Org activo. Cada botón abre el banco y resalta el ensayo sin cambiar su estado declarado. Las fotos nuevas incluyen el detalle; las antiguas conservan solo el contador.</li>
-          <li><strong>Timing R&amp;T: listas y ficha de tarea.</strong> La búsqueda admite código, descripción o ID y se combina con los filtros de catálogo. «En proceso» filtra por estado y «Disponible / No disponible» por el indicador de disponibilidad. El detalle y los formularios usan la barra exterior de Timing; la ficha permite editar con el lápiz o copiar la ruta si está informada.</li>
-        </ul>
-        <h5>Mejoras de la serie vigente · <time dateTime="2026-11-26">26-nov-2026</time></h5>
-        <ul className="chg">
-          <li><strong>Calendario multianual y edición por día.</strong> Las vistas de año y mes permiten consultar y seleccionar días de otros años sin cambiar el año operativo. El Admin puede añadir, renombrar o quitar un festivo desde su día y aplicar los cambios al año consultado; activar otro año de trabajo es una acción explícita.</li>
-          <li><strong>Approval IDs: consulta y mantenimiento del catálogo.</strong> La página reúne búsqueda, filtro por Global status, orden por ID o solicitante y paginación. En PostgreSQL, Admin da de alta, consulta, edita y borra; Lab User puede editar registros existentes, pero no crearlos ni borrarlos. Los demás perfiles solo consultan y la lupa del ensayo sigue sirviendo para asignar un ID.</li>
-          <li><strong>Avisos de aprobación en By Responsible.</strong> El aviso separa los ensayos que no tienen ID de los que tienen un ID aún no aprobado. Los enlaces llevan al banco y resaltan la fila sin modificarla.</li>
-          <li><strong>Working Hours: filtros en cascada y cierres del año natural.</strong> Selecciona Área → Categoría → Banco para ver sus ensayos; si no hay una selección válida no se consulta otro banco. «Closed tests in AAAA» añade los ensayos cuyo fin real cae entre el 1 de enero y el 31 de diciembre de ese año, no los de un periodo de facturación.</li>
+          <li><strong>Interfaz V10.</strong> Temas claro y oscuro, navegación con iconos SVG y gestor de bancos con búsqueda por área, categoría o banco.</li>
+          <li><strong>Planificación.</strong> Vista compacta con detalles desplegables, ficha del ensayo y vista de todas las columnas agrupadas. El Gantt semanal y anual abre la ficha desde cada barra.</li>
+          <li><strong>Raven.</strong> En servidor con la integración habilitada, se pueden crear tareas desde el ensayo, abrirlas y revisar diferencias antes de actualizar el vínculo. El alta utiliza Comments, el correo del responsable y la cámara del banco.</li>
         </ul>
         <h5>Retirada de Timing R&amp;T · <time dateTime="2026-12-16">16-dic-2026</time></h5>
         <ul className="chg">
@@ -48,6 +44,22 @@ export function AcercaDe({ version }: { version: string }) {
           <li><strong>Proyectos del Excel oficial.</strong> En Configuration › Projects, «Import official Excel» lee el número (columna C, Number) y el nombre (columna P, Description OK) y enseña una previsualización antes de importar: proyectos nuevos, cambios de nombre, proyectos existentes que pasan a oficiales, coincidencias ambiguas y los números que vienen con dos descripciones distintas, que se omiten y se listan. Importar otra vez el mismo Excel no cambia nada; los que dejan de venir se conservan.</li>
           <li><strong>Oficiales protegidos, históricos conservados.</strong> Los proyectos oficiales no se editan ni se borran a mano (solo su Billing order); los anteriores quedan como históricos y sus ensayos se siguen consultando y editando. Cuando un proyecto existente tiene sin duda el número de un oficial, pasa a serlo conservando su orden de facturación, y sus ensayos abiertos y cerrados toman la etiqueta oficial sin cambiar la facturación.</li>
           <li><strong>Buscador de proyectos en los ensayos.</strong> Con catálogo oficial, el proyecto de un ensayo se busca por cualquier trozo del número o del nombre, sin distinguir mayúsculas ni acentos, y solo se pueden elegir proyectos oficiales. La importación y la fusión con SharePoint ya no pueden borrar ni renombrar proyectos oficiales.</li>
+        </ul>
+        <h4>v5.4.0 · <time dateTime="2026-11-25">25-nov-2026</time></h4>
+        <ul className="chg">
+          <li><strong>Nueva exportación de solo lectura.</strong> <i>Export read-only</i> genera un HTML autónomo limitado a Thermal Benches. El destinatario puede consultar Dashboard, By Responsible, KPI History y los planes de banco sin conexión ni permiso de edición. Antes de generar el archivo, la aplicación intenta actualizar la foto semanal sin pedir confirmación.</li>
+          <li><strong>Foto semanal de KPI automática.</strong> El servidor PostgreSQL actualiza cada noche la semana ISO en curso por organización y área; la toma del domingo por la noche cierra la semana. El botón del Dashboard sigue disponible para guardar una foto de la semana actual sin esperar.</li>
+          <li><strong>Importación segura de SharePoint a PostgreSQL.</strong> La fusión compara, campo a campo, la exportación base verificada, la nueva exportación de SharePoint y el estado de PostgreSQL. La simulación no escribe; los conflictos pendientes impiden aplicar, y el paso final hace una copia de seguridad y verifica los datos importados en una transacción.</li>
+          <li><strong>Test Benches conserva la posición de lectura.</strong> Al guardar un cambio y refrescarse la lista de bancos ya no hay que volver a buscar la fila desde arriba. El ajuste corrige los saltos involuntarios sin impedir el desplazamiento manual.</li>
+          <li><strong>Avisos de sugerencias en el Dashboard.</strong> Los bloques «Esta semana» y «Semana que viene» permiten desplegar los ensayos que cuentan con el filtro Org activo. Cada botón abre el banco y resalta el ensayo sin cambiar su estado declarado. Las fotos nuevas incluyen el detalle; las antiguas conservan solo el contador.</li>
+          <li><strong>Timing R&amp;T: listas y ficha de tarea.</strong> La búsqueda admite código, descripción o ID y se combina con los filtros de catálogo. «En proceso» filtra por estado y «Disponible / No disponible» por el indicador de disponibilidad. El detalle y los formularios usan la barra exterior de Timing; la ficha permite editar con el lápiz o copiar la ruta si está informada.</li>
+        </ul>
+        <h5>Mejoras de la serie 5.4 · <time dateTime="2026-11-26">26-nov-2026</time></h5>
+        <ul className="chg">
+          <li><strong>Calendario multianual y edición por día.</strong> Las vistas de año y mes permiten consultar y seleccionar días de otros años sin cambiar el año operativo. El Admin puede añadir, renombrar o quitar un festivo desde su día y aplicar los cambios al año consultado; activar otro año de trabajo es una acción explícita.</li>
+          <li><strong>Approval IDs: consulta y mantenimiento del catálogo.</strong> La página reúne búsqueda, filtro por Global status, orden por ID o solicitante y paginación. En PostgreSQL, Admin da de alta, consulta, edita y borra; Lab User puede editar registros existentes, pero no crearlos ni borrarlos. Los demás perfiles solo consultan y la lupa del ensayo sigue sirviendo para asignar un ID.</li>
+          <li><strong>Avisos de aprobación en By Responsible.</strong> El aviso separa los ensayos que no tienen ID de los que tienen un ID aún no aprobado. Los enlaces llevan al banco y resaltan la fila sin modificarla.</li>
+          <li><strong>Working Hours: filtros en cascada y cierres del año natural.</strong> Selecciona Área → Categoría → Banco para ver sus ensayos; si no hay una selección válida no se consulta otro banco. «Closed tests in AAAA» añade los ensayos cuyo fin real cae entre el 1 de enero y el 31 de diciembre de ese año, no los de un periodo de facturación.</li>
         </ul>
         <h4>v5.3 · <time dateTime="2026-11-24">24-nov-2026</time></h4>
         <ul className="chg">
