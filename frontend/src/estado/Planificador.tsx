@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { iniciarCicloDeVida } from './cicloDeVida';
 import { colaConfiguracion } from './colaConfiguracion';
 import { aplicarOperacionesOptimistas, crearCola, prepararOperacionOptimista, type OperacionOptimista } from './operacionesOptimistas';
-import { api, ErrorApi, ErrorConflicto, ErrorRegla, ErrorSinConexion, type CambioCampo } from '../api/cliente';
+import { api, ErrorApi, ErrorConflicto, ErrorRegla, ErrorSinConexion, type CambioCampo, type FichaProyecto } from '../api/cliente';
+import { crearCatalogoOficial, type CatalogoOficial } from '../utilidades/buscarProyectos';
 import { responsablesFiltrables } from '../utilidades/responsables';
 import type { UsuarioLista, FilaEnConflicto, FilaEnsayo, RespuestaOperacion, Sesion, TipoOperacion, ValoresCierre, Vista } from '../api/tipos';
 
@@ -56,6 +57,8 @@ interface Contexto {
   sincronizacion: EstadoSincronizacion;
   copiaSinConexion: string | null;
   proyectos: string[];
+  /** D70: catálogo oficial de proyectos (null = no hay; el proyecto de un ensayo se escribe como siempre). */
+  catalogoOficial: CatalogoOficial<FichaProyecto> | null;
   personas: string[];
   personasFiltrables: string[];
   estadosAprobacion: Record<string, string>;
@@ -134,13 +137,25 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
   const [copiaSinConexion, setCopiaSinConexion] = useState<string | null>(null);
   const [sincronizacion, setSincronizacion] = useState<EstadoSincronizacion>('conectando');
   const [proyectos, setProyectos] = useState<string[]>([]);
+  const [catalogoOficial, setCatalogoOficial] = useState<CatalogoOficial<FichaProyecto> | null>(null);
   const [usuarios, setUsuarios] = useState<UsuarioLista[]>([]);
   const [responsablesCatalogo, setResponsablesCatalogo] = useState<string[]>([]);
 
   /** Proyectos, responsables y personas (se vuelven a leer tras cambiarlos en Configuration). */
   const recargarListas = useCallback(async () => {
     await Promise.all([
-      api.catalogos().then((c) => { setProyectos(c.projects ?? []); setResponsablesCatalogo(c.responsibles ?? []); }).catch(() => undefined),
+      api.catalogos().then((c) => {
+        setProyectos(c.projects ?? []);
+        setResponsablesCatalogo(c.responsibles ?? []);
+        // D70: solo se rehace el índice de búsqueda si el catálogo oficial ha cambiado.
+        const oficiales = c.officialCatalog ? (c.projectItems ?? []).filter((f) => f.official) : [];
+        setCatalogoOficial((anterior) => {
+          if (!oficiales.length) return null;
+          const igual = anterior && anterior.proyectos.length === oficiales.length
+            && anterior.proyectos.every((p, i) => p.label === oficiales[i].label && p.inLastCatalog === oficiales[i].inLastCatalog);
+          return igual ? anterior : crearCatalogoOficial(oficiales);
+        });
+      }).catch(() => undefined),
       api.usuarios().then(setUsuarios).catch(() => undefined),
       sesionRef.current?.modoServidor ? api.sesion().then(setSesion).catch(() => undefined) : undefined,
     ]);
@@ -583,7 +598,7 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
   }, []);
 
   const valor: Contexto = {
-    vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, personas, personasFiltrables, estadosAprobacion, avisos, conflicto,
+    vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, catalogoOficial, personas, personasFiltrables, estadosAprobacion, avisos, conflicto,
     mensajeModal, cerrarMensajeModal: () => setMensajeModal(null),
     editarCampo, operar, cerrarEnsayo, avisar, mostrarMensaje: setMensajeModal, recargar: recargarSilencioso, recargarListas, refrescarAprobaciones, versionDe,
   };

@@ -15,7 +15,6 @@ import com.borgwarner.tbp.dominio.operaciones.OperacionesBanco;
 import com.borgwarner.tbp.dominio.operaciones.ReglaNoCumplida;
 import com.borgwarner.tbp.dominio.planificacion.ResultadoPlan;
 import com.borgwarner.tbp.dominio.usuarios.Usuario;
-import com.borgwarner.tbp.infraestructura.postgresql.TimingPostgres;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -58,19 +57,20 @@ public class PlanificacionController {
     private final EstadoConexion conexion;
     /** Modo servidor (S2): la interfaz oculta lo que no tiene sentido en una aplicación compartida. */
     private final boolean modoServidor;
-    private final org.springframework.beans.factory.ObjectProvider<TimingPostgres> timing;
+    /** D70: proyectos oficiales (las nuevas asignaciones de proyecto tienen que ser uno de ellos). */
+    private final com.borgwarner.tbp.aplicacion.puertos.AlmacenCatalogos catalogos;
 
     public PlanificacionController(ServicioPlanificacion servicio, ServicioSesion sesion, Reloj reloj,
                                    ServicioConfiguracionBancos configuracionBancos, EstadoConexion conexion,
                                    com.borgwarner.tbp.configuracion.PropiedadesPlanner propiedades,
-                                   org.springframework.beans.factory.ObjectProvider<TimingPostgres> timing) {
+                                   com.borgwarner.tbp.aplicacion.puertos.AlmacenCatalogos catalogos) {
+        this.catalogos = catalogos;
         this.modoServidor = propiedades.servidor().activo();
         this.conexion = conexion;
         this.servicio = servicio;
         this.sesion = sesion;
         this.reloj = reloj;
         this.configuracionBancos = configuracionBancos;
-        this.timing = timing;
     }
 
     @GetMapping("/sesion")
@@ -81,8 +81,6 @@ public class PlanificacionController {
                 .put("rol", u.rol()).put("esAdmin", u.esAdmin()).put("soloLectura", u.soloLectura());
         if (modoServidor) {
             salida.put("modoServidor", true); // solo en el servidor: fuera de él la respuesta no cambia
-            ArrayNode perfiles = salida.putArray("timingRoles");
-            timing.getObject().perfiles(u.email()).forEach(perfiles::add);
         }
         return conCopia(salida);
     }
@@ -106,6 +104,11 @@ public class PlanificacionController {
     /**
      * Cambios de celdas de un ensayo: {"cambios":[{"campo":"comments","valor":"…"}], "version":"…", "forzar":false}.
      * Se aplican en orden, igual que si se hubiesen escrito uno tras otro.
+     *
+     * D70: con catálogo oficial de proyectos, un proyecto NUEVO en el ensayo
+     * tiene que ser uno oficial (su etiqueta «número - nombre»). Dejarlo como
+     * está (aunque sea histórico) o vaciarlo se admite, así que los ensayos
+     * históricos se siguen editando en sus demás campos.
      */
     @PostMapping("/bancos/{banco}/ensayos/{id}/campos")
     public ObjectNode editarCampos(@PathVariable String banco, @PathVariable String id, @RequestBody JsonNode cuerpo) {
@@ -114,16 +117,34 @@ public class PlanificacionController {
         if (cuerpo.hasNonNull("version")) {
             versiones.put(id, cuerpo.get("version").asText());
         }
+        boolean cambiaProyecto = false;
+        for (JsonNode cambio : cuerpo.path("cambios")) {
+            cambiaProyecto |= "project".equals(cambio.path("campo").asText());
+        }
+        java.util.Set<String> oficiales = cambiaProyecto ? catalogos.etiquetasOficiales() : java.util.Set.of();
         var resultado = servicio.ejecutar(usuario, versiones, cuerpo.path("forzar").asBoolean(false), (p, plan) -> {
             Ensayo e = p.buscar(banco, id).orElseThrow(() -> new ReglaNoCumplida("El ensayo ya no existe en " + banco + "."));
             ResultadoPlan actual = plan;
             for (JsonNode cambio : cuerpo.path("cambios")) {
+                if (!oficiales.isEmpty() && "project".equals(cambio.path("campo").asText())) {
+                    comprobarProyectoOficial(e, cambio.get("valor"), oficiales);
+                }
                 EdicionEnsayo.editar(e, cambio.path("campo").asText(), cambio.get("valor"), actual.de(e), plan.contexto().hoy());
                 actual = ResultadoPlan.calcular(p, plan.contexto()); // el siguiente cambio ve las fechas nuevas
             }
             return null;
         });
         return respuesta(resultado.vista(), null, resultado.cambios().size());
+    }
+
+    /** D70: el proyecto nuevo de un ensayo tiene que estar en el catálogo oficial (o quedar vacío o como estaba). */
+    static void comprobarProyectoOficial(Ensayo e, JsonNode valor, java.util.Set<String> oficiales) {
+        String nuevo = valor == null || valor.isNull() ? "" : valor.asText("").strip();
+        String anterior = e.texto("project") == null ? "" : e.texto("project").strip();
+        if (!nuevo.isEmpty() && !nuevo.equals(anterior) && !oficiales.contains(nuevo)) {
+            throw new ReglaNoCumplida("«" + nuevo + "» no es un proyecto del catálogo oficial. Elige uno de la lista "
+                    + "(busca por número o por nombre).");
+        }
     }
 
     // ---- operaciones de banco ----------------------------------------------

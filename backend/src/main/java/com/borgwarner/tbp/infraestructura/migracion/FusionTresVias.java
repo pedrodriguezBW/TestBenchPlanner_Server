@@ -46,9 +46,8 @@ import java.util.function.Function;
  * byte (así no se reescriben filas sin cambios).
  *
  * D65:
- *  - Elementos protegidos (usuarios con perfil de Timing R&T o cuenta, proyectos
- *    que usa Timing): nunca se borran, aunque falten en SharePoint o la
- *    resolución diga «borrar».
+ *  - Elementos protegidos (usuarios con cuenta en el servidor y, D70, proyectos oficiales): nunca se
+ *    borran, aunque falten en SharePoint o la resolución diga «borrar».
  *  - Histórico de KPI: cada semana (Year|CW|Org) es una foto y no se mezcla
  *    campo a campo. Si cambió en los dos lados, vale entera la del servidor.
  */
@@ -412,7 +411,9 @@ public final class FusionTresVias {
             elegido = !enSharePoint && BORRADO.equals(tipo) ? BORRAR : CONSERVAR;
         }
         if (enSharePoint && protegido && BORRAR.equals(elegido)) {
-            avisos.add(c.fichero() + " " + c.elemento() + ": no se borra aunque falte en SharePoint (lo usa Timing R&T o tiene cuenta en el servidor)");
+            boolean proyecto = "configuracion.json".equals(c.fichero()) && c.elemento().contains("projects=");
+            avisos.add(c.fichero() + " " + c.elemento() + ": no se borra aunque falte en SharePoint ("
+                    + (proyecto ? "proyecto oficial del servidor" : "tiene cuenta en el servidor") + ")");
             elegido = CONSERVAR;
         }
         decisiones.add(new Decision(id, tipo, c.fichero(), c.elemento(), "", enSharePoint ? SHAREPOINT : LOCAL, b, s, l,

@@ -45,8 +45,8 @@ import java.util.Map;
  *     el servidor no se tomaría como «borrado en el servidor» y se perdería: sin
  *     comprobar, solo se puede SIMULAR (resultado BASE_NO_VERIFICADA al aplicar),
  *     salvo que se fuerce a propósito.
- *  2. La fusión no borra usuarios con perfil de Timing o cuenta ni proyectos que
- *     use Timing (ImportadorDatos.protegidos) y no mezcla semanas de KPI.
+ *  2. La fusión no borra usuarios con cuenta en el servidor
+ *     (ImportadorDatos.protegidos) y no mezcla semanas de KPI.
  *  3. El informe avisa de los ensayos que llegan de SharePoint con un proyecto o
  *     un banco que ya no existe (p. ej. renombrado en el servidor).
  *  6. Tras aplicar, la base guarda qué exportación de SharePoint se importó: será

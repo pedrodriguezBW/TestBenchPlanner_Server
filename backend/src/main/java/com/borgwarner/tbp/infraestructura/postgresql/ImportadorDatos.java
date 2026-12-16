@@ -40,10 +40,10 @@ import java.util.Set;
  *    sirve para ver qué cambiaría.
  *  - Cada cambio queda en la auditoría con operación IMPORTACION. El registro de
  *    actividad solo se AÑADE (nunca se borra lo anotado en la base).
- *  - D65: las tablas que solo existen en el servidor (Timing R&T, cuentas,
- *    horarios, calendario) no están en la exportación. Se bloquean durante la
- *    importación y, si al terminar han cambiado en algo (p. ej. al borrar un
- *    usuario se irían sus perfiles de Timing), se deshace todo (RECHAZADO).
+ *  - D65: las tablas que solo existen en el servidor (cuentas, horarios,
+ *    calendario) no están en la exportación. Se bloquean durante la
+ *    importación y, si al terminar han cambiado en algo, se deshace todo
+ *    (RECHAZADO).
  */
 public class ImportadorDatos {
 
@@ -67,8 +67,7 @@ public class ImportadorDatos {
     private static Map<String, String> tablasDelServidor() {
         Map<String, String> t = new LinkedHashMap<>();
         t.put("credencial", "t.email, t.hash");
-        for (String tabla : List.of("timing_perfil", "timing_equipo", "timing_tarea", "timing_avance", "timing_historial",
-                "timing_vinculo", "horario_ensayo", "festivo", "calendario")) {
+        for (String tabla : List.of("horario_ensayo", "festivo", "calendario")) {
             t.put(tabla, "t.*");
         }
         return java.util.Collections.unmodifiableMap(t);
@@ -116,7 +115,7 @@ public class ImportadorDatos {
                 for (String tabla : TABLAS_DEL_SERVIDOR.keySet()) {
                     if (!Objects.equals(antes.get(tabla), despues.get(tabla))) {
                         diferencias.add("la importación cambiaría la tabla del servidor «" + tabla
-                                + "», que no viene de SharePoint (p. ej. al borrar un usuario se borran sus perfiles de Timing)");
+                                + "», que no viene de SharePoint");
                     }
                 }
                 ObjectNode v = informe.putObject("verificacion").put("ok", diferencias.isEmpty());
@@ -168,27 +167,26 @@ public class ImportadorDatos {
 
     /**
      * Elementos que la fusión de tres vías nunca borra aunque falten en SharePoint
-     * (o la resolución diga «borrar»): usuarios con perfil de Timing R&T o con
-     * cuenta, y proyectos que usan las tareas o las correspondencias de Timing.
+     * (o la resolución diga «borrar»): usuarios con cuenta en el servidor y
+     * proyectos oficiales (D70; solo existen en el servidor).
      * Clave: «fichero#ruta» de la lista (como en FusionTresVias.claveDeLista).
      */
     public Map<String, Set<String>> protegidos() {
         Set<String> usuarios = new LinkedHashSet<>();
-        bd.jdbc().queryForList("SELECT lower(email) FROM timing_perfil UNION SELECT lower(email) FROM credencial", String.class)
-                .forEach(usuarios::add);
-        Set<String> proyectos = new LinkedHashSet<>();
-        bd.jdbc().query("SELECT p.titulo, p.numero_proyecto FROM proyecto p WHERE p.id::text IN "
-                        + "(SELECT datos->>'proyectoId' FROM timing_tarea WHERE datos->>'proyectoId' IS NOT NULL) "
-                        + "OR p.titulo IN (SELECT destino FROM timing_vinculo WHERE tipo = 'proyecto')",
-                (java.sql.ResultSet rs) -> {
-                    while (rs.next()) {
-                        proyectos.add(NombresProyecto.etiqueta(rs.getString(1), rs.getString(2)));
-                    }
-                    return null;
-                });
+        bd.jdbc().queryForList("SELECT lower(email) FROM credencial", String.class).forEach(usuarios::add);
         Map<String, Set<String>> salida = new LinkedHashMap<>();
         salida.put("usuarios.json#", usuarios);
-        salida.put("configuracion.json#projects", proyectos);
+        salida.put("configuracion.json#projects", new LinkedHashSet<>(proyectosOficiales().keySet()));
+        return salida;
+    }
+
+    /** Proyectos oficiales (D70) por etiqueta «número - nombre»: id y orden de facturación. */
+    private Map<String, Map<String, Object>> proyectosOficiales() {
+        Map<String, Map<String, Object>> salida = new LinkedHashMap<>();
+        for (Map<String, Object> f : bd.jdbc().queryForList(
+                "SELECT id, titulo, numero_proyecto, orden_facturacion FROM proyecto WHERE oficial ORDER BY id")) {
+            salida.put(NombresProyecto.etiquetaOficial((String) f.get("numero_proyecto"), (String) f.get("titulo")), f);
+        }
         return salida;
     }
 
@@ -322,12 +320,10 @@ public class ImportadorDatos {
         tablas.set("responsables", Reconciliador.reconciliar(bd, "responsable", "nombre", List.of("seq"),
                 titulos(cfg.path("responsibles"), "nombre", null, avisos, "responsables"), true, "responsable", IMPORTACION,
                 Auditoria.IMPORTACION).json());
-        tablas.set("proyectos", Reconciliador.reconciliar(bd, "proyecto", "titulo",
-                List.of("seq", "orden_facturacion", "numero_proyecto"),
-                separarNumeros(titulos(cfg.path("projects"), "titulo", cfg.path("projectOrders"), avisos, "proyectos")), true,
-                "proyecto", IMPORTACION, Auditoria.IMPORTACION).json());
+        tablas.set("proyectos", proyectos(cfg, avisos));
         tablas.set("bancos", Reconciliador.reconciliar(bd, "banco", "nombre",
-                List.of("group_key", "group_name", "dot", "org", "seq", "tipo_equipo", "area"), bancos(cfg.path("benches"), avisos),
+                List.of("group_key", "group_name", "dot", "org", "seq", "tipo_equipo", "area"),
+                bancos(cfg.path("benches"), new CatalogosPostgres(bd, true).codigosDeAreas(), avisos),
                 true, "banco", IMPORTACION, Auditoria.IMPORTACION).json());
         tablas.set("nombresArea", nombresArea(cfg.path("areaNames")).json());
         tablas.set("usuarios", Reconciliador.reconciliar(bd, "usuario", "email", List.of("titulo", "rol", "nombre_responsable"),
@@ -450,6 +446,40 @@ public class ImportadorDatos {
     }
 
     /**
+     * Proyectos (D70): los oficiales no vienen de SharePoint y la importación
+     * nunca los crea, renombra ni borra; de lo que llega solo se toma su orden de
+     * facturación (la fusión de tres vías la trae ya fusionada). Los históricos se
+     * reconcilian como siempre (los que faltan se borran).
+     */
+    private ObjectNode proyectos(JsonNode cfg, ArrayNode avisos) {
+        Map<String, Map<String, Object>> oficiales = proyectosOficiales();
+        List<Map<String, Object>> historicos = new ArrayList<>();
+        int ordenes = 0;
+        for (Map<String, Object> f : titulos(cfg.path("projects"), "titulo", cfg.path("projectOrders"), avisos, "proyectos")) {
+            Map<String, Object> oficial = oficiales.get((String) f.get("titulo"));
+            if (oficial == null) {
+                historicos.add(f);
+                continue;
+            }
+            Object nueva = f.get("orden_facturacion");
+            Object guardada = oficial.get("orden_facturacion");
+            if (!Objects.equals(nueva == null ? "" : nueva.toString().trim(), guardada == null ? "" : guardada.toString().trim())) {
+                bd.jdbc().update("UPDATE proyecto SET orden_facturacion = ? WHERE id = ? AND oficial", nueva, oficial.get("id"));
+                Auditoria.anotar(bd, IMPORTACION, "proyecto", (String) f.get("titulo"), Auditoria.IMPORTACION,
+                        JsonJs.objetoVacio().put("orden_facturacion", guardada == null ? "" : guardada.toString()).toString(),
+                        JsonJs.objetoVacio().put("orden_facturacion", nueva == null ? "" : nueva.toString()).toString());
+                ordenes++;
+            }
+        }
+        ObjectNode recuento = Reconciliador.reconciliar(bd, "proyecto", "titulo", List.of("seq", "orden_facturacion", "numero_proyecto"),
+                separarNumeros(historicos), true, "proyecto", IMPORTACION, Auditoria.IMPORTACION, "NOT oficial").json();
+        if (!oficiales.isEmpty()) {
+            recuento.put("oficialesConservados", oficiales.size()).put("ordenesOficiales", ordenes);
+        }
+        return recuento;
+    }
+
+    /**
      * Proyectos de SharePoint «80001755 - Nombre»: en el servidor el nombre va sin
      * número (columna numero_proyecto). Solo se separa la forma exacta, para que
      * la etiqueta pública siga siendo el título de SharePoint y los ensayos, las
@@ -482,7 +512,8 @@ public class ImportadorDatos {
         return salida;
     }
 
-    private static List<Map<String, Object>> bancos(JsonNode lista, ArrayNode avisos) {
+    /** D68: el área se valida contra las áreas que existen en el servidor, no solo contra las de serie. */
+    private static List<Map<String, Object>> bancos(JsonNode lista, List<String> codigosAreas, ArrayNode avisos) {
         List<Map<String, Object>> filas = new ArrayList<>();
         for (JsonNode b : lista) {
             if (!b.hasNonNull("name") || b.get("name").asText().isEmpty()) {
@@ -497,7 +528,7 @@ public class ImportadorDatos {
             f.put("seq", ValoresJson.numero(b.get("seq")));
             f.put("tipo_equipo", b.path("equipmentType").asText("").trim());
             String area = b.path("area").asText("").trim();
-            f.put("area", area.isEmpty() ? "" : CatalogosPostgres.valorArea(b));
+            f.put("area", area.isEmpty() ? "" : CatalogosPostgres.valorArea(b, codigosAreas));
             filas.add(f);
         }
         return sinRepetidos(filas, "nombre", avisos, "bancos");

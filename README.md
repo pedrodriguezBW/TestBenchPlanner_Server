@@ -718,7 +718,9 @@ qué cambia, cómo se activa, puesta en marcha, calendario común y pruebas.
 - [`docs/13-despliegue-servidor.md`](docs/13-despliegue-servidor.md): despliegue
 (S4): instalación como servicio, HTTPS y certificado, copias, restauración,
 actualización, logs, salud, prueba de cierre y problemas frecuentes.
-- [`docs/16-timing-rt.md`](docs/16-timing-rt.md): perfiles, importación de tareas,
-  piloto y corte de Timing R&T.
+- [`docs/17-retirada-timing-rt.md`](docs/17-retirada-timing-rt.md): retirada del
+  módulo Timing R&T (migración V12, comprobaciones y limpieza de la auditoría).
+- [`docs/18-catalogo-oficial-proyectos.md`](docs/18-catalogo-oficial-proyectos.md): catálogo
+  oficial de proyectos (Excel oficial, migración V13, conciliación, protecciones y comprobaciones).
 - [`herramientas/laboratorio/README.md`](herramientas/laboratorio/README.md): uso
 del laboratorio de paridad.

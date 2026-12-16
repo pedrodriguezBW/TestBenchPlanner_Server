@@ -1,0 +1,146 @@
+SET
+SET
+ installed_rank | version |           description           |                 script                  |  checksum   | success |        installed_on        
+----------------+---------+---------------------------------+-----------------------------------------+-------------+---------+----------------------------
+              1 | 1       | esquema inicial                 | V1__esquema_inicial.sql                 |  -701475132 | t       | 2026-11-17 11:24:55.468967
+              2 | 2       | calendario global               | V2__calendario_global.sql               | -1261739159 | t       | 2026-11-17 12:28:43.964916
+              3 | 3       | cuentas                         | V3__cuentas.sql                         |  1413937025 | t       | 2026-11-17 14:09:39.561214
+              4 | 4       | horario ensayos                 | V4__horario_ensayos.sql                 |  -634426614 | t       | 2026-11-18 11:30:26.116894
+              5 | 5       | turno horario                   | V5__turno_horario.sql                   |   943285581 | t       | 2026-11-18 12:11:18.21159
+              6 | 6       | timing                          | V6__timing.sql                          |  1717650016 | t       | 2026-11-23 20:17:16.710168
+              7 | 7       | timing disponibilidad importada | V7__timing_disponibilidad_importada.sql |  1666933728 | t       | 2026-11-24 09:15:54.559897
+              8 | 8       | timing vinculacion              | V8__timing_vinculacion.sql              |  -879359810 | t       | 2026-11-24 12:23:56.114046
+              9 | 9       | proyecto nombre sin numero      | V9__proyecto_nombre_sin_numero.sql      | -1667474506 | t       | 2026-11-24 13:04:42.300393
+             10 | 10      | timing orden diario             | V10__timing_orden_diario.sql            |  1978510403 | t       | 2026-11-24 13:33:51.92508
+             11 | 11      | archivo festivos                | V11__archivo_festivos.sql               |  -769190892 | t       | 2026-11-26 13:18:46.840408
+             12 | 12      | eliminar timing rt              | V12__eliminar_timing_rt.sql             |  -850166389 | t       | 2026-12-16 10:30:26.151399
+
+ fallidas 
+----------
+        0
+
+                objeto                 | restos 
+---------------------------------------+--------
+ tablas, índices, secuencias o vistas |      0
+ tipos                                 |      0
+ funciones                             |      0
+ restricciones                         |      0
+ vistas que la mencionan               |      0
+ vistas materializadas                 |      0
+ triggers                              |      0
+ permisos                              |      0
+ claves foráneas hacia usuario        |      0
+ claves de configuración              |      0
+
+       tablename       
+-----------------------
+ aprobacion
+ auditoria
+ banco
+ bloqueo_recurso
+ calendario
+ configuracion_app
+ credencial
+ ensayo
+ festivo
+ flyway_schema_history
+ horario_ensayo
+ kpi_semana
+ nombre_area
+ presencia
+ proyecto
+ recurso
+ registro_actividad
+ responsable
+ tipo_equipo
+ usuario
+
+    column_name    |    data_type     
+-------------------+------------------
+ id                | bigint
+ titulo            | text
+ seq               | double precision
+ orden_facturacion | text
+ numero_proyecto   | text
+
+         trigger         |  tabla   
+-------------------------+----------
+ proyecto_numero_inicial | proyecto
+
+ proyectos | con_numero 
+-----------+------------
+       182 |        176
+
+      table_name       |   grantee    |          privilegios           
+-----------------------+--------------+--------------------------------
+ aprobacion            | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ aprobacion            | tbp_consulta | SELECT
+ auditoria             | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ auditoria             | tbp_consulta | SELECT
+ banco                 | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ banco                 | tbp_consulta | SELECT
+ bloqueo_recurso       | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ bloqueo_recurso       | tbp_consulta | SELECT
+ calendario            | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ calendario            | tbp_consulta | SELECT
+ configuracion_app     | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ configuracion_app     | tbp_consulta | SELECT
+ credencial            | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ ensayo                | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ ensayo                | tbp_consulta | SELECT
+ festivo               | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ festivo               | tbp_consulta | SELECT
+ flyway_schema_history | tbp_app      | SELECT
+ flyway_schema_history | tbp_consulta | SELECT
+ horario_ensayo        | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ horario_ensayo        | tbp_consulta | SELECT
+ kpi_semana            | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ kpi_semana            | tbp_consulta | SELECT
+ nombre_area           | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ nombre_area           | tbp_consulta | SELECT
+ presencia             | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ presencia             | tbp_consulta | SELECT
+ proyecto              | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ proyecto              | tbp_consulta | SELECT
+ recurso               | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ recurso               | tbp_consulta | SELECT
+ registro_actividad    | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ registro_actividad    | tbp_consulta | SELECT
+ responsable           | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ responsable           | tbp_consulta | SELECT
+ tipo_equipo           | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ tipo_equipo           | tbp_consulta | SELECT
+ usuario               | tbp_app      | DELETE, INSERT, SELECT, UPDATE
+ usuario               | tbp_consulta | SELECT
+
+      entidad       | apuntes 
+--------------------+---------
+ timing_importacion |       2
+ timing_perfil      |       3
+
+            email            | ultimos_perfiles_timing |             desde             |      titulo      |   rol    | tiene_cuenta 
+-----------------------------+-------------------------+-------------------------------+------------------+----------+--------------
+ openabella@borgwarner.com   | tecnico                 | 2026-11-24 09:28:00.305734+01 | Olalla Penabella | ReadOnly | t
+ pedrodriguez@borgwarner.com | tecnico, coordinador    | 2026-11-23 20:38:02.118325+01 | Pedro Rodriguez  | Admin    | t
+
+       tabla        | filas |              huella              
+--------------------+-------+----------------------------------
+ aprobacion         |  3356 | 05f6bfcc2e9d0fb75ac7bcaebdca0d86
+ auditoria          |  4501 | 7319a13e54dfeb37fee0058ad649f0cf
+ banco              |    27 | 5ccc0c0f10468750748a215a08d26782
+ bloqueo_recurso    |     0 | d41d8cd98f00b204e9800998ecf8427e
+ calendario         |     1 | b215b004ed4e03ab51220bd77935247e
+ configuracion_app  |     2 | dc92bf0b3064bcc51b3b70f18d58cf94
+ credencial         |     6 | 6c38e10a449a877211d96ecd03918635
+ ensayo             |   295 | b4180772377b1bd00da6c6b8202b732b
+ festivo            |    18 | e03fdfc6c3a2f609314aad75161520b9
+ horario_ensayo     |     0 | d41d8cd98f00b204e9800998ecf8427e
+ kpi_semana         |    60 | 2e36caf45a89bf7a318676cc14c65a5b
+ nombre_area        |     0 | d41d8cd98f00b204e9800998ecf8427e
+ proyecto           |   182 | 691d934aa2e9355f2d5f00537796b1bb
+ recurso            |     7 | c0c2e4cb6e066d93bf52e459c5da478e
+ registro_actividad |  4233 | 90084a616246265405fe636a368f9ed3
+ responsable        |    10 | c1488c04cac0d9269633a0ba0fe1dc7e
+ tipo_equipo        |    14 | b8dd620387ce2b61b3fc741bdafa5285
+ usuario            |    21 | 6b0f7335ad67678ea329b24e6c813c84
+

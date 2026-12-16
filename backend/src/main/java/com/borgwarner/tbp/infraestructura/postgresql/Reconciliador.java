@@ -58,8 +58,20 @@ public final class Reconciliador {
     public static Recuento reconciliar(BaseDatos bd, String tabla, String clave, List<String> columnasLectura,
                                        List<Map<String, Object>> filas, boolean borrarSobrantes, String entidad,
                                        AlmacenUsuarios.Identidad actor, String operacionForzada) {
+        return reconciliar(bd, tabla, clave, columnasLectura, filas, borrarSobrantes, entidad, actor, operacionForzada, null);
+    }
+
+    /**
+     * Ídem, solo con las filas de la tabla que cumplen «filtro» (condición SQL
+     * constante del código, p. ej. «NOT oficial»): las demás no se leen, no se
+     * actualizan y no se borran.
+     */
+    public static Recuento reconciliar(BaseDatos bd, String tabla, String clave, List<String> columnasLectura,
+                                       List<Map<String, Object>> filas, boolean borrarSobrantes, String entidad,
+                                       AlmacenUsuarios.Identidad actor, String operacionForzada, String filtro) {
+        String condicion = filtro == null ? "" : " AND (" + filtro + ")";
         String seleccion = "SELECT " + clave + (columnasLectura.isEmpty() ? "" : ", " + String.join(", ", columnasLectura))
-                + " FROM " + tabla + " ORDER BY id";
+                + " FROM " + tabla + (filtro == null ? "" : " WHERE " + filtro) + " ORDER BY id";
         Map<String, Map<String, Object>> actuales = new LinkedHashMap<>();
         for (Map<String, Object> fila : bd.jdbc().queryForList(seleccion)) {
             actuales.putIfAbsent(textoClave(fila.get(clave)), fila);
@@ -104,7 +116,7 @@ public final class Reconciliador {
             }
             if (!cambiadas.isEmpty()) {
                 valores.add(valorClave);
-                bd.jdbc().update("UPDATE " + tabla + " SET " + String.join(", ", cambiadas) + " WHERE " + clave + " = ?",
+                bd.jdbc().update("UPDATE " + tabla + " SET " + String.join(", ", cambiadas) + " WHERE " + clave + " = ?" + condicion,
                         valores.toArray());
                 Map<String, Object> despues = new LinkedHashMap<>(actual);
                 despues.putAll(fila);
@@ -116,7 +128,7 @@ public final class Reconciliador {
         if (borrarSobrantes) {
             for (Map.Entry<String, Map<String, Object>> sobra : actuales.entrySet()) {
                 Object valorClave = sobra.getValue().get(clave);
-                bd.jdbc().update("DELETE FROM " + tabla + " WHERE " + clave + " = ?", valorClave);
+                bd.jdbc().update("DELETE FROM " + tabla + " WHERE " + clave + " = ?" + condicion, valorClave);
                 Auditoria.anotar(bd, actor, entidad, sobra.getKey(), operacionForzada != null ? operacionForzada : Auditoria.BAJA,
                         comoJson(sobra.getValue()), null);
                 borrados++;

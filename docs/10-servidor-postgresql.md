@@ -46,6 +46,39 @@ usan para planificar: manda el `DataJson`.
 | `presencia` | TestBenchPresence | email | Latidos de los últimos 75 s. |
 | `horario_ensayo` | — (nueva, V4) | `ensayo_id` | Working Hours de cada ensayo (D59): jornada, horas de inicio y fin, fines de semana, setup, paradas (`jsonb`), nota, `version` y quién/cuándo. Sin clave foránea a `ensayo`: reimportar no la borra. Ver `docs/15-horario-de-ensayos.md`. |
 
+### Proyectos: número y nombre por separado (servidor)
+
+- Cada proyecto guarda el **nombre sin número** (`proyecto.titulo`) y el
+  **número** (`proyecto.numero_proyecto`, V6). Hacia fuera la etiqueta sigue
+  siendo «número - nombre» (`NombresProyecto.etiqueta`): es lo que guardan los
+  ensayos, lo que sale en el desplegable Project y de donde la facturación saca
+  el número.
+- El trigger `proyecto_numero_inicial` (V6) rellena el número al dar de alta un
+  proyecto con título «número - nombre» y sin número.
+- Migración V9: separó los títulos con la forma exacta «número - nombre» (si el
+  número guardado coincidía, no había choque de nombres y la etiqueta volvía a
+  dar el mismo texto). El resto se marca con ⚠️ en Configuración › Projects para
+  corregirlo a mano.
+- Configuración › Projects: columnas # · Project Number · Name · Billing order.
+  Admin y Lab User editan número y nombre en la fila (`PUT /api/v1/proyectos/editar`).
+  El cambio conserva id, orden de facturación y posición y se aplica en la misma
+  transacción a todos los ensayos que usan el proyecto (abiertos y cerrados,
+  solo el campo «project»). Queda en la auditoría.
+- Números de la serie 8 en **formato largo** (8 cifras): 80834 → 80000834,
+  801786 → 80001786, 800001786 → 80001786. Se aplica al escribir un número en
+  Projects. Otras series (10766, 00877…) no se tocan.
+- Importación del export de SharePoint (`ImportadorDatos`): separa igual los
+  títulos «número - nombre»; la etiqueta coincide con el título de SharePoint,
+  así que ensayos, órdenes de facturación y verificación no cambian.
+- **Catálogo oficial (D70, V13)**: los proyectos importados del Excel oficial
+  (`proyecto.oficial`) tienen el número oficial como clave única (alfanumérico,
+  con ceros iniciales, «NA» literal) y su etiqueta es siempre «número - nombre».
+  No se editan ni se borran a mano ni desde el guardado de la lista, la
+  importación de SharePoint ni la fusión de tres vías (solo cambia su Billing
+  order); los demás son «históricos» y siguen como hasta ahora. El nombre ya solo
+  es único entre los históricos. Con catálogo oficial, un proyecto NUEVO en un
+  ensayo tiene que ser oficial. Ver `docs/18-catalogo-oficial-proyectos.md`.
+
 **Campos nuevos**: pueden empezar dentro del `DataJson` sin migración; cuando
 haga falta filtrar por ellos, migración nueva con la columna y una línea en
 `ColumnasEnsayo`.
@@ -80,7 +113,12 @@ salta validaciones, `version` y auditoría.
 2. Guardarlo como `backend/src/main/resources/db/migration/V<n>__<descripcion>.sql`
    (V2, V3…). **Nunca** editar una migración ya aplicada. Aplicadas: V1 estructura
    inicial, V2 calendario común, V3 cuentas, V4 horario de los ensayos y
-   `FacturacionHorasDesde` (D59, D60).
+   `FacturacionHorasDesde` (D59, D60), V5 turno, V6–V10 Timing R&T (históricas:
+   V6 añadió además `proyecto.numero_proyecto` y V9 separó número y nombre, que
+   se conservan), V11 archivo de festivos por año, V12 retirada de Timing R&T
+   (borra sus tablas; ver `docs/17-retirada-timing-rt.md`) y V13 catálogo
+   oficial de proyectos (columnas `oficial` y `en_ultimo_catalogo`, nombre único
+   solo entre históricos, número oficial único; ver `docs/18-catalogo-oficial-proyectos.md`).
 3. Adaptar el código y probar (`mvnw clean verify` crea bases nuevas con todas las migraciones).
 4. Desplegar: copia de seguridad → arrancar → Flyway aplica lo pendiente y lo
    anota en `tbp.flyway_schema_history`.
@@ -139,8 +177,7 @@ scripts\servidor\exportar-desde-sharepoint.cmd D:\tbp-exportacion-2026-11-16
 
 La importación con una sola carpeta (`importar-en-postgresql.cmd CARPETA`) dejaba
 la base **igual que SharePoint**: borraba los usuarios, proyectos, bancos y
-ensayos creados en el servidor (y, al borrar usuarios, sus perfiles de Timing
-R&T) y sustituía el histórico de KPI. Como el servidor ya tiene datos propios,
+ensayos creados en el servidor y sustituía el histórico de KPI. Como el servidor ya tiene datos propios,
 se ha retirado: la única importación es la fusión de tres vías (5.4). El
 importador (`ImportadorDatos`) sigue siendo el que carga la carpeta fusionada:
 una transacción, huellas del manifiesto, **verificación de paridad** (ver 6),
@@ -178,24 +215,27 @@ scripts\servidor\importar-en-postgresql.cmd D:\tbp-exportacion-2026-11-16 D:\tbp
    Sin verificar solo se puede **simular** (resultado `BASE_NO_VERIFICADA`,
    código 4, al aplicar). Para aplicar igualmente, a propósito: `forzar-base`
    como último parámetro (`--planner.migracion.forzar-base=true`).
-2. **Lo del servidor no se borra.** Usuarios con perfil de Timing R&T o con
-   cuenta y proyectos que usan las tareas o correspondencias de Timing no se
+2. **Lo del servidor no se borra.** Los usuarios con cuenta en el servidor no se
    borran aunque falten en SharePoint o `conflictos.json` diga `"borrar"`
    (aviso en el informe).
-3. **Red de seguridad.** Las tablas que solo existen en el servidor (Timing R&T,
-   `credencial`, `horario_ensayo`, `festivo`, `calendario`) se bloquean durante
+3. **Red de seguridad.** Las tablas que solo existen en el servidor
+   (`credencial`, `horario_ensayo`, `festivo`, `calendario`) se bloquean durante
    la importación; si al terminar han cambiado en algo, se deshace todo (RECHAZADO).
 4. **KPI por semanas enteras.** Una semana (`Year|CW|Org`) que cambió en los dos
    lados no se mezcla campo a campo: vale entera la de **SharePoint** (D67: mientras
    se importa, el trabajo real se hace allí). Queda en `conflictos.json` como
    decisión `SEMANA_KPI` con `"elegir": "sharepoint"`; con `"local"` se conserva
    la del servidor. El informe las cuenta en `semanasKpiRevisables`.
+   **Áreas de los bancos (D68).** Las áreas creadas desde la aplicación solo
+   existen en el servidor; la importación valida el área de cada banco contra
+   las áreas del servidor (antes, solo contra las de serie, y los bancos de un
+   área propia acababan en Bancos Térmicos: pasó en el primer volcado, 27-nov).
 5. **Referencias rotas.** `referenciasRotas` en el informe lista los ensayos que
    llegan de SharePoint con un proyecto o un banco que no existe en el servidor
    (p. ej. renombrado en Configuración › Projects). No bloquea: hay que revisarlos.
 6. **Copia de seguridad automática.** `aplicar` lanza antes
    `servicio\copia-seguridad.ps1 -Motivo antes-de-importar` (copia completa con
-   pg_dump, también Timing y cuentas). Si falla, no se importa nada. Instalación
+   pg_dump, también cuentas). Si falla, no se importa nada. Instalación
    fuera de `C:\TestBenchPlanner`: `set TBP_INSTALACION=…`.
 7. Tras aplicar, la base guarda qué exportación de SharePoint se importó: en la
    siguiente fusión esa carpeta es la BASE.
@@ -211,7 +251,7 @@ SharePoint del primer volcado.
 | Mismo campo cambiado distinto en los dos lados | **Conflicto**: no se importa nada hasta resolverlo (`local` o `sharepoint`). |
 | Alta en un lado | Se añade. |
 | Borrado en el servidor, sin cambios en SharePoint | Sigue borrado. |
-| Borrado en SharePoint | **Se conserva** en la base salvo `"elegir": "borrar"` (y nunca si lo usa Timing o tiene cuenta, D65). |
+| Borrado en SharePoint | **Se conserva** en la base salvo `"elegir": "borrar"` (y nunca si tiene cuenta en el servidor, D65). |
 | Borrado en un lado y modificado en el otro | Se conserva la versión modificada salvo `"borrar"`. |
 | Semana de KPI cambiada en los dos lados | Vale entera la de SharePoint salvo `"elegir": "local"` (decisión `SEMANA_KPI`, D67). |
 | Registro de actividad | Solo se añaden filas. |
@@ -285,7 +325,12 @@ mvnw.cmd clean verify -Dtbp.pruebas.postgresql.url=jdbc:postgresql://127.0.0.1:5
 | `ListasProtegidasPostgresTest` | D11 de punta a punta mirando las tablas (equivale a `ListasProtegidasTest`, que mira ficheros). |
 | `ImportacionPostgresTest` | Exportar → importar: manifiesto con huellas, verificación, idempotencia (2.ª importación = 0 cambios y mismas versiones), deshacer cambios hechos en la base, simulación, fichero retocado, ficheros obligatorios, carpeta no vacía, columnas relacionales. |
 | `FusionTresViasTest` | La fusión sin base de datos: campos combinados, conflicto, texto DataJson conservado byte a byte, altas, los tres tipos de borrado, catálogos, KPI, actividad, fichero sin base, resoluciones y `porDefecto`. |
-| `ReconciliacionTresViasPostgresTest` | De punta a punta en PostgreSQL: cambios en los dos lados se conservan, conflicto = no se toca la base, resolución aplicada, simulación. |
+| `ReconciliacionTresViasPostgresTest` | De punta a punta en PostgreSQL: cambios en los dos lados se conservan, conflicto = no se toca la base, resolución aplicada, simulación, usuarios con cuenta que no se borran. |
+| `RetiradaTimingMigracionPostgresTest` | V12 sobre una base en V11 con datos de Timing: borra sus seis tablas y todo lo suyo, no cambia datos, estructura ni permisos del Planner ni las migraciones anteriores; instalación nueva sin nada de Timing; limpieza selectiva de la auditoría. |
+| `RetiradaTimingPostgresTest` | Modo servidor sin Timing: sin `/api/v1/timing`, sin `timingRoles`, usuarios y cuentas como siempre y renombrado de proyectos en ensayos abiertos y cerrados. |
+| `CatalogoOficialMigracionPostgresTest` | V13 sobre una base en V12: no cambia ningún proyecto ni ensayo (todo histórico), arranca solo validando, nombre único solo entre históricos, número oficial único y obligatorio, permisos. |
+| `CatalogoOficialProyectosPostgresTest` | Catálogo oficial por la API en modo servidor: previsualizar sin escribir, importar, reimportar sin cambios, números con dos descripciones omitidos (y el oficial que ya existía, conservado), huella de la previsualización, permisos, conciliación con id conservado y facturación idéntica, ambigüedades sin resolver, oficiales que dejan de venir, protecciones y asignación de proyectos a los ensayos. |
+| `CatalogoOficialProyectosTest`, `ExcelProyectosOficialesTest` | Limpieza de números y nombres, agrupación de duplicados, números omitidos y lectura del .xlsx (solo columnas C y P), sin base de datos. |
 | `EstructuraYPermisosPostgresTest` | Flyway registra V1 y V2 (calendario común, S2); `tbp_app` no puede crear/alterar/borrar tablas; `tbp_consulta` solo lee; validar con `tbp_app`; migración retocada o esquema ausente = no arranca. |
 | `ConcurrenciaPostgresTest` | 5 personas guardan a la vez el mismo ensayo: gana 1, 4 conflictos, `version` +1. 4 altas simultáneas del mismo id: 1 fila. |
 | `ParidadApiPostgresTest` | Paridad de punta a punta (ver 6). |

@@ -10,6 +10,7 @@ import { Gantt } from './Gantt';
 import { ListaCerrados } from './ListaCerrados';
 import { TablaEnsayos, type AccionesFila } from './TablaEnsayos';
 import { VentanaCierre, type DatosCierre } from './VentanaCierre';
+import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
 
 /*
  * Pantalla de un banco (renderBench): cabecera con Completed / Confirm all /
@@ -22,7 +23,7 @@ import { VentanaCierre, type DatosCierre } from './VentanaCierre';
 const MIN_TABLA = 140;
 
 export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (banco: string) => void }) {
-  const { vista, operar, editarCampo, estadosAprobacion, proyectos, mostrarMensaje, soloLectura } = usePlanificador();
+  const { vista, operar, editarCampo, estadosAprobacion, proyectos, catalogoOficial, mostrarMensaje, soloLectura } = usePlanificador();
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [cierre, setCierre] = useState<DatosCierre | null>(null);
   const [verCerrados, setVerCerrados] = useState(false);
@@ -69,7 +70,9 @@ export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (
   const activas = filas.filter((f) => !f.cerrado);
   const cerradas = filas.length - activas.length;
   const seleccionActiva = activas.filter((f) => seleccion.has(f.id)).map((f) => f.id);
-  const proyectosBanco = proyectos.length ? proyectos : [...new Set(activas.map((f) => String(f.datos.project ?? '')).filter(Boolean))];
+  // D70: con catálogo oficial (miles de proyectos), el foco solo ofrece los proyectos de los ensayos de este banco.
+  const proyectosBanco = catalogoOficial ? proyectosConEnsayos(proyectos, activas.map((f) => String(f.datos.project ?? '')))
+    : proyectos.length ? proyectos : [...new Set(activas.map((f) => String(f.datos.project ?? '')).filter(Boolean))];
 
   const tituloEnsayo = (f: FilaEnsayo) => `${f.datos.project || f.datos.type || ''}${f.datos.type && f.datos.project ? ' \u00b7 ' + f.datos.type : ''}`;
 

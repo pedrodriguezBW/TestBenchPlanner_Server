@@ -70,9 +70,9 @@ export class ErrorFoto extends Error {
 const NO_INCLUIDO = 'Not included in this read-only snapshot.';
 const SOLO_LECTURA = 'Read-only snapshot: nothing can be changed or saved.';
 
-/** Sesión de la foto: solo lectura, sin cuenta ni Timing R&T. */
+/** Sesión de la foto: solo lectura y sin cuenta. */
 export function sesionFoto(): Sesion {
-  return { email: '', nombre: '', responsable: '', rol: 'readonly', esAdmin: false, soloLectura: true, modoServidor: true, timingRoles: [] };
+  return { email: '', nombre: '', responsable: '', rol: 'readonly', esAdmin: false, soloLectura: true, modoServidor: true };
 }
 
 /** Filtro Org de la foto: solo Thermal Benches (ALL o cualquier otra área = Thermal Benches). */

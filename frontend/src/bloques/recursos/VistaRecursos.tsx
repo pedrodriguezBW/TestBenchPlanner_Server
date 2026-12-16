@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { api } from '../../api/cliente';
 import { Dialogo } from '../../componentes/Dialogo';
 import { usePanel } from '../../estado/Panel';
@@ -6,6 +6,7 @@ import { usePlanificador } from '../../estado/Planificador';
 import { porTipo, useRecursos } from '../../estado/Recursos';
 import { dia, diasEntre, esFinDeSemana, fmt, iso, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
+import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
 import { colorEstado } from '../../utilidades/textos';
 import { fijarCabeceras } from '../panel/GanttGeneral';
 import { exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
@@ -135,7 +136,11 @@ function VentanaBloqueo({ inicial, hoy, onCerrar, onGuardado, onError }: {
 
 /** Gantt por equipo (resourceGanttHTML). */
 function GanttRecursos({ org }: { org: 'ALL' | 'BW' | 'CTAG' }) {
-  const { vista, proyectos } = usePlanificador();
+  const { vista, proyectos: catalogoProyectos, catalogoOficial } = usePlanificador();
+  // D70: con catálogo oficial (miles de proyectos), el foco solo ofrece los proyectos que usan los ensayos.
+  const proyectos = useMemo(() => (catalogoOficial && vista
+    ? proyectosConEnsayos(catalogoProyectos, Object.values(vista.bancos).flatMap((fs) => fs.map((f) => String(f.datos.project ?? ''))))
+    : catalogoProyectos), [catalogoOficial, vista, catalogoProyectos]);
   const { recursos: todos, bloqueos } = useRecursos();
   const recursos = org === 'ALL' ? todos : todos.filter((r) => (String(r.org || '') || 'BW') === org);
   const { semana, zoomRecursos: zoom, anchoRecursos, setAnchoRecursos } = usePanel();

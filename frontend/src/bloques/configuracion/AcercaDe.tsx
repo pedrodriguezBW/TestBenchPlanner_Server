@@ -18,7 +18,6 @@ export function AcercaDe({ version }: { version: string }) {
           <li><strong>Automatic weekly KPI snapshots.</strong> The server refreshes the current ISO week every night and closes it on Sunday night. Use KPI History to review the saved figures or save the current week on demand from the Dashboard.</li>
           <li><strong>Hourly billing, Working Hours and Tests by person.</strong> Review and export the Monthly sheet for the 21st–20th billing period. Use Working Hours to set shifts and record setup and stops, then check the net hours before billing. Tests by person shows the yearly breakdown by requester.</li>
           <li><strong>Shared Approval ID catalog.</strong> Search by ID, requester or service, or filter by Global status. In PostgreSQL, Admins can add, edit and delete records; Lab Users can edit existing records only. Use the magnifier on a test to assign an ID.</li>
-          <li><strong>Timing R&amp;T.</strong> Track requests, plan assignments and record progress in the views available to your profile. Preview Excel imports, review unmatched people and projects, or use Orden diario (Daily Order) to arrange a technician’s queue.</li>
           <li><strong>Export read-only snapshots.</strong> Admins can share a standalone HTML file for Thermal Benches. Recipients can open it offline, browse the Dashboard, By Responsible and KPI History, and inspect bench plans without changing live data.</li>
         </ul>
       </section>
@@ -39,6 +38,16 @@ export function AcercaDe({ version }: { version: string }) {
           <li><strong>Approval IDs: consulta y mantenimiento del catálogo.</strong> La página reúne búsqueda, filtro por Global status, orden por ID o solicitante y paginación. En PostgreSQL, Admin da de alta, consulta, edita y borra; Lab User puede editar registros existentes, pero no crearlos ni borrarlos. Los demás perfiles solo consultan y la lupa del ensayo sigue sirviendo para asignar un ID.</li>
           <li><strong>Avisos de aprobación en By Responsible.</strong> El aviso separa los ensayos que no tienen ID de los que tienen un ID aún no aprobado. Los enlaces llevan al banco y resaltan la fila sin modificarla.</li>
           <li><strong>Working Hours: filtros en cascada y cierres del año natural.</strong> Selecciona Área → Categoría → Banco para ver sus ensayos; si no hay una selección válida no se consulta otro banco. «Closed tests in AAAA» añade los ensayos cuyo fin real cae entre el 1 de enero y el 31 de diciembre de ese año, no los de un periodo de facturación.</li>
+        </ul>
+        <h5>Retirada de Timing R&amp;T · <time dateTime="2026-12-16">16-dic-2026</time></h5>
+        <ul className="chg">
+          <li><strong>Timing R&amp;T deja de formar parte de la aplicación.</strong> Desaparecen el selector de aplicaciones, sus pantallas y su API, y Users/Rights Management ya no muestra los perfiles Solicitante, Técnico y Coordinador. La migración V12 elimina sus tablas de PostgreSQL. Planificación, proyectos (número y nombre por separado), cuentas, calendario y facturación no cambian; un enlace antiguo que ya no lleva a ninguna pantalla abre el Dashboard.</li>
+        </ul>
+        <h5>Catálogo oficial de proyectos · <time dateTime="2026-12-16">16-dic-2026</time></h5>
+        <ul className="chg">
+          <li><strong>Proyectos del Excel oficial.</strong> En Configuration › Projects, «Import official Excel» lee el número (columna C, Number) y el nombre (columna P, Description OK) y enseña una previsualización antes de importar: proyectos nuevos, cambios de nombre, proyectos existentes que pasan a oficiales, coincidencias ambiguas y los números que vienen con dos descripciones distintas, que se omiten y se listan. Importar otra vez el mismo Excel no cambia nada; los que dejan de venir se conservan.</li>
+          <li><strong>Oficiales protegidos, históricos conservados.</strong> Los proyectos oficiales no se editan ni se borran a mano (solo su Billing order); los anteriores quedan como históricos y sus ensayos se siguen consultando y editando. Cuando un proyecto existente tiene sin duda el número de un oficial, pasa a serlo conservando su orden de facturación, y sus ensayos abiertos y cerrados toman la etiqueta oficial sin cambiar la facturación.</li>
+          <li><strong>Buscador de proyectos en los ensayos.</strong> Con catálogo oficial, el proyecto de un ensayo se busca por cualquier trozo del número o del nombre, sin distinguir mayúsculas ni acentos, y solo se pueden elegir proyectos oficiales. La importación y la fusión con SharePoint ya no pueden borrar ni renombrar proyectos oficiales.</li>
         </ul>
         <h4>v5.3 · <time dateTime="2026-11-24">24-nov-2026</time></h4>
         <ul className="chg">

@@ -50,7 +50,7 @@ test('solo Admin y Editor normalizados son seleccionables en filtros de cuentas 
     { role: 'LabUser', responsibleName: 'Lab' },
     { role: 'Lab User', responsibleName: 'Lab 2' },
     { role: '', responsibleName: 'Legacy' },
-    { role: 'readonly', responsibleName: 'Timing only', timingRoles: ['administrador'] },
+    { role: 'readonly', responsibleName: 'Read only' },
     { role: 'Editor', responsibleName: '' },
   ];
   assert.deepEqual(responsablesFiltrables(usuarios), ['Admin', 'Editor']);

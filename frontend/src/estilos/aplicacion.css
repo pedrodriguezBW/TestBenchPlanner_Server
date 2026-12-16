@@ -155,3 +155,19 @@ tr.guardando-fila > td { opacity: .6; }
 .resp-approval-alert h3 { margin: 0 0 4px; font-size: 14px; }
 .resp-approval-alert ul { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
 .resp-approval-alert a.btn { display: block; text-decoration: none; white-space: normal; overflow-wrap: anywhere; }
+/* D70 · Catálogo oficial de proyectos: buscador del proyecto de un ensayo y etiquetas de Configuration › Projects */
+.proj-combo-lista{position:fixed;z-index:9999;max-height:330px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:12px;padding:4px 0;color:var(--text)}
+.proj-combo-lista .opt{padding:5px 10px;cursor:pointer;display:flex;gap:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-combo-lista .opt b{color:var(--turq);min-width:76px;font-weight:600}
+.proj-combo-lista .opt span{overflow:hidden;text-overflow:ellipsis}
+.proj-combo-lista .opt.on{background:var(--panel2)}
+.proj-combo-lista .opt.quitar{color:var(--muted);border-top:1px solid var(--line)}
+.proj-combo-lista .pie{padding:5px 10px;color:var(--muted);font-size:11px;white-space:normal}
+.proj-combo-lista .pie.aviso{color:var(--warn);border-bottom:1px solid var(--line)}
+input.proj-historico{font-style:italic;color:var(--warn)}
+.tag-proj{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag-proj.oficial{color:var(--turq);border-color:var(--turq)}
+.tag-proj.ausente{color:var(--warn);border-color:var(--warn)}
+#proj-tabla tr[data-oficial] td{color:var(--text)}
+tr.proj-mal td{color:var(--danger)}
+tr.proj-aviso td{color:var(--warn)}

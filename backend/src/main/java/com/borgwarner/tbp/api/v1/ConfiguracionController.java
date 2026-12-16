@@ -96,6 +96,54 @@ public class ConfiguracionController {
                 cuerpo.path("anteriorNombre").asText(""), cuerpo.path("anteriorNumero").asText(""));
     }
 
+    // ---- catálogo oficial de proyectos (D70) ----------------------------------------
+
+    /** Tamaño máximo del Excel oficial (en base64 ocupa un tercio más; Jackson admite cadenas de hasta 20 M). */
+    static final int MAX_EXCEL = 14 * 1024 * 1024;
+
+    /**
+     * Previsualiza el Excel oficial de proyectos sin escribir nada (Admin o Lab
+     * User, como la lista de proyectos). Cuerpo: {fichero, contenido (base64)}.
+     * Devuelve recuentos, conflictos, conciliación y la «huella» que hay que
+     * enviar al confirmar.
+     */
+    @PostMapping("/proyectos/oficiales/previsualizar")
+    public ObjectNode previsualizarCatalogoOficial(@RequestBody JsonNode cuerpo) {
+        Usuario u = sesion.usuarioActual();
+        sesion.exigirEscritura(u);
+        sesion.exigirAdminOLabUser(u);
+        return catalogos.previsualizarCatalogoOficial(nombreFichero(cuerpo), contenidoExcel(cuerpo));
+    }
+
+    /** Importa el Excel oficial ya previsualizado: {fichero, contenido (base64), huella}. Una transacción. */
+    @PostMapping("/proyectos/oficiales/importar")
+    public ObjectNode importarCatalogoOficial(@RequestBody JsonNode cuerpo) {
+        Usuario u = sesion.usuarioActual();
+        sesion.exigirEscritura(u);
+        sesion.exigirAdminOLabUser(u);
+        return catalogos.importarCatalogoOficial(nombreFichero(cuerpo), contenidoExcel(cuerpo), cuerpo.path("huella").asText(""));
+    }
+
+    private static String nombreFichero(JsonNode cuerpo) {
+        String nombre = cuerpo.path("fichero").asText("").replaceAll("[\\p{Cntrl}]", " ").strip();
+        return nombre.length() > 200 ? nombre.substring(0, 200) : nombre;
+    }
+
+    private static byte[] contenidoExcel(JsonNode cuerpo) {
+        String texto = cuerpo.path("contenido").asText("");
+        if (texto.isEmpty()) {
+            throw new com.borgwarner.tbp.dominio.operaciones.ReglaNoCumplida("Falta el fichero Excel.");
+        }
+        if (texto.length() > MAX_EXCEL / 3 * 4 + 4) {
+            throw new com.borgwarner.tbp.dominio.operaciones.ReglaNoCumplida("El fichero es demasiado grande (máximo 14 MB).");
+        }
+        try {
+            return java.util.Base64.getDecoder().decode(texto);
+        } catch (IllegalArgumentException e) {
+            throw new com.borgwarner.tbp.dominio.operaciones.ReglaNoCumplida("El fichero no ha llegado bien. Vuelve a elegirlo.");
+        }
+    }
+
     /**
      * Guardar la configuración de bancos y proyectos. Desde D62 solo un Admin o un Lab User
      * (un Editor solo ve los proyectos). La orden contable de los proyectos («projectOrders»,
@@ -169,11 +217,7 @@ public class ConfiguracionController {
 
     @GetMapping("/usuarios")
     public ArrayNode leerUsuarios() {
-        ArrayNode lista = usuarios.leer();
-        if (usuarios.identidadPorPeticion() && !sesion.usuarioActual().esAdmin()) {
-            lista.forEach(u -> ((ObjectNode) u).remove("timingRoles"));
-        }
-        return lista;
+        return usuarios.leer();
     }
 
     @PutMapping("/usuarios")

@@ -1,0 +1,133 @@
+SET
+SET
+ installed_rank | version |           description           |                 script                  |  checksum   | success 
+----------------+---------+---------------------------------+-----------------------------------------+-------------+---------
+              1 | 1       | esquema inicial                 | V1__esquema_inicial.sql                 |  -701475132 | t
+              2 | 2       | calendario global               | V2__calendario_global.sql               | -1261739159 | t
+              3 | 3       | cuentas                         | V3__cuentas.sql                         |  1413937025 | t
+              4 | 4       | horario ensayos                 | V4__horario_ensayos.sql                 |  -634426614 | t
+              5 | 5       | turno horario                   | V5__turno_horario.sql                   |   943285581 | t
+              6 | 6       | timing                          | V6__timing.sql                          |  1717650016 | t
+              7 | 7       | timing disponibilidad importada | V7__timing_disponibilidad_importada.sql |  1666933728 | t
+              8 | 8       | timing vinculacion              | V8__timing_vinculacion.sql              |  -879359810 | t
+              9 | 9       | proyecto nombre sin numero      | V9__proyecto_nombre_sin_numero.sql      | -1667474506 | t
+             10 | 10      | timing orden diario             | V10__timing_orden_diario.sql            |  1978510403 | t
+             11 | 11      | archivo festivos                | V11__archivo_festivos.sql               |  -769190892 | t
+
+           objeto           |   tipo    
+----------------------------+-----------
+ timing_avance_pkey         | índice
+ timing_avance_tarea        | índice
+ timing_equipo_nombre_ci    | índice
+ timing_equipo_pkey         | índice
+ timing_historial_pkey      | índice
+ timing_historial_tarea     | índice
+ timing_perfil_pkey         | índice
+ timing_tarea_origen_id_key | índice
+ timing_tarea_pkey          | índice
+ timing_tarea_responsable   | índice
+ timing_tarea_tecnico       | índice
+ timing_vinculo_pkey        | índice
+ timing_avance_id_seq       | secuencia
+ timing_historial_id_seq    | secuencia
+ timing_tarea_id_seq        | secuencia
+ timing_avance              | tabla
+ timing_equipo              | tabla
+ timing_historial           | tabla
+ timing_perfil              | tabla
+ timing_tarea               | tabla
+ timing_vinculo             | tabla
+
+      tabla       | filas 
+------------------+-------
+ timing_perfil    |     3
+ timing_equipo    |    77
+ timing_tarea     |  4692
+ timing_avance    |     0
+ timing_historial |  4335
+ timing_vinculo   |     0
+
+         objeto_dependiente          |   tabla_timing   | deptype 
+-------------------------------------+------------------+---------
+ tabla toast pg_toast.pg_toast_16664 | timing_avance    | i
+ tabla toast pg_toast.pg_toast_16639 | timing_equipo    | i
+ tabla toast pg_toast.pg_toast_16680 | timing_historial | i
+ tabla toast pg_toast.pg_toast_16626 | timing_perfil    | i
+ tabla toast pg_toast.pg_toast_16651 | timing_tarea     | i
+ tabla toast pg_toast.pg_toast_16697 | timing_vinculo   | i
+
+ tipo | nombre 
+------+--------
+
+           conname           |      tabla       |  referencia  
+-----------------------------+------------------+--------------
+ timing_avance_tarea_fkey    | timing_avance    | timing_tarea
+ timing_historial_tarea_fkey | timing_historial | timing_tarea
+ timing_perfil_email_fkey    | timing_perfil    | usuario
+
+    table_name    |  grantee  |                          privilegios                          
+------------------+-----------+---------------------------------------------------------------
+ timing_avance    | tbp_app   | DELETE, INSERT, SELECT, UPDATE
+ timing_avance    | tbp_owner | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ timing_equipo    | tbp_app   | DELETE, INSERT, SELECT, UPDATE
+ timing_equipo    | tbp_owner | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ timing_historial | tbp_app   | DELETE, INSERT, SELECT, UPDATE
+ timing_historial | tbp_owner | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ timing_perfil    | tbp_app   | DELETE, INSERT, SELECT, UPDATE
+ timing_perfil    | tbp_owner | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ timing_tarea     | tbp_app   | DELETE, INSERT, SELECT, UPDATE
+ timing_tarea     | tbp_owner | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ timing_vinculo   | tbp_app   | DELETE, INSERT, SELECT, UPDATE
+ timing_vinculo   | tbp_owner | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+
+   rolname    
+--------------
+ tbp_app
+ tbp_consulta
+ tbp_owner
+
+      entidad       |  operacion   | apuntes |            primero            |            ultimo             
+--------------------+--------------+---------+-------------------------------+-------------------------------
+ timing_importacion | ALTA         |       2 | 2026-11-23 20:28:31.733866+01 | 2026-11-24 13:05:34.235552+01
+ timing_perfil      | MODIFICACION |       3 | 2026-11-23 20:25:32.431231+01 | 2026-11-24 09:28:00.305734+01
+
+ entidad | apuntes 
+---------+---------
+
+ clave | valor 
+-------+-------
+
+            email            |      titulo      |   rol    |   perfiles_timing    | tiene_cuenta |         ultimo_acceso         | ensayos_como_responsable 
+-----------------------------+------------------+----------+----------------------+--------------+-------------------------------+--------------------------
+ openabella@borgwarner.com   | Olalla Penabella | ReadOnly | tecnico              | t            | 2026-11-24 13:34:05.721851+01 |                        0
+ pedrodriguez@borgwarner.com | Pedro Rodriguez  | Admin    | coordinador, tecnico | t            | 2026-11-26 16:49:35.19738+01  |                        1
+
+ proyectos | con_numero 
+-----------+------------
+       182 |        176
+
+         trigger         |  tabla   
+-------------------------+----------
+ proyecto_numero_inicial | proyecto
+
+       tabla        | filas |              huella              
+--------------------+-------+----------------------------------
+ aprobacion         |  3356 | 05f6bfcc2e9d0fb75ac7bcaebdca0d86
+ auditoria          |  4501 | 7319a13e54dfeb37fee0058ad649f0cf
+ banco              |    27 | 5ccc0c0f10468750748a215a08d26782
+ bloqueo_recurso    |     0 | d41d8cd98f00b204e9800998ecf8427e
+ calendario         |     1 | b215b004ed4e03ab51220bd77935247e
+ configuracion_app  |     2 | dc92bf0b3064bcc51b3b70f18d58cf94
+ credencial         |     6 | 6c38e10a449a877211d96ecd03918635
+ ensayo             |   295 | b4180772377b1bd00da6c6b8202b732b
+ festivo            |    18 | e03fdfc6c3a2f609314aad75161520b9
+ horario_ensayo     |     0 | d41d8cd98f00b204e9800998ecf8427e
+ kpi_semana         |    60 | 2e36caf45a89bf7a318676cc14c65a5b
+ nombre_area        |     0 | d41d8cd98f00b204e9800998ecf8427e
+ proyecto           |   182 | 691d934aa2e9355f2d5f00537796b1bb
+ recurso            |     7 | c0c2e4cb6e066d93bf52e459c5da478e
+ registro_actividad |  4233 | 90084a616246265405fe636a368f9ed3
+ responsable        |    10 | c1488c04cac0d9269633a0ba0fe1dc7e
+ tipo_equipo        |    14 | b8dd620387ce2b61b3fc741bdafa5285
+ usuario            |    21 | 6b0f7335ad67678ea329b24e6c813c84
+

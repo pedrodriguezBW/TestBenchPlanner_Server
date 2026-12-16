@@ -12,6 +12,8 @@ import com.borgwarner.tbp.infraestructura.local.DatosLocales;
 import com.borgwarner.tbp.infraestructura.migracion.CarpetaExportacion;
 import com.borgwarner.tbp.infraestructura.migracion.ExportadorDatos;
 import com.borgwarner.tbp.infraestructura.migracion.ReconciliacionTresVias;
+import com.borgwarner.tbp.infraestructura.excel.ExcelDePrueba;
+import com.borgwarner.tbp.infraestructura.postgresql.NombresProyecto;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -255,11 +257,12 @@ class ReconciliacionTresViasPostgresTest {
     }
 
     @Test
-    void noBorraUsuariosQueUsaTimingNiCambiaSusTablas() throws IOException {
+    void noBorraUsuariosConCuentaEnElServidor() throws IOException {
         List<String> emails = base.bd.jdbc().queryForList("SELECT email FROM usuario ORDER BY id LIMIT 2", String.class);
-        String conPerfil = emails.get(0);
-        String sinPerfil = emails.get(1);
-        base.bd.jdbc().update("INSERT INTO timing_perfil (email, perfil) VALUES (?, 'tecnico')", conPerfil);
+        String conCuenta = emails.get(0);
+        String sinCuenta = emails.get(1);
+        base.bd.jdbc().update("DELETE FROM credencial WHERE email IN (?, ?)", conCuenta, sinCuenta);
+        base.bd.jdbc().update("INSERT INTO credencial (email, hash) VALUES (?, 'hash-de-prueba')", conCuenta);
 
         // SharePoint ya no tiene a ninguno de los dos.
         SharePointSimulado sp = new SharePointSimulado(tmp.resolve("sp-sin-usuarios"));
@@ -277,14 +280,7 @@ class ReconciliacionTresViasPostgresTest {
         Path sharepoint = tmp.resolve("sharepoint-sin-usuarios");
         sp.exportar(sharepoint);
 
-        // Importar tal cual (sin fusión) borraría el perfil de Timing: se deshace todo.
-        ObjectNode directa = base.importador.importar(sharepoint, false);
-        assertEquals("RECHAZADO", directa.path("resultado").asText(), directa.toString());
-        assertTrue(directa.path("verificacion").toString().contains("timing_perfil"), directa.toString());
-        assertEquals(2, base.bd.jdbc().queryForObject("SELECT count(*) FROM usuario WHERE email IN (?, ?)", Integer.class,
-                conPerfil, sinPerfil));
-
-        // Fusión pidiendo borrar a los dos: solo se borra el que no usa Timing.
+        // Fusión pidiendo borrar a los dos: solo se borra el que no tiene cuenta.
         Path resoluciones = tmp.resolve("resoluciones.json");
         ObjectNode raiz = JsonJs.objetoVacio().put("porDefecto", "");
         ArrayNode decisiones = raiz.putArray("decisiones");
@@ -294,10 +290,11 @@ class ReconciliacionTresViasPostgresTest {
         JsonJs.mapper().writeValue(resoluciones.toFile(), raiz);
         ObjectNode informe = reconciliacion().ejecutar(exportacionBase, sharepoint, resoluciones, tmp.resolve("trabajo"), false, 5000);
         assertEquals("IMPORTADO", informe.path("resultado").asText(), informe.toString());
-        assertEquals(1, base.bd.jdbc().queryForObject("SELECT count(*) FROM usuario WHERE email = ?", Integer.class, conPerfil));
-        assertEquals(0, base.bd.jdbc().queryForObject("SELECT count(*) FROM usuario WHERE email = ?", Integer.class, sinPerfil));
-        assertEquals(1, base.bd.jdbc().queryForObject("SELECT count(*) FROM timing_perfil WHERE email = ?", Integer.class, conPerfil));
+        assertEquals(1, base.bd.jdbc().queryForObject("SELECT count(*) FROM usuario WHERE email = ?", Integer.class, conCuenta));
+        assertEquals(0, base.bd.jdbc().queryForObject("SELECT count(*) FROM usuario WHERE email = ?", Integer.class, sinCuenta));
+        assertEquals(1, base.bd.jdbc().queryForObject("SELECT count(*) FROM credencial WHERE email = ?", Integer.class, conCuenta));
         assertTrue(informe.path("avisos").toString().contains("no se borra"), informe.toString());
+        base.bd.jdbc().update("DELETE FROM credencial WHERE email = ?", conCuenta);
     }
 
     private static ObjectNode fotoKpi(int benches, int delayed) {
@@ -347,6 +344,29 @@ class ReconciliacionTresViasPostgresTest {
     }
 
     @Test
+    void losBancosDeUnAreaCreadaEnElServidorSeQuedanEnSuArea() {
+        // D68: área creada desde la aplicación (solo existe en el servidor) con un banco asignado.
+        base.bd.jdbc().update("INSERT INTO configuracion_app (clave, valor) VALUES ('Areas', ?) "
+                + "ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor",
+                "[{\"code\":\"THERMAL\",\"organization\":null},{\"code\":\"HVCH-CTAG\",\"organization\":\"CTAG\"},"
+                        + "{\"code\":\"HVCH-STC\",\"organization\":\"STC\"},{\"code\":\"LAB-PRUEBA\",\"organization\":\"BW\"}]");
+        base.bd.jdbc().update("INSERT INTO nombre_area (codigo, nombre) VALUES ('LAB-PRUEBA', 'Laboratorio de prueba') "
+                + "ON CONFLICT (codigo) DO UPDATE SET nombre = EXCLUDED.nombre");
+        String banco = base.bd.jdbc().queryForObject("SELECT nombre FROM banco ORDER BY seq, nombre LIMIT 1", String.class);
+        base.bd.jdbc().update("UPDATE banco SET area = 'LAB-PRUEBA' WHERE nombre = ?", banco);
+
+        // SharePoint no conoce esa área: el banco sigue sin área allí.
+        Path sharepoint = tmp.resolve("sharepoint-areas");
+        new SharePointSimulado(tmp.resolve("sp-areas")).exportar(sharepoint);
+        ObjectNode informe = reconciliacion().ejecutar(exportacionBase, sharepoint, null, tmp.resolve("trabajo"), false, 5000);
+        assertEquals("IMPORTADO", informe.path("resultado").asText(), informe.toString());
+        assertEquals("LAB-PRUEBA", base.bd.jdbc().queryForObject("SELECT area FROM banco WHERE nombre = ?", String.class, banco),
+                "el banco no puede volver a Bancos Térmicos");
+        assertEquals("Laboratorio de prueba",
+                base.bd.jdbc().queryForObject("SELECT nombre FROM nombre_area WHERE codigo = 'LAB-PRUEBA'", String.class));
+    }
+
+    @Test
     void sinCambiosEnNingunLadoNoCambiaNada() {
         SharePointSimulado sp = new SharePointSimulado(tmp.resolve("sp-igual"));
         Path sharepoint = tmp.resolve("sharepoint-igual");
@@ -356,5 +376,75 @@ class ReconciliacionTresViasPostgresTest {
         assertEquals("IMPORTADO", informe.path("resultado").asText(), informe.toString());
         assertEquals(0, informe.path("importacion").path("tablas").path("ensayos").path("updated").asInt(), informe.toString());
         assertEquals(versiones, base.bd.jdbc().queryForList("SELECT version FROM ensayo ORDER BY uid", Long.class));
+    }
+
+    @Test
+    void losProyectosOficialesSobrevivenALaFusionConSharePoint() {
+        // D70: catálogo oficial importado en el servidor. Uno concilia con un proyecto que venía de SharePoint
+        // (misma etiqueta) y otro solo existe en el servidor.
+        String numero = null;
+        String etiqueta = null;
+        List<java.util.Map<String, Object>> filas = base.bd.jdbc().queryForList(
+                "SELECT titulo, coalesce(numero_proyecto, '') AS numero FROM proyecto ORDER BY id");
+        for (java.util.Map<String, Object> f : filas) {
+            String n = (String) f.get("numero");
+            String e = NombresProyecto.etiqueta((String) f.get("titulo"), n);
+            if (n.isEmpty() || !e.equals(n + " - " + f.get("titulo"))) {
+                continue;
+            }
+            long mismos = filas.stream().filter(o -> n.equals(o.get("numero")) || NombresProyecto.numeroLargo((String) o.get("numero")).equals(n)
+                    || ((String) o.get("titulo")).startsWith(n)).count();
+            if (mismos == 1) {
+                numero = n;
+                etiqueta = e;
+                break;
+            }
+        }
+        assertNotNull(numero, "el escenario tiene un proyecto con número propio");
+        byte[] xlsx = ExcelDePrueba.catalogo(new String[]{numero, etiqueta}, new String[]{"89990001", "89990001 - Solo en el servidor"});
+        ObjectNode previa = base.almacenes.catalogos().previsualizarCatalogoOficial("oficial.xlsx", xlsx);
+        assertEquals(1, previa.path("recuentos").path("conciliar").asInt(), previa.toString());
+        base.almacenes.catalogos().importarCatalogoOficial("oficial.xlsx", xlsx, previa.path("huella").asText());
+        assertTrue(base.importador.protegidos().get("configuracion.json#projects").containsAll(java.util.Set.of(etiqueta,
+                "89990001 - Solo en el servidor")), "la fusión no puede borrar los oficiales");
+
+        // SharePoint: cambia la orden de facturación del conciliado y crea otro proyecto; después lo borra.
+        SharePointSimulado sp = new SharePointSimulado(tmp.resolve("sp-oficiales"));
+        AlmacenesAuxiliaresLocales.Catalogos catalogoSp = new AlmacenesAuxiliaresLocales.Catalogos(sp.datos, true);
+        ObjectNode cfgOrden = catalogoSp.leer();
+        ArrayNode proyectos = JsonJs.mapper().createArrayNode();
+        ArrayNode conOficial = JsonJs.mapper().createArrayNode();
+        for (JsonNode p : cfgOrden.path("projects")) {
+            conOficial.add(p.asText());
+            if (!etiqueta.equals(p.asText())) {
+                proyectos.add(p.asText());
+            }
+        }
+        proyectos.add("Nuevo en SharePoint D70");
+        conOficial.add("Nuevo en SharePoint D70");
+        cfgOrden.set("projects", conOficial);
+        ObjectNode ordenes = cfgOrden.path("projectOrders") instanceof ObjectNode o ? o : cfgOrden.putObject("projectOrders");
+        ordenes.put(etiqueta, "463BD70ORDEN");
+        catalogoSp.guardar(cfgOrden);
+        Path conOrden = tmp.resolve("sharepoint-orden");
+        sp.exportar(conOrden);
+        ObjectNode informe = reconciliacion().ejecutar(exportacionBase, conOrden, null, tmp.resolve("trabajo-orden"), false, 5000);
+        assertEquals("IMPORTADO", informe.path("resultado").asText(), informe.toString());
+        assertEquals("463BD70ORDEN", base.bd.jdbc().queryForObject("SELECT orden_facturacion FROM proyecto WHERE oficial "
+                + "AND numero_proyecto = ?", String.class, numero), "la orden de facturación fusionada se guarda");
+        assertEquals(1, base.bd.jdbc().queryForObject("SELECT count(*) FROM proyecto WHERE NOT oficial AND titulo = 'Nuevo en SharePoint D70'",
+                Integer.class), "los históricos siguen llegando de SharePoint");
+
+        cfgOrden.set("projects", proyectos);
+        catalogoSp.guardar(cfgOrden);
+        Path sinOficial = tmp.resolve("sharepoint-sin-oficial");
+        sp.exportar(sinOficial);
+        ObjectNode segunda = reconciliacion().ejecutar(conOrden, sinOficial, null, tmp.resolve("trabajo-borrado"), false, 5000);
+        assertEquals("IMPORTADO", segunda.path("resultado").asText(), segunda.toString());
+        assertEquals(2, base.bd.jdbc().queryForObject("SELECT count(*) FROM proyecto WHERE oficial", Integer.class));
+        assertEquals(1, base.bd.jdbc().queryForObject("SELECT count(*) FROM proyecto WHERE oficial AND numero_proyecto = ? "
+                + "AND en_ultimo_catalogo", Integer.class, numero), "borrado en SharePoint: el oficial se conserva");
+        assertEquals(1, base.bd.jdbc().queryForObject("SELECT count(*) FROM proyecto WHERE oficial AND numero_proyecto = '89990001'",
+                Integer.class));
     }
 }

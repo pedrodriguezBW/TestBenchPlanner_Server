@@ -15,6 +15,10 @@ import java.util.regex.Pattern;
  *
  * Los números de la serie 8 se guardan en formato largo de 8 cifras
  * (80834 → 80000834, 801786 → 80001786). Otros números (10766, 00877…) no se tocan.
+ *
+ * Proyectos oficiales (D70, catálogo del Excel oficial): el número es el
+ * oficial tal cual (alfanumérico, con ceros iniciales: «ARA-021», «05135»,
+ * «NA») y la etiqueta es SIEMPRE «número - nombre» ({@link #etiquetaOficial}).
  */
 public final class NombresProyecto {
 
@@ -59,6 +63,14 @@ public final class NombresProyecto {
         boolean yaLoLleva = !c.isEmpty() && n.strip().startsWith(c)
                 && (n.strip().length() == c.length() || !Character.isDigit(n.strip().charAt(c.length())));
         return c.isEmpty() || yaLoLleva || nombreConNumero(n) ? n : c + " - " + n;
+    }
+
+    /**
+     * Etiqueta de un proyecto oficial: siempre «número - nombre», aunque el
+     * nombre empiece por cifras (el número oficial es la clave y nunca se omite).
+     */
+    public static String etiquetaOficial(String numero, String nombre) {
+        return (numero == null ? "" : numero.strip()) + " - " + (nombre == null ? "" : nombre.strip());
     }
 
     /** true si el texto tiene la forma «número - nombre» (el número debe ir en su columna). */

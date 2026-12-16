@@ -8,6 +8,7 @@ import {
 } from '../../utilidades/textos';
 import { Entrada, Selector, texto } from './Celdas';
 import { CeldaRecursos } from '../recursos/CeldaRecursos';
+import { SelectorProyecto } from './SelectorProyecto';
 
 /*
  * Columnas de la tabla de un banco: mismas claves, cabeceras, controles y
@@ -83,7 +84,8 @@ export const COLUMNAS: Record<string, Columna> = {
   },
   project: {
     cabecera: 'Project', clase: 'wideproj',
-    celda: ({ fila, editar }) => <Entrada campo="project" lista="dl-proj" valor={fila.datos.project} marcador="project..." onCambio={(v) => editar('project', v)} />,
+    // D70: con catálogo oficial, buscador de proyectos oficiales; sin él, la casilla de siempre.
+    celda: ({ fila, editar }) => <SelectorProyecto valor={fila.datos.project} onCambio={(v) => editar('project', v)} />,
   },
   comments: {
     cabecera: 'Comments', clase: 'widecomm',

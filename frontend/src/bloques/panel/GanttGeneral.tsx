@@ -5,6 +5,7 @@ import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { dia, diasEntre, fmt, iso, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
+import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
 import { FilaDias } from '../../utilidades/diasGantt';
 import { colorProyecto, exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
 import { colorEstado, etiquetaEstado } from '../../utilidades/textos';
@@ -72,7 +73,11 @@ function forma(b: BarraGantt): string {
 }
 
 export function GanttGeneral({ responsable, enResponsable = false }: Props) {
-  const { vista, proyectos } = usePlanificador();
+  const { vista, proyectos: catalogoProyectos, catalogoOficial } = usePlanificador();
+  // D70: con catálogo oficial (miles de proyectos), el foco solo ofrece los proyectos que usan los ensayos.
+  const proyectos = useMemo(() => (catalogoOficial && vista
+    ? proyectosConEnsayos(catalogoProyectos, Object.values(vista.bancos).flatMap((fs) => fs.map((f) => String(f.datos.project ?? ''))))
+    : catalogoProyectos), [catalogoOficial, vista, catalogoProyectos]);
   const { semana, zoom, organizacion, anchoDia, setAnchoDia } = usePanel();
   const [foco, setFoco] = usePreferencia<string>('tbp_gantt_foco', '');
   const [anchoEtiqueta, setAnchoEtiqueta] = usePreferencia<number | null>('bw_gantt_lw', null);

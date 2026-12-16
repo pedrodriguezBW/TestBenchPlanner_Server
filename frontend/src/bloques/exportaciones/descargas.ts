@@ -163,7 +163,7 @@ export async function exportarCopiaJson() {
  * imágenes, todo dentro del fichero) y los datos de Thermal Benches del momento
  * de exportar: la planificación, los catálogos que se ven, el estado de los
  * Approval ID y los indicadores precalculados semana a semana (ver api/foto.ts).
- * El resto de áreas, la configuración, la facturación y Timing R&T no van.
+ * El resto de áreas, la configuración y la facturación no van.
  */
 export async function exportarSoloLectura(version: string) {
   const texto = async (ruta: string) => {

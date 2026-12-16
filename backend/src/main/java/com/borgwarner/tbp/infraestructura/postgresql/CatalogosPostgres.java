@@ -29,6 +29,14 @@ import java.util.Objects;
  * cambios y bajas van con el cerrojo de los catálogos, quedan en «auditoria»
  * (entidad «area») y se rechazan si otra persona ha cambiado el área desde que
  * se abrió para editarla.
+ *
+ * Catálogo oficial de proyectos (D70): los proyectos importados del Excel
+ * oficial («oficial») tienen el número oficial como clave y la etiqueta
+ * «número - nombre» siempre completa. No se crean, renombran ni borran a mano
+ * ni desde el guardado de la lista: solo con la importación del Excel
+ * ({@link CatalogoOficialProyectos}). Lo único que se cambia desde aquí es su
+ * orden de facturación (Billing Order). Los demás proyectos son «históricos» y
+ * siguen funcionando como antes.
  */
 public class CatalogosPostgres implements AlmacenCatalogos {
 
@@ -40,6 +48,7 @@ public class CatalogosPostgres implements AlmacenCatalogos {
     private final BaseDatos bd;
     private final boolean permitirVacias;
     private final boolean modoServidor;
+    private final CatalogoOficialProyectos catalogoOficial;
 
     public CatalogosPostgres(BaseDatos bd, boolean permitirVacias) {
         this(bd, permitirVacias, false);
@@ -49,12 +58,18 @@ public class CatalogosPostgres implements AlmacenCatalogos {
         this.bd = bd;
         this.permitirVacias = permitirVacias;
         this.modoServidor = modoServidor;
+        this.catalogoOficial = new CatalogoOficialProyectos(bd, this);
+    }
+
+    /** Etiqueta pública de una fila de «proyecto»: la oficial siempre «número - nombre» (D70). */
+    static String etiquetaFila(String titulo, String numero, boolean oficial) {
+        return oficial ? NombresProyecto.etiquetaOficial(numero, titulo) : NombresProyecto.etiqueta(titulo, numero);
     }
 
     @Override
     public ObjectNode leer() {
         List<Areas.Definicion> guardadas = areasGuardadas();
-        List<String> codigos = guardadas == null ? Areas.CODIGOS : Areas.codigos(Areas.definiciones(guardadas, Map.of()));
+        List<String> codigos = codigosDeAreas(guardadas);
         ObjectNode salida = JsonJs.objetoVacio();
         ArrayNode responsables = salida.putArray("responsibles");
         bd.jdbc().query("SELECT nombre FROM responsable" + ORDEN_SEQ, (java.sql.ResultSet rs) -> {
@@ -68,26 +83,56 @@ public class CatalogosPostgres implements AlmacenCatalogos {
         ObjectNode numeros = modoServidor ? salida.putObject("projectNumbers") : null;
         // Servidor: número y nombre por separado para Configuración › Projects (la clave pública sigue siendo la etiqueta).
         ArrayNode fichas = modoServidor ? salida.putArray("projectItems") : null;
-        bd.jdbc().query("SELECT titulo, orden_facturacion, numero_proyecto, id FROM proyecto" + ORDEN_SEQ, (java.sql.ResultSet rs) -> {
-            while (rs.next()) {
-                String nombre = rs.getString(1);
-                String numero = rs.getString(3) == null ? "" : rs.getString(3);
-                String etiqueta = NombresProyecto.etiqueta(nombre, numero);
-                proyectos.add(etiqueta);
-                String orden = rs.getString(2) == null ? "" : rs.getString(2).trim();
-                if (!orden.isEmpty()) {
-                    ordenes.put(etiqueta, orden);
-                }
-                if (numeros != null && !numero.isEmpty()) {
-                    numeros.put(etiqueta, numero);
-                }
-                if (fichas != null) {
-                    fichas.addObject().put("id", rs.getLong(4)).put("label", etiqueta).put("name", nombre).put("number", numero)
-                            .put("numberInName", NombresProyecto.nombreConNumero(nombre));
+        List<CatalogoOficialProyectos.Proyecto> filas = new ArrayList<>();
+        List<String> ordenesFila = new ArrayList<>();
+        bd.jdbc().query("SELECT titulo, orden_facturacion, numero_proyecto, id, oficial, en_ultimo_catalogo FROM proyecto" + ORDEN_SEQ,
+                (java.sql.ResultSet rs) -> {
+                    while (rs.next()) {
+                        filas.add(new CatalogoOficialProyectos.Proyecto(rs.getLong(4), rs.getString(1),
+                                rs.getString(3) == null ? "" : rs.getString(3), rs.getBoolean(5), rs.getBoolean(6)));
+                        ordenesFila.add(rs.getString(2) == null ? "" : rs.getString(2).trim());
+                    }
+                    return null;
+                });
+        // D70: números de los proyectos oficiales, para marcar los históricos que tienen el mismo.
+        java.util.Set<String> numerosOficiales = new java.util.HashSet<>();
+        filas.stream().filter(CatalogoOficialProyectos.Proyecto::oficial).forEach(p -> numerosOficiales.add(p.numero()));
+        for (int i = 0; i < filas.size(); i++) {
+            CatalogoOficialProyectos.Proyecto p = filas.get(i);
+            String nombre = p.titulo();
+            String numero = p.numero();
+            String etiqueta = p.etiqueta();
+            proyectos.add(etiqueta);
+            String orden = ordenesFila.get(i);
+            if (!orden.isEmpty()) {
+                ordenes.put(etiqueta, orden);
+            }
+            if (numeros != null && !numero.isEmpty()) {
+                numeros.put(etiqueta, numero);
+            }
+            if (fichas != null) {
+                ObjectNode ficha = fichas.addObject().put("id", p.id()).put("label", etiqueta).put("name", nombre).put("number", numero)
+                        .put("numberInName", !p.oficial() && NombresProyecto.nombreConNumero(nombre));
+                if (p.oficial()) {
+                    ficha.put("official", true).put("inLastCatalog", p.enUltimo());
+                } else if (!numerosOficiales.isEmpty()
+                        && CatalogoOficialProyectos.numerosCandidatos(p).stream().anyMatch(numerosOficiales::contains)) {
+                    ficha.put("sameNumberAsOfficial", true);
                 }
             }
-            return null;
-        });
+        }
+        if (fichas != null) {
+            salida.put("officialCatalog", !numerosOficiales.isEmpty());
+            List<Map<String, Object>> ultima = bd.jdbc().queryForList("SELECT cuando, usuario_nombre, clave FROM auditoria "
+                    + "WHERE entidad = ? ORDER BY id DESC LIMIT 1", CatalogoOficialProyectos.ENTIDAD_IMPORTACION);
+            if (!ultima.isEmpty()) {
+                Object cuando = ultima.get(0).get("cuando");
+                salida.putObject("officialImport")
+                        .put("when", cuando instanceof java.sql.Timestamp t ? t.toInstant().toString() : String.valueOf(cuando))
+                        .put("user", Objects.toString(ultima.get(0).get("usuario_nombre"), ""))
+                        .put("file", Objects.toString(ultima.get(0).get("clave"), ""));
+            }
+        }
         ArrayNode bancos = salida.putArray("benches");
         bd.jdbc().query("SELECT nombre, group_key, group_name, dot, org, seq, tipo_equipo, area FROM banco" + ORDEN_SEQ,
                 (java.sql.ResultSet rs) -> {
@@ -125,10 +170,11 @@ public class CatalogosPostgres implements AlmacenCatalogos {
 
     @Override
     public void guardarNumeroProyecto(String proyecto, String numero, String anterior) {
-        List<Map<String, Object>> filas = bd.jdbc().queryForList("SELECT id, titulo, coalesce(numero_proyecto, '') AS numero FROM proyecto");
+        List<Map<String, Object>> filas = bd.jdbc().queryForList(
+                "SELECT id, titulo, coalesce(numero_proyecto, '') AS numero, oficial FROM proyecto");
         for (Map<String, Object> f : filas) {
             String nombre = (String) f.get("titulo");
-            if (NombresProyecto.etiqueta(nombre, (String) f.get("numero")).equals(proyecto)) {
+            if (etiquetaFila(nombre, (String) f.get("numero"), Boolean.TRUE.equals(f.get("oficial"))).equals(proyecto)) {
                 editarProyecto(((Number) f.get("id")).longValue(), nombre, numero, nombre, anterior);
                 return;
             }
@@ -140,8 +186,11 @@ public class CatalogosPostgres implements AlmacenCatalogos {
      * Cambia el nombre y/o el número de un proyecto sin borrarlo (conserva su id,
      * su orden de facturación y su posición). Si cambia la etiqueta «número -
      * nombre», se actualiza en todos los ensayos (abiertos y cerrados) que la
-     * usan; en Timing R&T, las tareas de ese proyecto y las correspondencias
-     * manuales que apuntan a él. Todo en una transacción y en la auditoría.
+     * usan. Todo en una transacción y en la auditoría.
+     *
+     * D70: los proyectos oficiales no se editan a mano (se actualizan importando
+     * el Excel oficial). Un histórico puede llamarse como un oficial (los nombres
+     * se repiten), pero no tener su misma etiqueta.
      */
     @Override
     public ObjectNode editarProyecto(long id, String nombre, String numero, String anteriorNombre, String anteriorNumero) {
@@ -159,9 +208,12 @@ public class CatalogosPostgres implements AlmacenCatalogos {
         return bd.enTransaccion(() -> {
             bd.bloquear(CERROJO);
             List<Map<String, Object>> actual = bd.jdbc().queryForList(
-                    "SELECT titulo, coalesce(numero_proyecto, '') AS numero FROM proyecto WHERE id = ? FOR UPDATE", id);
+                    "SELECT titulo, coalesce(numero_proyecto, '') AS numero, oficial FROM proyecto WHERE id = ? FOR UPDATE", id);
             if (actual.isEmpty()) {
                 throw new ReglaNoCumplida("El proyecto ya no existe. Recarga la lista.");
+            }
+            if (Boolean.TRUE.equals(actual.get(0).get("oficial"))) {
+                throw new ReglaNoCumplida(PROYECTO_OFICIAL);
             }
             String viejoNombre = (String) actual.get(0).get("titulo");
             String viejoNumero = (String) actual.get(0).get("numero");
@@ -173,15 +225,16 @@ public class CatalogosPostgres implements AlmacenCatalogos {
             String nuevaEtiqueta = NombresProyecto.etiqueta(nuevoNombre, nuevoNumero);
             resultado.put("label", nuevaEtiqueta).put("name", nuevoNombre).put("number", nuevoNumero);
             if (viejoNombre.equals(nuevoNombre) && viejoNumero.equals(nuevoNumero)) {
-                return resultado.put("tests", 0).put("timingTasks", 0);
+                return resultado.put("tests", 0);
             }
             for (Map<String, Object> otro : bd.jdbc().queryForList(
-                    "SELECT titulo, coalesce(numero_proyecto, '') AS numero FROM proyecto WHERE id <> ?", id)) {
+                    "SELECT titulo, coalesce(numero_proyecto, '') AS numero, oficial FROM proyecto WHERE id <> ?", id)) {
                 String suNombre = (String) otro.get("titulo");
-                if (suNombre.equals(nuevoNombre)) {
+                boolean suOficial = Boolean.TRUE.equals(otro.get("oficial"));
+                if (!suOficial && suNombre.equals(nuevoNombre)) {
                     throw new ReglaNoCumplida("Ya hay otro proyecto llamado «" + nuevoNombre + "».");
                 }
-                if (NombresProyecto.etiqueta(suNombre, (String) otro.get("numero")).equals(nuevaEtiqueta)) {
+                if (etiquetaFila(suNombre, (String) otro.get("numero"), suOficial).equals(nuevaEtiqueta)) {
                     throw new ReglaNoCumplida("Ya hay otro proyecto «" + nuevaEtiqueta + "».");
                 }
             }
@@ -193,18 +246,12 @@ public class CatalogosPostgres implements AlmacenCatalogos {
                     JsonJs.objetoVacio().put("titulo", nuevoNombre).put("numero_proyecto", nuevoNumero).toString());
             int ensayos = viejaEtiqueta.equals(nuevaEtiqueta) ? 0 : renombrarEnEnsayos(viejaEtiqueta, nuevaEtiqueta, actor);
             resultado.put("tests", ensayos);
-            if (modoServidor) {
-                resultado.put("timingTasks", VinculacionTiming.renombrarProyecto(bd, id, viejoNombre, nuevoNombre, nuevoNumero));
-                VinculacionTiming.vincular(bd);
-            } else {
-                resultado.put("timingTasks", 0);
-            }
             return resultado;
         });
     }
 
     /** Cambia el proyecto de los ensayos que usan la etiqueta anterior. Devuelve cuántos. */
-    private int renombrarEnEnsayos(String anterior, String nueva, com.borgwarner.tbp.aplicacion.puertos.AlmacenUsuarios.Identidad actor) {
+    int renombrarEnEnsayos(String anterior, String nueva, com.borgwarner.tbp.aplicacion.puertos.AlmacenUsuarios.Identidad actor) {
         List<Map<String, Object>> filas = bd.jdbc().queryForList(
                 "SELECT uid, data_json FROM ensayo WHERE proyecto = ? ORDER BY uid FOR UPDATE", anterior.strip());
         int cambiados = 0;
@@ -253,10 +300,11 @@ public class CatalogosPostgres implements AlmacenCatalogos {
      * nuevas se separan en número (formato largo) y nombre. Cada fila lleva
      * además «etiqueta» (la recibida), que el llamante debe quitar.
      */
-    private List<Map<String, Object>> filasProyectos(JsonNode lista) {
+    private List<Map<String, Object>> filasProyectos(JsonNode lista, java.util.Set<String> oficiales, int[] ignorados) {
         Map<String, String> nombrePorEtiqueta = new LinkedHashMap<>();
         java.util.Set<String> nombres = new java.util.HashSet<>();
-        bd.jdbc().query("SELECT titulo, coalesce(numero_proyecto, '') FROM proyecto", (java.sql.ResultSet rs) -> {
+        // D70: solo los históricos (los oficiales no se crean ni se renombran desde aquí).
+        bd.jdbc().query("SELECT titulo, coalesce(numero_proyecto, '') FROM proyecto WHERE NOT oficial", (java.sql.ResultSet rs) -> {
             while (rs.next()) {
                 nombrePorEtiqueta.put(NombresProyecto.etiqueta(rs.getString(1), rs.getString(2)), rs.getString(1));
                 nombres.add(rs.getString(1));
@@ -269,13 +317,17 @@ public class CatalogosPostgres implements AlmacenCatalogos {
         for (JsonNode n : lista) {
             i++;
             String etiqueta = n.asText("");
-            if (etiqueta.isEmpty()) {
+            if (etiqueta.isEmpty() || oficiales.contains(etiqueta)) {
                 continue;
             }
             Map<String, Object> f = new LinkedHashMap<>();
             String existente = nombrePorEtiqueta.get(etiqueta);
             if (existente != null) {
                 f.put("titulo", existente);
+            } else if (!oficiales.isEmpty()) {
+                // D70: con catálogo oficial, los proyectos nuevos solo llegan importando el Excel oficial.
+                ignorados[0]++;
+                continue;
             } else {
                 NombresProyecto.Partes partes = NombresProyecto.separarNuevo(etiqueta);
                 boolean libre = !partes.numero().isEmpty() && !nombres.contains(partes.nombre()) && !usados.contains(partes.nombre())
@@ -296,6 +348,36 @@ public class CatalogosPostgres implements AlmacenCatalogos {
             filas.add(f);
         }
         return filas;
+    }
+
+    // ---- catálogo oficial de proyectos (D70) ----------------------------------------------
+
+    static final String PROYECTO_OFICIAL = "Los proyectos oficiales no se editan ni se borran a mano: se actualizan importando "
+            + "el Excel oficial (Configuration › Projects).";
+
+    /** Proyectos oficiales por etiqueta: id y orden de facturación. */
+    private Map<String, Map<String, Object>> proyectosOficiales() {
+        Map<String, Map<String, Object>> salida = new LinkedHashMap<>();
+        for (Map<String, Object> f : bd.jdbc().queryForList(
+                "SELECT id, titulo, numero_proyecto, orden_facturacion FROM proyecto WHERE oficial ORDER BY id")) {
+            salida.put(NombresProyecto.etiquetaOficial((String) f.get("numero_proyecto"), (String) f.get("titulo")), f);
+        }
+        return salida;
+    }
+
+    @Override
+    public java.util.Set<String> etiquetasOficiales() {
+        return new java.util.LinkedHashSet<>(proyectosOficiales().keySet());
+    }
+
+    @Override
+    public ObjectNode previsualizarCatalogoOficial(String fichero, byte[] contenido) {
+        return catalogoOficial.previsualizar(fichero, contenido);
+    }
+
+    @Override
+    public ObjectNode importarCatalogoOficial(String fichero, byte[] contenido, String huella) {
+        return catalogoOficial.importar(fichero, contenido, huella);
     }
 
     /** Valor de la columna Area: el código del área de serie; vacío para Bancos Térmicos (como en SharePoint). */
@@ -349,7 +431,11 @@ public class CatalogosPostgres implements AlmacenCatalogos {
 
             JsonNode ordenes = catalogos.get("projectOrders");
             boolean conOrdenes = ordenes != null && ordenes.isObject();
-            List<Map<String, Object>> proyectos = filasProyectos(catalogos.path("projects"));
+            // D70: los oficiales no se crean, renombran ni borran desde aquí (aunque falten en la lista);
+            // solo se guarda su orden de facturación. Los históricos, como siempre.
+            Map<String, Map<String, Object>> oficiales = proyectosOficiales();
+            int[] ignorados = {0};
+            List<Map<String, Object>> proyectos = filasProyectos(catalogos.path("projects"), oficiales.keySet(), ignorados);
             for (Map<String, Object> f : proyectos) {
                 String etiqueta = (String) f.remove("etiqueta");
                 if (conOrdenes) {
@@ -357,12 +443,38 @@ public class CatalogosPostgres implements AlmacenCatalogos {
                     f.put("orden_facturacion", orden.isEmpty() ? null : orden);
                 }
             }
-            resultado.set("projects", Reconciliador.reconciliar(bd, "proyecto", "titulo",
-                    List.of("seq", "orden_facturacion", "numero_proyecto"), proyectos, true, "proyecto", actor, null).json());
-            if (modoServidor) {
-                // Timing R&T: las tareas del Excel con este proyecto (nombre y número) se vinculan solas.
-                resultado.put("timingVinculadas", VinculacionTiming.vincular(bd));
+            Reconciliador.Recuento recuento = Reconciliador.reconciliar(bd, "proyecto", "titulo",
+                    List.of("seq", "orden_facturacion", "numero_proyecto"), proyectos, true, "proyecto", actor, null, "NOT oficial");
+            int ordenesOficiales = 0;
+            int oficialesConservados = 0;
+            java.util.Set<String> recibidas = new java.util.HashSet<>();
+            catalogos.path("projects").forEach(n -> recibidas.add(n.asText("")));
+            for (Map.Entry<String, Map<String, Object>> o : oficiales.entrySet()) {
+                if (!recibidas.contains(o.getKey())) {
+                    oficialesConservados++;
+                    continue;
+                }
+                if (!conOrdenes) {
+                    continue;
+                }
+                String orden = ordenes.path(o.getKey()).asText("").trim();
+                Object guardada = o.getValue().get("orden_facturacion");
+                String anterior = guardada == null ? "" : guardada.toString().trim();
+                if (!orden.equals(anterior)) {
+                    bd.jdbc().update("UPDATE proyecto SET orden_facturacion = ? WHERE id = ? AND oficial",
+                            orden.isEmpty() ? null : orden, o.getValue().get("id"));
+                    Auditoria.anotar(bd, actor, "proyecto", o.getKey(), Auditoria.MODIFICACION,
+                            JsonJs.objetoVacio().put("orden_facturacion", anterior).toString(),
+                            JsonJs.objetoVacio().put("orden_facturacion", orden).toString());
+                    ordenesOficiales++;
+                }
             }
+            ObjectNode resumenProyectos = recuento.json();
+            if (!oficiales.isEmpty()) {
+                resumenProyectos.put("officialOrders", ordenesOficiales).put("officialKept", oficialesConservados)
+                        .put("ignoredNew", ignorados[0]);
+            }
+            resultado.set("projects", resumenProyectos);
 
             List<Map<String, Object>> bancos = new ArrayList<>();
             for (JsonNode b : catalogos.path("benches")) {
@@ -427,6 +539,19 @@ public class CatalogosPostgres implements AlmacenCatalogos {
     }
 
     // ---- áreas gestionadas desde la aplicación (solo PostgreSQL, D56; el rol se exige en la API) ----
+
+    /**
+     * D68: códigos de las áreas que existen en el servidor (las creadas desde la
+     * aplicación o, si no se ha gestionado ninguna, las de serie). La importación
+     * los usa para no mandar a Bancos Térmicos los bancos de un área propia.
+     */
+    List<String> codigosDeAreas() {
+        return codigosDeAreas(areasGuardadas());
+    }
+
+    private static List<String> codigosDeAreas(List<Areas.Definicion> guardadas) {
+        return guardadas == null ? Areas.CODIGOS : Areas.codigos(Areas.definiciones(guardadas, Map.of()));
+    }
 
     /** Lista de áreas guardada (código y organización, sin nombre), o null si no se ha gestionado ninguna. */
     List<Areas.Definicion> areasGuardadas() {

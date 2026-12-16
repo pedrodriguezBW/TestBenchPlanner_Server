@@ -44,6 +44,26 @@ public interface AlmacenCatalogos {
         throw new ReglaNoCumplida("Editar proyectos solo es posible con PostgreSQL.");
     }
 
+    String CATALOGO_OFICIAL_NO_DISPONIBLE = "El catálogo oficial de proyectos solo se gestiona con la base de datos del servidor (PostgreSQL).";
+
+    /**
+     * D70: etiquetas «número - nombre» de los proyectos oficiales (importados del
+     * Excel oficial). Vacío si no hay catálogo oficial (o fuera de PostgreSQL).
+     */
+    default java.util.Set<String> etiquetasOficiales() {
+        return java.util.Set.of();
+    }
+
+    /** D70: lee el Excel oficial y dice qué haría la importación, sin escribir nada. */
+    default ObjectNode previsualizarCatalogoOficial(String fichero, byte[] contenido) {
+        throw new ReglaNoCumplida(CATALOGO_OFICIAL_NO_DISPONIBLE);
+    }
+
+    /** D70: importa el Excel oficial ya previsualizado (huella = la de la previsualización). */
+    default ObjectNode importarCatalogoOficial(String fichero, byte[] contenido, String huella) {
+        throw new ReglaNoCumplida(CATALOGO_OFICIAL_NO_DISPONIBLE);
+    }
+
     /** true si las áreas se gestionan desde la aplicación (PostgreSQL, D56). */
     default boolean areasEditables() {
         return false;

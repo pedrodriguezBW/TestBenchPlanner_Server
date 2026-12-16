@@ -90,8 +90,16 @@ public class VerificacionParidad {
             AlmacenesAuxiliaresLocales.ColaboracionLocal colLocal = new AlmacenesAuxiliaresLocales.ColaboracionLocal(datos);
             List<String> d = new ArrayList<>();
             comparar(d, "ensayos", ensayosCanonicos(new AlmacenEnsayosLocal(datos, colLocal).leer()), ensayosCanonicos(ensayos.leer()));
-            comparar(d, "catálogos", catalogosCanonicos(new AlmacenesAuxiliaresLocales.Catalogos(datos, true).leer()),
-                    catalogosCanonicos(catalogos.leer()));
+            // D68: las áreas de los bancos se comparan con las áreas que existen en la base.
+            ObjectNode catalogosBase = catalogos.leer();
+            List<String> codigosAreas = codigosDeAreas(catalogosBase);
+            ObjectNode catalogosCarpeta = new AlmacenesAuxiliaresLocales.Catalogos(datos, true).leer();
+            // D70: los proyectos oficiales solo existen en el servidor (la importación no los crea ni los borra).
+            Set<String> oficiales = catalogos.etiquetasOficiales();
+            Set<String> enCarpeta = new HashSet<>();
+            catalogosCarpeta.path("projects").forEach(p -> enCarpeta.add(p.asText("")));
+            comparar(d, "catálogos", catalogosCanonicos(catalogosCarpeta, codigosAreas, oficiales, enCarpeta),
+                    catalogosCanonicos(catalogosBase, codigosAreas, oficiales, enCarpeta));
             comparar(d, "usuarios", usuariosCanonicos(new AlmacenesAuxiliaresLocales.Usuarios(datos,
                     new AlmacenUsuarios.Identidad("", ""), true).leer()), usuariosCanonicos(usuarios.leer()));
             comparar(d, "recursos", recursosCanonicos(new AlmacenesAuxiliaresLocales.Recursos(datos, colLocal, true).leer()),
@@ -205,16 +213,59 @@ public class VerificacionParidad {
         return a;
     }
 
+    /** Códigos de las áreas que trae la lectura de la base («areas», D56) o, si no las trae, las de serie. */
+    static List<String> codigosDeAreas(JsonNode catalogosBase) {
+        List<String> codigos = new ArrayList<>();
+        for (JsonNode a : catalogosBase.path("areas")) {
+            String codigo = a.path("code").asText("").trim();
+            if (!codigo.isEmpty()) {
+                codigos.add(codigo);
+            }
+        }
+        return codigos.isEmpty() ? Areas.CODIGOS : codigos;
+    }
+
     static ObjectNode catalogosCanonicos(ObjectNode c) {
+        return catalogosCanonicos(c, Areas.CODIGOS);
+    }
+
+    static ObjectNode catalogosCanonicos(ObjectNode c, List<String> codigosAreas) {
+        return catalogosCanonicos(c, codigosAreas, Set.of(), Set.of());
+    }
+
+    /**
+     * D70: «projects» solo con los históricos, en su orden (los oficiales no
+     * tienen posición en SharePoint); los oficiales cuentan aparte, como conjunto,
+     * y solo los que están en la carpeta (los demás solo existen en el servidor).
+     * Las órdenes de facturación se comparan para todos los que se comparan.
+     */
+    static ObjectNode catalogosCanonicos(ObjectNode c, List<String> codigosAreas, Set<String> oficiales, Set<String> enCarpeta) {
         ObjectNode o = JsonJs.objetoVacio();
         o.set("responsibles", titulosSinRepetir(c.path("responsibles")));
-        ArrayNode proyectos = titulosSinRepetir(c.path("projects"));
+        ArrayNode todos = titulosSinRepetir(c.path("projects"));
+        ArrayNode proyectos = JsonJs.mapper().createArrayNode();
+        java.util.TreeSet<String> oficialesPresentes = new java.util.TreeSet<>();
+        for (JsonNode p : todos) {
+            String t = p.asText();
+            if (!oficiales.contains(t)) {
+                proyectos.add(t);
+            } else if (enCarpeta.contains(t)) {
+                oficialesPresentes.add(t);
+            }
+        }
         o.set("projects", proyectos);
+        if (!oficiales.isEmpty()) {
+            ArrayNode lista = o.putArray("officialProjects");
+            oficialesPresentes.forEach(lista::add);
+        }
         ObjectNode ordenes = o.putObject("projectOrders");
-        for (JsonNode p : proyectos) {
-            String orden = c.path("projectOrders").path(p.asText()).asText("").trim();
+        List<String> comparados = new ArrayList<>();
+        proyectos.forEach(p -> comparados.add(p.asText()));
+        comparados.addAll(oficialesPresentes);
+        for (String p : comparados) {
+            String orden = c.path("projectOrders").path(p).asText("").trim();
             if (!orden.isEmpty()) {
-                ordenes.put(p.asText(), orden);
+                ordenes.put(p, orden);
             }
         }
         ArrayNode bancos = o.putArray("benches");
@@ -233,7 +284,7 @@ public class VerificacionParidad {
             x.set("seq", numero(b.get("seq")));
             x.put("equipmentType", b.path("equipmentType").asText("").trim());
             String area = b.path("area").asText("").trim();
-            x.put("area", area.isEmpty() ? "" : CatalogosPostgres.valorArea(b));
+            x.put("area", area.isEmpty() ? "" : CatalogosPostgres.valorArea(b, codigosAreas));
         }
         ObjectNode nombres = o.putObject("areaNames");
         for (String codigo : Areas.CODIGOS) {

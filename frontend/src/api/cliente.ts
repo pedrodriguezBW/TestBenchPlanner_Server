@@ -14,6 +14,55 @@ export interface FichaProyecto {
   number: string;
   /** El nombre todavía lleva el número delante (proyecto sin separar). */
   numberInName?: boolean;
+  /** D70: proyecto del catálogo oficial (número oficial; no se edita ni se borra a mano). */
+  official?: boolean;
+  /** D70: oficial que venía en el último Excel importado (false = se conserva, pero ya no viene). */
+  inLastCatalog?: boolean;
+  /** D70: histórico con el mismo número que un proyecto oficial (revisar a mano). */
+  sameNumberAsOfficial?: boolean;
+}
+
+/** D70: última importación del catálogo oficial. */
+export interface ImportacionOficial {
+  when: string;
+  user: string;
+  file: string;
+}
+
+/** D70: un proyecto histórico candidato en un aviso de la conciliación. */
+export interface CandidatoConciliacion {
+  id: number;
+  etiqueta: string;
+  ensayos: number;
+}
+
+/** D70: informe de la previsualización / importación del Excel oficial de proyectos. */
+export interface InformeCatalogoOficial {
+  resultado: 'PREVISUALIZADO' | 'SIN_CAMBIOS' | 'BLOQUEADO' | 'IMPORTADO';
+  fichero: string;
+  hoja: string;
+  sha256: string;
+  huella: string;
+  bloqueado: boolean;
+  truncado: boolean;
+  ensayosActualizados?: number;
+  recuentos: {
+    filas: number; numeros: number; validos: number; agrupadas: number; filasAgrupadas: number; conflictos: number; invalidas: number;
+    filasOmitidas: number; oficialesOmitidos: number;
+    bloqueos: number; crear: number; actualizar: number; conciliar: number; vuelven: number; ausentes: number; yaAusentes: number;
+    sinCambios: number; ambiguos: number; porNombre: number; historicos: number; ensayos: number;
+  };
+  conflictos: { numero: string; variantes: { nombre: string; filas: number[] }[] }[];
+  invalidas: { fila: number; numero: string; descripcion: string; motivo: string }[];
+  bloqueos: string[];
+  agrupadas: { numero: string; nombre: string; filas: number[] }[];
+  crear: { numero: string; nombre: string; etiqueta: string }[];
+  actualizar: { id: number; numero: string; antes: string; despues: string; ensayos: number; motivo: string }[];
+  conciliar: { id: number; numero: string; antes: string; despues: string; ensayos: number; motivo: string }[];
+  vuelven: { id: number; numero: string; etiqueta: string }[];
+  ausentes: { id: number; numero: string; etiqueta: string }[];
+  ambiguos: { numero: string; nombre: string; nota: string; candidatos: CandidatoConciliacion[] }[];
+  porNombre: { numero: string; nombre: string; nota: string; candidatos: CandidatoConciliacion[] }[];
 }
 
 /*
@@ -71,12 +120,11 @@ export async function peticion<T>(metodo: string, ruta: string, cuerpo?: unknown
   try {
     // El código de la pestaña permite al backend descartar sus consultas si se recarga o se cierra.
     const cabeceras: Record<string, string> = { 'X-TBP-Pestana': codigoPestana(), 'X-TBP-Inactivo': String(segundosInactivo()) };
-    const formulario = cuerpo instanceof FormData;
-    if (cuerpo !== undefined && !formulario) cabeceras['Content-Type'] = 'application/json';
+    if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
     respuesta = await fetch(ruta, {
       method: metodo,
       headers: cabeceras,
-      body: formulario ? cuerpo : cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     });
   } catch {
     throw new ErrorSinConexion();
@@ -118,12 +166,18 @@ export const api = {
   presencia: () => peticion<{ me: string; online: Conectado[] }>('POST', '/api/v1/presencia', {}),
   version: () => peticion<{ backend: string; published: string }>('GET', '/api/v1/version'),
   planificacion: () => peticion<Vista>('GET', '/api/v1/planificacion'),
-  catalogos: () => peticion<{ projects: string[]; responsibles: string[]; benches?: BancoCatalogo[]; projectOrders?: Record<string, string>; projectNumbers?: Record<string, string>; projectItems?: FichaProyecto[]; areaNames?: Record<string, string> }>('GET', '/api/v1/catalogos'),
+  catalogos: () => peticion<{ projects: string[]; responsibles: string[]; benches?: BancoCatalogo[]; projectOrders?: Record<string, string>; projectNumbers?: Record<string, string>; projectItems?: FichaProyecto[]; areaNames?: Record<string, string>; officialCatalog?: boolean; officialImport?: ImportacionOficial }>('GET', '/api/v1/catalogos'),
+  /** D70: previsualiza el Excel oficial de proyectos (contenido en base64); no escribe nada. */
+  previsualizarCatalogoOficial: (fichero: string, contenido: string) =>
+    peticion<InformeCatalogoOficial>('POST', '/api/v1/proyectos/oficiales/previsualizar', { fichero, contenido }),
+  /** D70: importa el Excel oficial ya previsualizado (huella de la previsualización). */
+  importarCatalogoOficial: (fichero: string, contenido: string, huella: string) =>
+    peticion<InformeCatalogoOficial>('POST', '/api/v1/proyectos/oficiales/importar', { fichero, contenido, huella }),
   guardarNumeroProyecto: (proyecto: string, numero: string, anterior: string) =>
     peticion<{ ok: boolean }>('PUT', '/api/v1/proyectos/numero', { proyecto, numero, anterior }),
-  /** Nombre y número de un proyecto (servidor): actualiza ensayos y tareas de Timing R&T que lo usan. */
+  /** Nombre y número de un proyecto (servidor): actualiza los ensayos (abiertos y cerrados) que lo usan. */
   editarProyecto: (id: number, nombre: string, numero: string, anteriorNombre: string, anteriorNumero: string) =>
-    peticion<{ ok: boolean; label: string; name: string; number: string; tests: number; timingTasks: number }>('PUT',
+    peticion<{ ok: boolean; label: string; name: string; number: string; tests: number }>('PUT',
       '/api/v1/proyectos/editar', { id, nombre, numero, anteriorNombre, anteriorNumero }),
   usuarios: () => peticion<UsuarioLista[]>('GET', '/api/v1/usuarios'),
 
@@ -192,7 +246,7 @@ export const api = {
   /** projectOrders: orden contable por proyecto (solo Admin); si no se envía, se conservan las guardadas. */
   guardarCatalogos: (projects: string[], benches: BancoCatalogo[], projectOrders?: Record<string, string>) =>
     peticion<{ ok: boolean }>('PUT', '/api/v1/catalogos', projectOrders ? { projects, benches, projectOrders } : { projects, benches }),
-  guardarUsuarios: (users: UsuarioLista[]) => peticion<{ ok: boolean; timingVinculadas?: number }>('PUT', '/api/v1/usuarios', { users }),
+  guardarUsuarios: (users: UsuarioLista[]) => peticion<{ ok: boolean }>('PUT', '/api/v1/usuarios', { users }),
   // Cuentas del modo servidor (hito S3, solo Admin)
   cuentas: () => peticion<EstadoCuenta[]>('GET', '/api/v1/cuentas'),
   claveTemporal: (email: string) => peticion<{ ok: boolean; email: string; clave: string }>('POST', '/api/v1/cuentas/clave-temporal', { email }),

@@ -13,9 +13,8 @@ rem    se cargó la base (D65). Si no lo es o no se puede saber, solo deja simul
 rem    para aplicar igualmente hay que añadir «forzar-base» al final, a propósito.
 rem    Tras aplicar, la base recuerda la exportación de SharePoint importada: la
 rem    siguiente vez esa carpeta es la BASE obligatoria.
-rem  - Nunca borra usuarios con perfil de Timing R&T o cuenta, ni proyectos que use
-rem    Timing; y si la importación fuera a cambiar Timing, cuentas, horarios o
-rem    calendario, lo deshace todo.
+rem  - Nunca borra usuarios con cuenta en el servidor; y si la importación fuera
+rem    a cambiar cuentas, horarios o calendario, lo deshace todo.
 rem  - Deja una carpeta de trabajo junto a CARPETA_SHAREPOINT
 rem    (reconciliacion-AAAAMMDD-HHMMSS) con: postgresql-antes (copia JSON de
 rem    la base antes de importar), fusion, conflictos.json e informe.json.
