@@ -8,6 +8,12 @@ const CAMPOS: Record<string, string> = {
   fechaEnsayo: 'Scheduled test date', horasEstimadas: 'Estimated hours', banco: 'Test bench', camara: 'Climate chamber',
 };
 
+function EnlaceRaven({ tarea, texto = tarea.codigo }: { tarea: VinculoRaven; texto?: string }) {
+  return <a className="raven-task-link" href={tarea.url} target="_blank" rel="noopener noreferrer" title="Open Raven task">
+    {texto}<span aria-hidden="true">↗</span>
+  </a>;
+}
+
 export function useRavenBanco(banco: string, habilitada: boolean, soloLectura: boolean, vista?: Vista | null) {
   const [vinculos, setVinculos] = useState<{ banco: string; tareas: Record<string, VinculoRaven> }>();
   const [revision, refrescar] = useState(0);
@@ -27,7 +33,7 @@ export function useRavenBanco(banco: string, habilitada: boolean, soloLectura: b
     const vinculo = vinculos.tareas[fila.id];
     const compatible = !fila.calculo.tipoEspecial && !!fila.datos.project && !!fila.datos.resp;
     return <span className="no-print" style={{ whiteSpace: 'nowrap' }}>
-      {vinculo && <> <a href={vinculo.url} target="_blank" rel="noopener noreferrer" title="Open Raven task">{vinculo.codigo}</a></>}
+      {vinculo && <> <EnlaceRaven tarea={vinculo} /></>}
       {!soloLectura && compatible && <> <button className="btn ghost sm"
         onClick={() => setAbierto({ banco, id: fila.id, vinculo })}>{vinculo ? 'Update Raven task' : 'Create Raven task'}</button></>}
     </span>;
@@ -91,7 +97,7 @@ function RavenEnsayo({ banco, id, vinculo, guardar, cerrar }: {
   return <Dialogo abierto ancho="wide" onCerrar={() => { if (!ocupado) cerrar(); }}>
     <section role="dialog" aria-modal="true" aria-labelledby="raven-ensayo-titulo">
       <h3 id="raven-ensayo-titulo">{titulo}</h3>
-      {tarea && <p><a href={tarea.url} target="_blank" rel="noopener noreferrer">Open {tarea.codigo} in Raven</a></p>}
+      {tarea && <p><EnlaceRaven tarea={tarea} texto={`Open ${tarea.codigo} in Raven`} /></p>}
       {resultado && <p role="status">{vinculo ? 'Raven task updated.' : 'Raven task linked.'}</p>}
       {error && <p role="alert">{error}</p>}
       {ocupado && <p role="status">Contacting Raven…</p>}

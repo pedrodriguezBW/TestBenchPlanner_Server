@@ -12,9 +12,9 @@ La integración se habilita en Planner en modo servidor con PostgreSQL. El naveg
 | Scheduled test date | Inicio real si existe. En un ensayo cerrado también se consulta su inicio histórico. En los demás casos se usa el inicio del motor de planificación y, si falta, el confirmado. |
 | Estimated hours | Duración nominal completa de Planner, incluidos los modos manual y por ciclos. Se convierte a horas y se redondea a seis decimales, la precisión que admite Raven. |
 | Test bench y Climate chamber | Planner usa el nombre del banco o su equivalencia. Si su Equipment Type es `Climatic Chamber` u `Oven`, Raven recibe la categoría **Climate chamber** y una cámara con el nombre del banco o su equivalencia. Raven valida ambos en el servicio configurado. |
-| Description | Resumen en inglés con ID de ensayo, proyecto, tipo, banco y Approval ID cuando existe. Raven permite editarlo y las actualizaciones desde Planner lo conservan. |
+| Description | Se usa **Comments** al crear la tarea, con el límite de 1000 caracteres de Raven. Si está vacío o solo contiene espacios, se usa el resumen en inglés con ID de ensayo, proyecto, tipo, banco y Approval ID cuando existe. Raven permite editar la descripción y las actualizaciones desde Planner la conservan. |
 
-La cantidad de piezas que Planner conserva para facturación tiene su propio significado. Los comentarios, las horas reales y los datos de facturación permanecen en Planner.
+La cantidad de piezas que Planner conserva para facturación tiene su propio significado. Los cambios posteriores en Comments, las horas reales y los datos de facturación permanecen en Planner.
 
 ## Configuración
 

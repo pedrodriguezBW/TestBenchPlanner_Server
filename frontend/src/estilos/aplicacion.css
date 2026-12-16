@@ -171,3 +171,26 @@ input.proj-historico{font-style:italic;color:var(--warn)}
 #proj-tabla tr[data-oficial] td{color:var(--text)}
 tr.proj-mal td{color:var(--danger)}
 tr.proj-aviso td{color:var(--warn)}
+
+.raven-task-link,
+.raven-task-link:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: .15em;
+  color: var(--turq2);
+  font-size: .85em;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.raven-task-link:hover,
+.raven-task-link:focus-visible {
+  text-decoration: underline;
+}
+
+.raven-task-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

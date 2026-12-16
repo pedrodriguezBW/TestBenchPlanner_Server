@@ -12,6 +12,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.env.MockEnvironment;
 
 import java.util.Optional;
@@ -74,8 +76,50 @@ class ServicioRavenTest {
     }
 
     @Test
+    void enviaLosComentariosComoDescripcionAlCrear() {
+        String comentarios = "Check coolant pressure.\nRepeat at nominal flow.";
+        ensayo.poner("comments", comentarios);
+        servicio().crear(BANCO, ID, ACTOR);
+        verify(raven).solicitar(eq("POST"), eq(ORIGEN), eq(""), eq(ACTOR.email()),
+                argThat(alta -> comentarios.equals(alta.path("descripcion").asText())));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " \t\n "})
+    void conservaElResumenCuandoLosComentariosEstanVacios(String comentarios) {
+        ensayo.poner("comments", comentarios);
+        servicio().crear(BANCO, ID, ACTOR);
+        String esperado = """
+                TestBenchPlanner test ensayo-1
+                Project: P1 - Oficial
+                Test type: Functional
+                Test bench: Equipo 07""";
+        verify(raven).solicitar(eq("POST"), eq(ORIGEN), eq(""), eq(ACTOR.email()),
+                argThat(alta -> esperado.equals(alta.path("descripcion").asText())));
+    }
+
+    @Test
+    void aceptaComentariosJustoEnElLimiteDeRaven() {
+        String comentarios = "x".repeat(1000);
+        ensayo.poner("comments", comentarios);
+        servicio().crear(BANCO, ID, ACTOR);
+        verify(raven).solicitar(eq("POST"), eq(ORIGEN), eq(""), eq(ACTOR.email()),
+                argThat(alta -> comentarios.equals(alta.path("descripcion").asText())));
+    }
+
+    @Test
+    void rechazaComentariosQueSuperanElLimiteSinSolicitarElAlta() {
+        ensayo.poner("comments", "x".repeat(1001));
+        var error = assertThrows(ServicioRaven.Fallo.class, () -> servicio().crear(BANCO, ID, ACTOR));
+        assertEquals(422, error.estado());
+        assertTrue(error.getMessage().contains("1000"));
+        verify(raven, never()).solicitar(eq("POST"), any(), anyString(), anyString(), any());
+    }
+
+    @Test
     void reconoceOvenYUsaLaEquivalenciaAlPrevisualizarYConfirmar() {
         tipoEquipo(" oven ");
+        ensayo.poner("comments", "Updated comments must stay in Planner.");
         entorno.withProperty("planner.raven.camaras.[" + BANCO + "]", "Raven Oven");
         entorno.withProperty("planner.raven.bancos.[" + BANCO + "]", "Banco convencional");
         vinculo = new VinculosRaven.Tarea(1, "TEST-1", "#/ticket/1");
@@ -83,9 +127,10 @@ class ServicioRavenTest {
         var previo = servicio.previsualizar(BANCO, ID, ACTOR);
         servicio.actualizar(BANCO, ID, ACTOR, previo);
         verify(raven).solicitar(eq("POST"), eq(ORIGEN), eq("/previsualizacion"), eq(ACTOR.email()),
-                argThat(campos -> corresponde(campos, "Cámara Climática", "Raven Oven")));
+                argThat(campos -> corresponde(campos, "Cámara Climática", "Raven Oven") && !campos.has("descripcion")));
         verify(raven).solicitar(eq("PUT"), eq(ORIGEN), eq(""), eq(ACTOR.email()),
-                argThat(cuerpo -> corresponde(cuerpo.path("campos"), "Cámara Climática", "Raven Oven")));
+                argThat(cuerpo -> corresponde(cuerpo.path("campos"), "Cámara Climática", "Raven Oven")
+                        && !cuerpo.has("descripcion") && !cuerpo.path("campos").has("descripcion")));
     }
 
     @Test

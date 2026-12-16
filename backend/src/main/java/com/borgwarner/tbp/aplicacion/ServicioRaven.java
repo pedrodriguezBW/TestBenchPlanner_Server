@@ -30,6 +30,7 @@ import java.util.regex.Pattern;
 @Service
 @ConditionalOnProperty(name = {"planner.raven.habilitada", "planner.servidor.activo"}, havingValue = "true")
 public class ServicioRaven {
+    private static final int MAX_DESCRIPCION_RAVEN = 1000;
     private static final String BANCO_CLIMATICO_RAVEN = "Cámara Climática";
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+");
 
@@ -181,11 +182,18 @@ public class ServicioRaven {
     }
 
     private static String descripcion(Ensayo ensayo, String banco) {
+        String comentarios = ensayo.texto("comments");
+        if (!comentarios.isBlank()) {
+            if (comentarios.length() > MAX_DESCRIPCION_RAVEN) {
+                throw new Fallo(422, "Shorten Comments to " + MAX_DESCRIPCION_RAVEN + " characters before creating the Raven task.");
+            }
+            return comentarios;
+        }
         String texto = "TestBenchPlanner test " + ensayo.id() + "\nProject: " + ensayo.texto("project")
                 + "\nTest type: " + ensayo.texto("type") + "\nTest bench: " + banco;
         String aprobacion = ensayo.texto("approvalId").strip();
         if (!aprobacion.isEmpty()) texto += "\nApproval ID: " + aprobacion;
-        return texto.substring(0, Math.min(1000, texto.length()));
+        return texto.substring(0, Math.min(MAX_DESCRIPCION_RAVEN, texto.length()));
     }
 
     private static Ensayo buscar(Vista vista, String banco, String id) {
