@@ -78,11 +78,11 @@ export const COLUMNAS: Record<string, Columna> = {
   },
   type: {
     cabecera: 'Test type', clase: 'wideid',
-    celda: ({ fila, editar }) => <Entrada campo="type" lista="dl-types" valor={fila.datos.type} marcador="type..." onCambio={(v) => editar('type', v)} />,
+    celda: ({ fila, editar }) => <Entrada campo="type" sugerencias valor={fila.datos.type} marcador="type..." onCambio={(v) => editar('type', v)} />,
   },
   responsible: {
     cabecera: 'Responsible',
-    celda: ({ fila, editar }) => <Entrada campo="resp" lista="dl-resp" valor={fila.datos.resp} marcador="name..." onCambio={(v) => editar('resp', v)} />,
+    celda: ({ fila, editar }) => <Entrada campo="resp" sugerencias valor={fila.datos.resp} marcador="name..." onCambio={(v) => editar('resp', v)} />,
   },
   project: {
     cabecera: 'Project', clase: 'wideproj',
@@ -103,7 +103,7 @@ export const COLUMNAS: Record<string, Columna> = {
       const clase = claseAprobacion(id, estadosAprobacion);
       return (
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          <Entrada campo="approvalId" lista="dl-ids" clase={clase} valor={id} marcador="ID..."
+          <Entrada campo="approvalId" sugerencias clase={clase} valor={id} marcador="ID..."
             titulo={clase === 'idok' ? 'Globally approved' : (id ? 'Not globally approved yet' : '')}
             onCambio={(v) => editar('approvalId', v)} />
           <button className="icbtn" title="Search / pick approval ID" onClick={abrirBuscadorAprobaciones}><Icono nombre="search" titulo="search" /></button>

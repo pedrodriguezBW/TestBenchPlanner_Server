@@ -1,3 +1,4 @@
+import { Sugerencias } from './bloques/banco/ListaOpciones';
 import { Icono, Marca } from './componentes/Icono';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { version as VERSION } from '../package.json';
@@ -116,8 +117,15 @@ export function App() {
     }
   };
 
+  const seccion = (clave: string) => {
+    if (bancos.includes(clave)) return 'planning';
+    if (clave.startsWith('__billing_')) return 'billing';
+    if (clave === '__resources__') return 'equipment';
+    if (['__dash__', '__resp__', '__kpihist__'].includes(clave)) return 'overview';
+    return 'configuration';
+  };
   const pestana = (clave: string, contenido: ReactNode) => (
-    <button type="button" aria-current={pantalla === clave ? "page" : undefined} key={clave} className={`tab ${pantalla === clave ? 'active' : ''}`} onClick={() => ir(clave)}>{contenido}</button>
+    <button data-section={seccion(clave)} type="button" aria-current={pantalla === clave ? "page" : undefined} key={clave} className={`tab ${pantalla === clave ? 'active' : ''}`} onClick={() => ir(clave)}>{contenido}</button>
   );
 
   return (
@@ -163,20 +171,20 @@ export function App() {
       {!foto && <Bienvenida sesion={sesion} />}
       <div className="layout">
         <nav className="side" id="side">
-          <div className="menu-sec" style={{ marginTop: 0, borderTop: 'none', paddingTop: 0 }}>Overview</div>
+          <div className="menu-sec" style={{ marginTop: 0, borderTop: 'none', paddingTop: 0 }} data-section="overview">Overview</div>
           {pestana('__dash__', <><Icono nombre="dashboard"/> Dashboard</>)}
           {pestana('__resp__', <><Icono nombre="user"/> By Responsible</>)}
           {pestana('__kpihist__', <><Icono nombre="chart"/> KPI History</>)}
           {vista && <MenuBancos vista={vista} pestana={pestana} />}
           {!foto && <>
-          <div className="grp-title">Additional Equipment</div>
+          <div className="grp-title" data-section="equipment">Additional Equipment</div>
           {pestana('__resources__', <><Icono nombre="equipment"/> List of Equipments</>)}
           {/* Facturación: módulo independiente de la planificación y de Settings. */}
-          <div className="grp-title">Billing</div>
+          <div className="grp-title" data-section="billing">Billing</div>
           {(esAdmin || esLabUser) && pestana('__billing_sheet__', <><Icono nombre="billing"/> Monthly sheet</>)}
           {pestana('__billing_registro__', <><Icono nombre="user"/> Tests by person</>)}
           {esAdmin && pestana('__billing_config__', <><Icono nombre="settings"/> Configuration</>)}
-          <div className="grp-title">Configuration</div>
+          <div className="grp-title" data-section="configuration">Configuration</div>
           {(esAdmin || esLabUser) && pestana('__benches__', <><Icono nombre="equipment"/> Test Benches</>)}
           {(esAdmin || esLabUser) && pestana('__areas__', <><Icono nombre="layers"/> Areas</>)}
           {(esAdmin || esLabUser) && pestana('__horario__', <><Icono nombre="clock"/> Test Calendar / Working Hours</>)}
@@ -190,10 +198,12 @@ export function App() {
           {esAdmin && pestana('__activity__', <><Icono nombre="activity"/> Activity log</>)}
           </>}
         </nav>
-        <main id="main" ref={principal}>
+        <main id="main" data-section={seccion(pantalla)} ref={principal}>
           {!vista && sincronizacion !== 'bloqueado' && <div className="empty">Conectando&hellip;</div>}
           {vista && bancos.includes(pantalla) && (
-            <div className="tbp-sin-marco"><VistaBanco banco={pantalla} onIrABanco={ir} /></div>
+            <Sugerencias.Provider value={{ type: TIPOS_DE_ENSAYO, resp: personas, project: proyectosUsados, approvalId: idsUsados }}>
+              <div className="tbp-sin-marco"><VistaBanco banco={pantalla} onIrABanco={ir} /></div>
+            </Sugerencias.Provider>
           )}
           {vista && pantalla === '__dash__' && <VistaDashboard />}
           {vista && pantalla === '__resp__' && <VistaResponsable />}
@@ -220,10 +230,6 @@ export function App() {
           {vista && pantalla === '__billing_config__' && (esAdmin ? <VistaConfiguracionFacturacion /> : <VistaDashboard />)}
         </main>
       </div>
-      <datalist id="dl-types">{TIPOS_DE_ENSAYO.map((t) => <option key={t} value={t} />)}</datalist>
-      <datalist id="dl-resp">{personas.map((p) => <option key={p} value={p} />)}</datalist>
-      <datalist id="dl-proj">{proyectosUsados.map((p) => <option key={p} value={p} />)}</datalist>
-      <datalist id="dl-ids">{idsUsados.map((p) => <option key={p} value={p} />)}</datalist>
       <Avisos />
       <DialogoConflicto />
     </div>
@@ -246,7 +252,7 @@ function MenuBancos({ vista, pestana }: { vista: Vista; pestana: (clave: string,
   const visibles = conCategorias.filter((c) => elegido === 'ALL' || c === elegido);
   return (
     <div className="menu-bancos">
-      <div className="menu-sec">Test benches</div>
+      <div className="menu-sec" data-section="planning">Test benches</div>
       {conCategorias.length > 0 && !fotoActiva() && (
         <select className="area-sel no-print" data-solo-nueva="" value={elegido} title="Show the benches of one area"
           onChange={(e) => setFiltro(e.target.value as 'ALL' | CodigoArea)}>

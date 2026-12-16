@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ListaOpciones, Sugerencias } from './ListaOpciones';
+import { normalizarBusqueda } from '../../utilidades/buscarProyectos';
+import { useContext, useId, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePlanificador } from '../../estado/Planificador';
 
 /*
@@ -24,12 +26,12 @@ export function texto(valor: unknown): string {
 }
 
 /** Caja de texto o número que avisa de cada cambio (como el evento «input» de la 4.9.4). */
-export function Entrada({ campo, valor, onCambio, tipo = 'text', lista, marcador, titulo, desactivado, clase, min, paso, estilo }: {
+export function Entrada({ campo, valor, onCambio, tipo = 'text', sugerencias, marcador, titulo, desactivado, clase, min, paso, estilo }: {
   campo: string;
   valor: unknown;
   onCambio: (v: string) => void;
   tipo?: 'text' | 'number';
-  lista?: string;
+  sugerencias?: boolean;
   marcador?: string;
   titulo?: string;
   desactivado?: boolean;
@@ -40,22 +42,71 @@ export function Entrada({ campo, valor, onCambio, tipo = 'text', lista, marcador
 }) {
   const { soloLectura } = usePlanificador();
   const [local, setLocal, foco] = useValorLocal(texto(valor));
-  // Con lista de sugerencias, al entrar se vacía el campo y su valor pasa al texto
-  // de ayuda para que Edge enseñe TODAS las opciones; si se sale sin escribir,
-  // vuelve el valor (focusin/focusout de la 4.9.4, v3.6).
+  const entrada = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const catalogos = useContext(Sugerencias);
+  const [abierto, abrir] = useState(false);
+  const [activo, activar] = useState(-1);
   const [anterior, setAnterior] = useState<string | null>(null);
-  return (
+  const visible = sugerencias && abierto && !soloLectura && !desactivado;
+  const palabras = visible ? normalizarBusqueda(local).split(' ') : [];
+  const resultados = visible ? (catalogos[campo] ?? []).filter(v => {
+    const nombre = normalizarBusqueda(v);
+    return palabras.every(p => nombre.includes(p));
+  }) : [];
+  const cambiar = (v: string) => {
+    setLocal(v);
+    onCambio(v);
+  };
+  const elegir = (v: string) => {
+    if (v !== texto(valor)) cambiar(v);
+    entrada.current?.blur();
+  };
+  return <>
     <input
-      type={tipo} data-f={campo} list={lista} placeholder={anterior ?? marcador} title={titulo} disabled={soloLectura || desactivado}
+      ref={entrada} type={tipo} data-f={campo} placeholder={anterior ?? marcador} title={titulo}
+      disabled={soloLectura || desactivado}
       className={clase} min={min} step={paso} style={estilo} value={local}
+      {...(sugerencias ? {
+        autoComplete: 'off', role: 'combobox', 'aria-autocomplete': 'list' as const,
+        'aria-expanded': !!visible, 'aria-controls': visible ? id : undefined,
+        'aria-activedescendant': visible && resultados[activo] ? id + '-' + activo : undefined,
+      } : {})}
       onFocus={() => {
         foco.onFocus();
-        if (lista && local !== '') { setAnterior(local); setLocal(''); }
+        if (!sugerencias) return;
+        abrir(true);
+        activar(-1);
+        if (local !== '') { setAnterior(local); setLocal(''); }
       }}
-      onBlur={() => { setAnterior(null); foco.onBlur(); }}
-      onChange={(e) => { setLocal(e.target.value); onCambio(e.target.value); }}
+      onBlur={() => { abrir(false); setAnterior(null); foco.onBlur(); }}
+      onChange={e => { activar(-1); cambiar(e.target.value); }}
+      onKeyDown={e => {
+        if (!visible || e.nativeEvent.isComposing) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          activar(e.key === 'ArrowDown' ? Math.min(activo + 1, resultados.length - 1) : Math.max(0, activo - 1));
+        } else if (e.key === 'Enter' && resultados[activo]) {
+          e.preventDefault();
+          elegir(resultados[activo]);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          entrada.current?.blur();
+        }
+      }}
     />
-  );
+    {visible && <ListaOpciones id={id} entrada={entrada} activo={activo} activar={activar} elegir={elegir}
+      ancho={campo === 'project' ? 460 : 240}
+      opciones={resultados.map(v => {
+        const separador = campo === 'project' ? v.indexOf(' - ') : -1;
+        return separador > 0
+          ? { valor: v, codigo: v.slice(0, separador), nombre: v.slice(separador + 3) }
+          : { valor: v, nombre: v };
+      })}>
+      {!resultados.length && <div className="pie">No suggestions</div>}
+    </ListaOpciones>}
+  </>;
 }
 
 export function Selector({ campo, valor, opciones, onCambio, desactivado, titulo, estilo }: {

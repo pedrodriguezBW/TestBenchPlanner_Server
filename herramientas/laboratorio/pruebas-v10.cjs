@@ -31,6 +31,27 @@ async function comprobar(p, base, tema) {
   assert.equal(await p.locator('.bc-hit').getAttribute('data-banco'), 'Banco QA');
   await ir('Banco QA');
   if (tema === 'light') await boton('Add test').click();
+  const tipo = p.locator('tr[data-id] input[data-f=type]').first();
+  await tipo.click();
+  const lista = p.getByRole('listbox');
+  await lista.getByRole('option', { name: 'Thermal Fatigue' }).waitFor();
+  await capturar('Tipos de ensayo');
+  await tipo.fill('therm fat');
+  await tipo.press('ArrowDown');
+  await tipo.press('Enter');
+  assert.equal(await tipo.inputValue(), 'Thermal Fatigue');
+  await p.locator('tr[data-id] input[data-f=resp]').first().click();
+  await lista.getByRole('option', { name: 'Laboratorio' }).click();
+  await tipo.click();
+  await tipo.press('Escape');
+  assert.equal(await tipo.inputValue(), 'Thermal Fatigue');
+  const inputs = p.locator('tr[data-id] select[data-f=inputs]').first();
+  await inputs.click();
+  await p.waitForFunction(() => document.querySelector('select[data-f=inputs]').matches(':open'));
+  await capturar('Inputs');
+  await p.keyboard.press('Escape');
+  await inputs.selectOption('yes');
+  assert.equal(await inputs.inputValue(), 'yes');
   await boton('Additional fields').click();
   const campos = p.locator('.record-grid');
   await campos.locator('[data-f=comments]').fill('QA ' + tema);
@@ -42,6 +63,11 @@ async function comprobar(p, base, tema) {
   await boton('Test record').click();
   assert.equal(await p.locator('.modal .record-field').count(), 34);
   await capturar('Ficha');
+  const responsable = p.locator('.modal input[data-f=resp]');
+  assert.equal(await responsable.inputValue(), 'Laboratorio');
+  await responsable.click();
+  await lista.getByRole('option', { name: 'Laboratorio' }).waitFor();
+  await responsable.press('Escape');
   assert.equal(await p.locator('.modal [data-f=comments]').inputValue(), 'QA ' + tema);
   await p.locator('.modal [data-f=comments]').fill('Ficha ' + tema);
   await p.locator('.modal .queue-head button').click();
@@ -106,7 +132,7 @@ async function main() {
   const escribir = (nombre, datos) => fs.writeFile(path.join(escenario, nombre + '.json'), JSON.stringify(datos));
   await escribir('planner', []);
   await escribir('usuarios', [{ title: 'Laboratorio', email: 'laboratorio@ejemplo.local', role: 'admin' }]);
-  await escribir('configuracion', { responsibles: [], projects: [], benches: [
+  await escribir('configuracion', { responsibles: ['Laboratorio'], projects: [], benches: [
     { name: 'Banco QA', groupKey: 'qa', groupName: 'Validación', dot: '#4578aa', org: 'BW', area: 'THERMAL' },
   ] });
   const jar = path.resolve(__dirname, '../../backend/target/testbenchplanner.jar');

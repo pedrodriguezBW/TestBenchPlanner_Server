@@ -203,3 +203,120 @@ table.work.compacta td[data-col=status] select[data-mstate] { background:color-m
   header.topbar { gap:8px; flex-wrap:wrap }
   .topbar .wordmark { min-height:54px }
 }
+
+/* El color de sección acompaña al menú y al contenido. Los estados de ensayo
+   y las series de las gráficas conservan su propia escala. */
+:root {
+  --overview:#197d78; --planning:#306daf; --equipment:#9b641d;
+  --billing:#7355ac; --configuration:#35638e;
+  --menu-shadow:0 12px 30px #06273b26,0 2px 6px #06273b12;
+}
+:root[data-theme=dark], nav.side {
+  --overview:#56dfc6; --planning:#83bbff; --equipment:#efbc79;
+  --billing:#bea4ff; --configuration:#89cedd;
+}
+:root[data-theme=dark] { --menu-shadow:0 12px 32px #0006 }
+[data-section=overview] { --section:var(--overview) }
+[data-section=planning] { --section:var(--planning) }
+[data-section=equipment] { --section:var(--equipment) }
+[data-section=billing] { --section:var(--billing) }
+[data-section=configuration] { --section:var(--configuration) }
+@media screen {
+  header.topbar {
+    background:linear-gradient(110deg,var(--top) 38%,color-mix(in srgb,var(--accent) 6%,var(--top)));
+    box-shadow:0 2px 10px #0426360c;
+  }
+  nav.side,.topbar .wordmark { background-color:color-mix(in srgb,var(--side) 80%,#193962) }
+  nav.side { background-image:linear-gradient(160deg,#078b8026,transparent 36%,#50448b29); --line:#ffffff1a }
+  .side :is(.menu-sec,.grp-title)[data-section] { color:var(--section); display:flex; align-items:center; gap:7px }
+  .side [data-section]:is(.menu-sec,.grp-title)::before {
+    content:""; width:4px; height:11px; border-radius:3px; background:currentColor;
+  }
+  nav .tab .ico { color:var(--section) }
+  nav .tab:hover { background:#ffffff0d }
+  nav .tab.active {
+    background:linear-gradient(100deg,#26c9ac40,#26c9ac12);
+    color:#e4fffa; box-shadow:inset 3px 0 #53e2c7;
+  }
+  nav .tab.active .ico { color:#62e9cf }
+  .side .area-title { background:#ffffff08; border-radius:6px }
+  .side .area-title:hover { background:#ffffff14 }
+  main[data-section] {
+    --tint:color-mix(in srgb,var(--section) 8%,var(--surface));
+    --stripe:color-mix(in srgb,var(--section) 4%,var(--surface));
+    background:linear-gradient(155deg,color-mix(in srgb,var(--section) 9%,var(--bg)),transparent 440px),var(--bg);
+  }
+  main :is(.eyebrow,.holiday-kicker,h2>.ico,.bc-stage-label,.record-grid h4) { color:var(--section) }
+  main :is(.card,.kpi-block,.holiday-calendar,.holiday-agenda,.holiday-actions,.week-nav,.fac-head) {
+    box-shadow:0 3px 10px #05243b08;
+  }
+  main :is(.week-nav,.holiday-toolbar,.bc-catbar,.record-grid,.fac-head,.sec>.tools,.cfg-tools) {
+    background:linear-gradient(105deg,var(--tint),var(--surface)); border:1px solid var(--line); border-radius:9px;
+  }
+  main .fac-head { padding:12px }
+  main .rzcard,main .bs-pane.bot>.card,main .modal,main .v9-about {
+    background:linear-gradient(165deg,var(--tint),transparent 145px),var(--surface);
+    border-top:2px solid color-mix(in srgb,var(--section) 55%,var(--line));
+  }
+  main .kpi-block { background:linear-gradient(120deg,var(--accent-bg),var(--surface) 66%) }
+  main .kpi-block+.kpi-block {
+    border-top-color:var(--planning);
+    background:linear-gradient(120deg,color-mix(in srgb,var(--planning) 11%,var(--surface)),var(--surface) 66%);
+  }
+  main .kpi-block+.kpi-block .kpi-block-h span { background:var(--surface) }
+  .kpi-block .kpi:first-child .ico { color:var(--planning) }
+  .kpi-block .green .ico { color:var(--green) }
+  .kpi-block .bad .ico { color:var(--red) }
+  main :is(table.lst,table.done,table.dash,table.fac,table.work) thead th,
+  main .bench-time>.periods,main .gantt .g-month { background:var(--tint); color:var(--ink) }
+  main table.work .queue-groups th { color:var(--section); background:color-mix(in srgb,var(--section) 15%,var(--surface)) }
+  main table.work .queue-groups th:nth-child(even) { background:var(--accent-bg); color:var(--accent) }
+  main :is(table.lst,table.done,table.dash) tbody tr:nth-child(even):not(:hover,:only-child,.bc-hit,[class]) { background:var(--stripe) }
+  main .bc-stage-label i { background:var(--tint); color:var(--section) }
+  main .bc-area-card:not(.chosen) .bc-area-icon { background:var(--tint); color:var(--section) }
+  main .v9-highlights>div { background:linear-gradient(110deg,var(--stripe),var(--surface)) }
+  main .v9-highlights>div:nth-child(3n+1) .ico { color:var(--planning) }
+  main .v9-highlights>div:nth-child(3n) .ico { color:var(--billing) }
+}
+
+/* Listas editables y opciones cerradas. El navegador mantiene la selección,
+   el teclado y el valor de los select, incluso al abrirlos en una ventana modal. */
+.proj-combo-lista {
+  box-shadow:var(--menu-shadow); border-color:color-mix(in srgb,var(--accent) 28%,var(--line));
+  overscroll-behavior:contain; scrollbar-color:var(--muted) var(--surface);
+}
+.proj-combo-lista .opt { align-items:center; min-height:27px }
+.proj-combo-lista .opt.on,.proj-combo-lista .opt:hover {
+  background:var(--accent-bg); color:var(--ink); box-shadow:inset 3px 0 var(--accent);
+}
+.proj-combo-lista .opt.on span:only-child { color:var(--accent); font-weight:600 }
+table.work input[role=combobox]:focus, main select:focus-visible {
+  outline:2px solid var(--accent); outline-offset:2px; border-color:var(--accent);
+}
+@supports (appearance:base-select) {
+  main select:not([multiple],[size]), main select:not([multiple],[size])::picker(select) {
+    appearance:base-select;
+  }
+  main select:not([multiple],[size]) {
+    align-items:center; gap:5px; cursor:pointer; font-family:inherit;
+  }
+  main select:disabled { cursor:not-allowed }
+  main select::picker-icon { color:var(--accent); font-size:10px; align-self:center }
+  main select:open { outline:2px solid var(--accent); outline-offset:2px }
+  main select::picker(select) {
+    background:var(--surface); color:var(--ink); box-shadow:var(--menu-shadow);
+    border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line)); border-radius:8px;
+    min-width:min(100%,max(anchor-size(width),145px)); max-width:calc(100vw - 12px);
+    max-height:min(330px,50vh); overflow:auto; overscroll-behavior:contain;
+    margin-block:3px; padding:4px 0; scrollbar-color:var(--muted) var(--surface);
+  }
+  main select option {
+    font:400 12px 'Segoe UI',system-ui,sans-serif; padding:5px 10px; min-height:27px;
+    color:var(--ink); background:var(--surface); cursor:pointer; white-space:normal;
+  }
+  main select option:checked { color:var(--accent); font-weight:650 }
+  main select option:is(:hover,:focus-visible) {
+    background:var(--accent-bg); box-shadow:inset 3px 0 var(--accent); outline:0;
+  }
+  main select option:disabled { color:var(--muted); cursor:not-allowed }
+}
