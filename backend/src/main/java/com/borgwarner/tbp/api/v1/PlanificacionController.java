@@ -52,6 +52,8 @@ public class PlanificacionController {
     private final ServicioSesion sesion;
     private final Reloj reloj;
     private final ServicioConfiguracionBancos configuracionBancos;
+    @org.springframework.beans.factory.annotation.Value("${planner.raven.habilitada:false}")
+    private boolean integracionRaven;
     private final GeneradorIds ids = GeneradorIds.aleatorio();
 
     private final EstadoConexion conexion;
@@ -80,6 +82,7 @@ public class PlanificacionController {
         salida.put("email", u.email()).put("nombre", u.displayName()).put("responsable", u.responsibleName())
                 .put("rol", u.rol()).put("esAdmin", u.esAdmin()).put("soloLectura", u.soloLectura());
         if (modoServidor) {
+            if (integracionRaven) salida.put("integracionRaven", true);
             salida.put("modoServidor", true); // solo en el servidor: fuera de él la respuesta no cambia
         }
         return conCopia(salida);

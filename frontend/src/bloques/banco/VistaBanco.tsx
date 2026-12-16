@@ -1,3 +1,4 @@
+import { useRavenBanco } from './RavenEnsayo';
 import { useEffect, useRef, useState, type MouseEvent as EventoRaton } from 'react';
 import { apiHorarios } from '../../api/horarios';
 import type { AvisosHorario, FilaEnsayo } from '../../api/tipos';
@@ -23,7 +24,7 @@ import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
 const MIN_TABLA = 140;
 
 export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (banco: string) => void }) {
-  const { vista, operar, editarCampo, estadosAprobacion, proyectos, catalogoOficial, mostrarMensaje, soloLectura } = usePlanificador();
+  const { vista, operar, editarCampo, estadosAprobacion, proyectos, catalogoOficial, mostrarMensaje, soloLectura, sesion } = usePlanificador();
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [cierre, setCierre] = useState<DatosCierre | null>(null);
   const [verCerrados, setVerCerrados] = useState(false);
@@ -33,6 +34,8 @@ export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (
   const contenedor = useRef<HTMLDivElement>(null);
   // Working Hours (D59): ensayos con horario que anula su Weekend y bancos que facturan por piezas (columna Pieces).
   const [avisosHorario, setAvisosHorario] = useState<AvisosHorario | null>(null);
+
+  const raven = useRavenBanco(banco, !!sesion?.integracionRaven, soloLectura, vista);
 
   // Cambiar de banco limpia la selección (como en la 4.9.4).
   useEffect(() => { setSeleccion(new Set()); }, [banco]);
@@ -77,6 +80,7 @@ export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (
   const tituloEnsayo = (f: FilaEnsayo) => `${f.datos.project || f.datos.type || ''}${f.datos.type && f.datos.project ? ' \u00b7 ' + f.datos.type : ''}`;
 
   const acciones: AccionesFila = {
+    raven: raven.accion,
     editar: (f, campo, valor) => editarCampo(banco, f.id, campo, valor),
     comprometer: (f) => void operar(banco, 'comprometer', { id: f.id }, [f.id]),
     deshacerCompromiso: (f) => {
@@ -199,7 +203,9 @@ export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (
       </div>
       <ListaCerrados banco={banco} vista={vista} abierto={verCerrados} onCerrar={() => setVerCerrados(false)}
         onCorregir={(b, f) => setCierre({ banco: b, id: f.id, correccion: true, titulo: tituloEnsayo(f) })}
-        onReutilizado={(b) => onIrABanco(b)} />
+        onReutilizado={(b) => onIrABanco(b)}
+        raven={(b, fila) => b === banco ? raven.accion(fila) : null} />
+      {raven.dialogo}
       {/* Va después de la lista de cerrados: «✎ Corregir» se abre encima de ella, como en la 4.9.4. */}
       <VentanaCierre datos={cierre} onCerrar={() => setCierre(null)} />
       <SelectorRecursos banco={banco} id={recursosPara} onCerrar={() => setRecursosPara(null)} />

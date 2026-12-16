@@ -54,6 +54,10 @@ public interface AlmacenCatalogos {
         return java.util.Set.of();
     }
 
+    default java.util.Optional<String> numeroOficial(String etiqueta) {
+        return java.util.Optional.empty();
+    }
+
     /** D70: lee el Excel oficial y dice qué haría la importación, sin escribir nada. */
     default ObjectNode previsualizarCatalogoOficial(String fichero, byte[] contenido) {
         throw new ReglaNoCumplida(CATALOGO_OFICIAL_NO_DISPONIBLE);

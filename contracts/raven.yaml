@@ -1,0 +1,123 @@
+openapi: 3.0.3
+info:
+  title: Planner Raven integration
+  version: 1.0.0
+security:
+  - PlannerSession: []
+paths:
+  /api/v1/raven/bancos/{banco}:
+    parameters:
+      - $ref: '#/components/parameters/Banco'
+    get:
+      operationId: plannerRavenLinks
+      responses:
+        '200':
+          description: Existing links keyed by trial ID, from Planner's database.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/Link'
+        '403': { description: Access denied. }
+        '404': { description: Integration disabled. }
+  /api/v1/raven/bancos/{banco}/ensayos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Banco'
+      - $ref: '#/components/parameters/Ensayo'
+    post:
+      operationId: plannerCreateRavenTask
+      responses:
+        '200':
+          description: Created or previously linked task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '403': { description: Access denied. }
+        '404': { description: Trial or task not accessible, or integration disabled. }
+        '409': { description: Trial moved or changed. }
+        '422': { description: Missing or invalid catalog mapping or invalid trial. }
+        '503': { description: Raven unavailable. Retry the same trial. }
+    put:
+      operationId: plannerUpdateRavenTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, origen]
+              properties:
+                revision: { type: string, pattern: '^[a-f0-9]{64}$' }
+                origen: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        '200':
+          description: Task link after update.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '403': { description: Access denied. }
+        '404': { description: Trial or task not accessible, or integration disabled. }
+        '409': { description: Review the preview again. }
+        '422': { description: Invalid mapping or task state. }
+        '503': { description: Raven unavailable. }
+  /api/v1/raven/bancos/{banco}/ensayos/{id}/previsualizacion:
+    parameters:
+      - $ref: '#/components/parameters/Banco'
+      - $ref: '#/components/parameters/Ensayo'
+    post:
+      operationId: plannerPreviewRavenTask
+      responses:
+        '200':
+          description: Current link and proposed field changes, bound to both sides' current state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [vinculo, diferencias, revision, origen]
+                properties:
+                  vinculo:
+                    $ref: '#/components/schemas/Link'
+                  revision: { type: string }
+                  origen: { type: string }
+                  diferencias:
+                    type: array
+                    items:
+                      type: object
+                      required: [campo, antes, despues]
+                      properties:
+                        campo: { type: string }
+                        antes: { type: string }
+                        despues: { type: string }
+        '403': { description: Access denied. }
+        '404': { description: Trial or task not accessible, or integration disabled. }
+        '409': { description: Trial moved or changed. }
+        '422': { description: Invalid mapping or task state. }
+        '503': { description: Raven unavailable. }
+components:
+  securitySchemes:
+    PlannerSession:
+      type: apiKey
+      in: cookie
+      name: TBP_SESION
+  parameters:
+    Banco:
+      name: banco
+      in: path
+      required: true
+      schema: { type: string }
+    Ensayo:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Link:
+      type: object
+      required: [id, codigo, url]
+      properties:
+        id: { type: integer, format: int64 }
+        codigo: { type: string }
+        url: { type: string, format: uri }

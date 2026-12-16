@@ -371,6 +371,12 @@ public class CatalogosPostgres implements AlmacenCatalogos {
     }
 
     @Override
+    public java.util.Optional<String> numeroOficial(String etiqueta) {
+        var proyecto = proyectosOficiales().get(etiqueta);
+        return proyecto == null ? java.util.Optional.empty() : java.util.Optional.of((String) proyecto.get("numero_proyecto"));
+    }
+
+    @Override
     public ObjectNode previsualizarCatalogoOficial(String fichero, byte[] contenido) {
         return catalogoOficial.previsualizar(fichero, contenido);
     }

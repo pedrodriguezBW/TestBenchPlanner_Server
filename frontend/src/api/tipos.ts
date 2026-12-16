@@ -157,6 +157,7 @@ export interface Sesion {
   copiaSinConexion?: string;
   /** Hito S2: la aplicación corre en el servidor y es compartida (sin /clasico ni datos «de este PC»). */
   modoServidor?: boolean;
+  integracionRaven?: boolean;
 }
 
 /** Estado de la cuenta (contraseña) de una persona de Users/Rights Management (modo servidor, hito S3). */

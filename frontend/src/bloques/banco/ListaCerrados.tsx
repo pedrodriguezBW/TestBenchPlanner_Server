@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { FilaEnsayo, Vista } from '../../api/tipos';
 import { Dialogo } from '../../componentes/Dialogo';
 import { usePlanificador } from '../../estado/Planificador';
@@ -9,13 +9,14 @@ import { etiquetaDuracion } from '../../utilidades/textos';
  * Ensayos cerrados (renderDoneList): búsqueda, ámbito «este banco / todos»,
  * y las acciones Reutilizar, ✎ Corregir (solo Admin), Restaurar y Borrar.
  */
-export function ListaCerrados({ banco, vista, abierto, onCerrar, onCorregir, onReutilizado }: {
+export function ListaCerrados({ banco, vista, abierto, onCerrar, onCorregir, onReutilizado, raven }: {
   banco: string;
   vista: Vista;
   abierto: boolean;
   onCerrar: () => void;
   onCorregir: (banco: string, fila: FilaEnsayo) => void;
   onReutilizado: (banco: string) => void;
+  raven?: (banco: string, fila: FilaEnsayo) => ReactNode;
 }) {
   const { sesion, operar } = usePlanificador();
   const [busqueda, setBusqueda] = useState('');
@@ -68,6 +69,7 @@ export function ListaCerrados({ banco, vista, abierto, onCerrar, onCorregir, onR
                       <button className="btn ghost sm ed" onClick={() => void operar(b, 'restaurar', { id: fila.id }, [fila.id])}>&#8617; Restore</button>{' '}
                       <button className="dl ed" title="Delete permanently"
                         onClick={() => { if (window.confirm('Delete permanently?')) void operar(b, 'borrar', { id: fila.id }, [fila.id]); }}>&#128465;</button>
+                      {raven?.(b, fila)}
                     </td>
                   </tr>
                 );

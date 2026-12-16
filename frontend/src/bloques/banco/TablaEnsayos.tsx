@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent as EventoRaton } from 'react';
+import { useRef, useState, type MouseEvent as EventoRaton, type ReactNode } from 'react';
 import type { AvisosHorario, FilaEnsayo } from '../../api/tipos';
 import { usePreferencia } from '../../utilidades/preferencias';
 import { COLUMNAS, ordenColumnas, type ContextoCelda } from './columnas';
@@ -22,6 +22,7 @@ export interface AccionesFila {
   aplicarSugerencia: (fila: FilaEnsayo) => void;
   abrirBuscadorAprobaciones: (fila: FilaEnsayo) => void;
   abrirRecursos: (fila: FilaEnsayo) => void;
+  raven?: (fila: FilaEnsayo) => ReactNode;
   soltar: (origen: string, destino: string) => void;
 }
 
@@ -169,6 +170,7 @@ export function TablaEnsayos({ banco, filas, hoy, estadosAprobacion, seleccion, 
                     onDragStart={esPrioridad && !soloLectura ? (e) => { filaArrastrada.current = fila.id; e.dataTransfer.setData('text/plain', fila.id); } : undefined}
                     onDragEnd={esPrioridad && !soloLectura ? () => setFilaDestino(null) : undefined}>
                     {col.celda(contexto)}
+                    {clave === 'actions' && acciones.raven?.(fila)}
                   </td>
                 );
               })}
