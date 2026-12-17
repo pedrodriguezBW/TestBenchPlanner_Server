@@ -341,11 +341,9 @@ table.work input[role=combobox]:focus, main select:focus-visible {
   table.work .icbtn.del { color:var(--red) }
   table.work .icbtn:hover:enabled { background:color-mix(in srgb,currentColor 13%,var(--surface)) }
   table.work .record-actions .btn[aria-expanded=true] { background:var(--accent-bg); color:var(--accent); border-color:currentColor }
-  table.work.compacta td.record-actions, table.work.compacta thead tr th:last-child {
-    position:sticky; right:0; z-index:2; box-shadow:-1px 0 var(--line); background-color:var(--surface);
-  }
-  table.work.compacta thead tr th:last-child { z-index:21 }
-  table.work.compacta td[data-col] :focus { scroll-margin-right:310px }
+  table.work [data-c=prog] { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; vertical-align:middle }
+  table.work [data-c=prog] progress { width:64px; flex:none; margin:0 }
+  table.work [data-c=prog] .np-warn { display:inline-flex; align-items:center; gap:2px }
   table.work.compacta tr.test-detail>td { padding:0; background:var(--surface2) }
   .detail-content { position:sticky; left:0; width:100cqi; border-left:3px solid var(--accent); box-sizing:border-box }
   table.work td.act { text-align:left }
@@ -365,18 +363,19 @@ table.work input[role=combobox]:focus, main select:focus-visible {
   table.work .state-control .sug-badge { margin:0; display:inline-flex; align-items:center; gap:3px; height:28px; font-size:12px }
   /* El ancho guardado es un mínimo. El contenido intrínseco de cada celda
      sigue participando en el cálculo de la tabla al editar o reordenar. */
-  table.work:not(.compacta) { width:max-content; min-width:100% }
-  table.work:not(.compacta) :is(th,td)[data-col] { white-space:nowrap; width:auto }
-  table.work:not(.compacta) th.colh { padding-right:14px }
-  table.work:not(.compacta) th:is(.wideproj,.wideid,.widecomm) { min-width:0 }
-  table.work:not(.compacta) td[data-col]:not(.widecomm) :is(input:not([type=checkbox]),select) {
+  main table.work { width:max-content; min-width:100% }
+  main table.work :is(th,td)[data-col] { white-space:nowrap; width:auto }
+  main table.work thead th { white-space:nowrap }
+  main table.work th.colh { padding-right:14px }
+  main table.work:not(.compacta) th:is(.wideproj,.wideid,.widecomm) { min-width:0 }
+  main table.work td[data-col]:not(.widecomm) :is(input:not([type=checkbox]),select) {
     field-sizing:content; min-width:max-content; max-width:none; padding-inline:8px;
   }
-  table.work:not(.compacta) td[data-col] input[type=number] { padding-right:20px }
-  table.work:not(.compacta) td.widecomm input { min-width:0; width:100%; text-overflow:ellipsis }
-  table.work:not(.compacta) th.widecomm:not([style]) { min-width:260px }
-  table.work:not(.compacta) td[data-col=approvalId] input { flex:1 0 auto; width:auto }
-  table.work:not(.compacta) td[data-col=progPct] { min-width:110px }
+  main table.work td[data-col] input[type=number] { padding-right:20px }
+  main table.work td.widecomm input { min-width:0; width:100%; text-overflow:ellipsis }
+  main table.work th.widecomm:not([style]) { min-width:260px }
+  main table.work td[data-col=approvalId] input { flex:1 0 auto; width:auto }
+  main table.work td[data-col=progPct] { min-width:110px }
   table.work .raven-actions .btn {
     font-size:13px; padding-inline:10px; color:var(--on-accent); background:var(--accent); border-color:var(--accent);
   }
@@ -408,7 +407,6 @@ table.work input[role=combobox]:focus, main select:focus-visible {
     .test-detail [data-group=durMode] .record-fields { grid-template-columns:repeat(8,minmax(0,1fr)); column-gap:6px }
   }
   @container ensayos (width < 530px) {
-    table.work.compacta td.record-actions, table.work.compacta thead tr th:last-child { position:static }
     .test-detail .record-grid { grid-template-columns:minmax(0,1fr) }
     .test-detail [data-group=durMode] { grid-column:auto }
     .test-detail [data-group=durMode] .record-fields { grid-template-columns:repeat(auto-fit,minmax(88px,1fr)) }

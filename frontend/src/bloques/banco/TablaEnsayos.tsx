@@ -148,7 +148,6 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
     const mover = (ev: MouseEvent) => {
       ancho = Math.max(40, Math.round(inicioAncho + ev.clientX - inicioX));
       th.style.minWidth = `${ancho}px`;
-      if (compacta) th.style.width = th.style.maxWidth = th.style.minWidth;
     };
     const soltar = () => {
       document.removeEventListener('pointermove', mover);
@@ -172,21 +171,23 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
       <thead ref={cabecera}>
         <tr className="queue-groups">
           <th className="selcol" />
+          {compacta && <th>{!soloLectura ? 'Actions' : 'Details'}</th>}
           {tramos.map((t, i) => <th key={i} colSpan={t.ancho}>{t.titulo}</th>)}
-          <th>{compacta && !soloLectura ? 'Actions' : 'Details'}</th>
+          {!compacta && <th>Details</th>}
         </tr>
         <tr>
           <th className="selcol">
             <input type="checkbox" id="selall" title="Select all" checked={todasSeleccionadas}
               onChange={(e) => onSeleccion(e.target.checked ? new Set(filas.map((f) => f.id)) : new Set())} />
           </th>
+          {compacta && <th>{!soloLectura ? 'Test controls & details' : 'Details'}</th>}
           {orden.map((clave) => {
             const c = COLUMNAS[clave];
             const ancho = anchos[clave];
             return (
               <th key={clave} data-col={clave}
                 className={['colh', c.clase, columnaArrastrada === clave && 'coldrag', columnaDestino === clave && 'colover'].filter(Boolean).join(' ')}
-                style={ancho ? (compacta ? { width: ancho, minWidth: ancho, maxWidth: ancho } : { minWidth: ancho }) : undefined}
+                style={ancho ? { minWidth: ancho } : undefined}
                 onDragOver={(e) => { if (columnaArrastrada) { e.preventDefault(); setColumnaDestino(clave); } }}
                 onDragLeave={() => setColumnaDestino(null)}
                 onDrop={(e) => { e.preventDefault(); if (columnaArrastrada) moverColumna(columnaArrastrada, clave); setColumnaArrastrada(null); setColumnaDestino(null); }}>
@@ -198,7 +199,7 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
               </th>
             );
           })}
-          <th>{compacta && !soloLectura ? 'Test controls & details' : 'Details'}</th>
+          {!compacta && <th>Details</th>}
         </tr>
       </thead>
       <tbody id="tb">
@@ -229,6 +230,24 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
             abrirRecursos: () => acciones.abrirRecursos(fila),
           };
           const abierta = abiertas.includes(fila.id);
+          const controles = (
+            <td className="record-actions">
+              <div className="record-buttons">
+                {compacta && !soloLectura && <span className="row-tools no-print" role="group" aria-label="Test actions">
+                  {COLUMNAS.actions.celda(contexto)}
+                  {acciones.raven?.(fila)}
+                </span>}
+                {compacta && <button className="btn ghost sm" aria-label="Additional fields" title={abierta ? 'Hide additional fields' : 'Show additional fields'} aria-expanded={abierta}
+                  onClick={e => {
+                    pendiente.current = abierta ? null : e.currentTarget.closest('tr');
+                    setAbiertas(abierta ? abiertas.filter(id => id !== fila.id) : [...abiertas, fila.id]);
+                  }}>
+                  <Icono nombre={abierta ? 'collapse' : 'expand'} />
+                </button>}
+                <button className="btn ghost sm" aria-label="Test record" title="Open full test record" onClick={() => setFicha(fila.id)}><Icono nombre="record" /></button>
+              </div>
+            </td>
+          );
           return (
             <Fragment key={fila.id}>
             <tr data-id={fila.id} data-estado={c.estado} className={clases}
@@ -249,6 +268,7 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
                   onSeleccion(nueva);
                 }} />
               </td>
+              {compacta && controles}
               {orden.map((clave) => {
                 const col = COLUMNAS[clave];
                 const esPrioridad = clave === 'prio';
@@ -264,22 +284,7 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
                   </td>
                 );
               })}
-              <td className="record-actions">
-                <div className="record-buttons">
-                  {compacta && !soloLectura && <span className="row-tools no-print" role="group" aria-label="Test actions">
-                    {COLUMNAS.actions.celda(contexto)}
-                    {acciones.raven?.(fila)}
-                  </span>}
-                  {compacta && <button className="btn ghost sm" aria-label="Additional fields" title={abierta ? 'Hide additional fields' : 'Show additional fields'} aria-expanded={abierta}
-                    onClick={e => {
-                      pendiente.current = abierta ? null : e.currentTarget.closest('tr');
-                      setAbiertas(abierta ? abiertas.filter(id => id !== fila.id) : [...abiertas, fila.id]);
-                    }}>
-                    <Icono nombre={abierta ? 'collapse' : 'expand'} />
-                  </button>}
-                  <button className="btn ghost sm" aria-label="Test record" title="Open full test record" onClick={() => setFicha(fila.id)}><Icono nombre="record" /></button>
-                </div>
-              </td>
+              {!compacta && controles}
             </tr>
             {compacta && abierta && <tr className="test-detail"><td colSpan={orden.length + 2}>
               <div className="detail-content">

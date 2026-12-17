@@ -56,6 +56,29 @@ async function comprobar(p, base, tema) {
   assert.equal(await p.locator('td.record-actions .test-actions button').count(), 3);
   await boton('Additional fields').click();
   const campos = p.locator('.record-grid');
+  const comprobarFila = async () => {
+    const errores = await p.locator('table.work').evaluate(tabla => {
+      const fila = tabla.querySelector('tr[data-id]');
+      const fallos = [];
+      for (const celda of fila.cells) {
+        const siguiente = celda.nextElementSibling;
+        if (siguiente && celda.getBoundingClientRect().right > siguiente.getBoundingClientRect().left + 1)
+          fallos.push('Solapamiento en ' + celda.dataset.col);
+      }
+      const titulo = tabla.querySelector('th[data-col=progPct] .colh-lbl');
+      if (titulo.getClientRects().length !== 1) fallos.push('Cabecera de progreso partida');
+      const progreso = fila.querySelector('[data-c=prog]');
+      const barra = progreso.querySelector('progress').getBoundingClientRect();
+      const texto = document.createRange();
+      texto.selectNodeContents(progreso.querySelector('progress').nextSibling);
+      const porcentaje = texto.getBoundingClientRect();
+      if (porcentaje.left < barra.right || porcentaje.top >= barra.bottom || porcentaje.bottom <= barra.top)
+        fallos.push('Porcentaje fuera de línea');
+      return fallos;
+    });
+    assert.deepEqual(errores, []);
+  };
+  await comprobarFila();
   await campos.locator('[data-f=comments]').fill('QA ' + tema);
   await campos.locator('[data-f=durManual]').fill('4');
   await campos.locator('[data-f=durManual]').blur();
@@ -91,6 +114,7 @@ async function comprobar(p, base, tema) {
   });
   assert.ok(medidas.tipo[1] > medidas.tipo[0] && medidas.tipo[2] <= medidas.tipo[1] + 1);
   assert.equal(medidas.notas[0], medidas.notas[1]);
+  await comprobarFila();
   await capturar('Columnas');
   await boton('Compact').click();
   await boton('Full year').click();
