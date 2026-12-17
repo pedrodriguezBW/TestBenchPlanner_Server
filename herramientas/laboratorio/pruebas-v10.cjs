@@ -52,6 +52,8 @@ async function comprobar(p, base, tema) {
   await p.keyboard.press('Escape');
   await inputs.selectOption('yes');
   assert.equal(await inputs.inputValue(), 'yes');
+  assert.equal(await p.locator('.test-detail').count(), 0);
+  assert.equal(await p.locator('td.record-actions .test-actions button').count(), 3);
   await boton('Additional fields').click();
   const campos = p.locator('.record-grid');
   await campos.locator('[data-f=comments]').fill('QA ' + tema);
@@ -73,13 +75,30 @@ async function comprobar(p, base, tema) {
   await p.locator('.modal .queue-head button').click();
   await boton('All columns').click();
   assert.equal(await p.locator('th[data-col]').count(), 34);
+  assert.equal(await p.locator('td.act').evaluate(td => getComputedStyle(td).textAlign), 'left');
+  // Prueba del tamaño intrínseco sin emitir eventos de edición ni guardar datos.
+  const medidas = await p.locator('table.work').evaluate(tabla => {
+    const medir = campo => {
+      const input = tabla.querySelector('input[data-f=' + campo + ']');
+      const original = input.value;
+      const antes = input.clientWidth;
+      input.value = 'Texto de prueba largo '.repeat(6);
+      const resultado = [antes, input.clientWidth, input.scrollWidth];
+      input.value = original;
+      return resultado;
+    };
+    return { tipo: medir('type'), notas: medir('comments') };
+  });
+  assert.ok(medidas.tipo[1] > medidas.tipo[0] && medidas.tipo[2] <= medidas.tipo[1] + 1);
+  assert.equal(medidas.notas[0], medidas.notas[1]);
   await capturar('Columnas');
   await boton('Compact').click();
   await boton('Full year').click();
   assert.equal(await p.locator('.bench-time > .periods > div').count(), 12);
   await capturar('Anual');
   await boton('Full schedule').click();
-  await p.locator('#ganttbox .g-bar').first().waitFor();
+  await p.locator('#ganttbox .g-bar.interval').first().waitFor();
+  await capturar('Full schedule');
   assert.equal(await p.locator('#bsdiv, #ganttbox .g-lwgrip').count(), 0);
   await p.locator('#sp-status').filter({ hasText: /Synced/ }).waitFor();
   const datos = await (await fetch(base + '/api/v1/planificacion')).json();
@@ -117,6 +136,7 @@ async function comprobar(p, base, tema) {
   await foto.goto(base + '/snapshot.html');
   await foto.locator('.foto .wordmark svg').waitFor();
   await foto.locator('nav .tab').filter({ hasText: 'Banco QA' }).click();
+  assert.equal(await foto.locator('.row-tools').count(), 0);
   await foto.getByRole('button', { name: 'Test record' }).click();
   assert.ok(await foto.locator('.modal [data-f=comments]').isDisabled());
   assert.equal(await foto.locator('.modal .campo-actions').count(), 0);

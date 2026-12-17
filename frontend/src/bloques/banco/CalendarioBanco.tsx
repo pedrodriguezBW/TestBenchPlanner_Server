@@ -32,7 +32,7 @@ export function CalendarioBanco({ filas, hoy, foco, abrirFicha, festivos }: {
   return <>
     <div className="calendar-tools">
       <strong>{anual ? anio : `CW${semanaIso(lunes)} · ${fmt(inicio)} – ${fmt(sumarDias(lunes, 6))}`}</strong>
-      <div className="state-key">{(['queued', 'confirmed', 'running', 'delayed'] as const).map(e => <Estado estado={e} key={e} />)}</div>
+      <LeyendaBanco />
       <button className="btn ghost sm" aria-label="Previous period" onClick={() => mover(-1)}><Icono nombre="left" /></button>
       <button className="btn ghost sm" onClick={() => cambiar(null)}>Today</button>
       <button className="btn ghost sm" aria-label="Next period" onClick={() => mover(1)}><Icono nombre="right" /></button>
@@ -45,7 +45,7 @@ export function CalendarioBanco({ filas, hoy, foco, abrirFicha, festivos }: {
           {d.toLocaleDateString('en-GB', anual ? { month: 'short' } : { weekday: 'short', day: '2-digit', month: '2-digit' })}
         </div>)}</div>
         {filas.map((f, i) => {
-          const { inicio: de, fin: a, estado, fraccionAvance, tipoEspecial } = f.calculo;
+          const { inicio: de, fin: a, fraccionAvance } = f.calculo;
           const desde = dia(de), hasta = dia(a);
           const x = desde ? posicion(desde) : 0;
           const fin = hasta ? posicion(sumarDias(hasta, 1)) : 0;
@@ -56,25 +56,49 @@ export function CalendarioBanco({ filas, hoy, foco, abrirFicha, festivos }: {
           const ancho = Math.min(100, fin) - izquierda;
           const relleno = ancho > 0 ? Math.max(0, Math.min(100, (progreso - izquierda) * 100 / ancho)) : 0;
           return <div key={f.id} className={'bench-line' + (foco && proyecto !== foco ? ' dim' : '')}>
-            <button className="test-label" onClick={() => abrirFicha(f.id)}>
-              <b><Icono nombre={iconos[estado]} /> {etiqueta}</b>
-              <small>{[f.datos.type, f.datos.resp].filter(Boolean).join(' · ')}</small>
-            </button>
+            <EtiquetaBanco fila={f} indice={i} abrirFicha={abrirFicha} />
             <div className="periods">
               {columnas.map(d => <div key={iso(d)} className={!anual && festivos.has(iso(d)) ? 'holiday' : ''} />)}
               {hoyEnRango && <i className="today-mark" style={{ left: posicion(hoy) + '%' }} />}
-              {desde && hasta && fin > 0 && x < 100 && <button className={'interval ' + estado}
-                title={`${etiqueta} · ${etiquetaEstado(estado)} · ${fmt(de)} – ${fmt(a)} · ${Math.round(fraccionAvance * 100)}%`}
-                style={{ left: izquierda + '%', width: ancho + '%',
-                  backgroundColor: tipoEspecial ? undefined : `color-mix(in srgb, ${colorProyecto(proyecto)} 36%, var(--surface))` }}
-                onClick={() => abrirFicha(f.id)}>
-                <span style={{ width: relleno + '%' }} />
-                <Icono nombre={iconos[estado]} /> {etiqueta}
-              </button>}
+              {desde && hasta && fin > 0 && x < 100 && <BarraBanco fila={f} izquierda={izquierda + '%'} ancho={ancho + '%'} relleno={relleno}
+                texto={etiqueta} abrirFicha={abrirFicha} />}
             </div>
           </div>;
         })}
       </div>
     </div>
   </>;
+}
+
+
+export function LeyendaBanco() {
+  return <div className="state-key">{(['queued', 'confirmed', 'running', 'delayed'] as const).map(e => <Estado estado={e} key={e} />)}</div>;
+}
+
+type AccesoEnsayo = { fila: FilaEnsayo; abrirFicha: (id: string) => void };
+
+export function EtiquetaBanco({ fila, indice, abrirFicha, completa = false }: AccesoEnsayo & { indice: number; completa?: boolean }) {
+  const d = fila.datos;
+  const nombre = d.project || d.type || 'P' + (indice + 1);
+  const linea = [d.type, d.resp, completa && d.comments].filter(Boolean).join(' · ');
+  return <button className={'test-label' + (completa ? ' g-label gl2' : '')} onClick={() => abrirFicha(fila.id)}
+    title={['P' + (indice + 1), nombre, linea].filter(Boolean).join(' · ')}>
+    <b><Icono nombre={iconos[fila.calculo.estado]} /> {completa && 'P' + (indice + 1) + ' · '}{nombre}</b>
+    <small>{linea}</small>
+  </button>;
+}
+
+export function BarraBanco({ fila, abrirFicha, izquierda, ancho, relleno, texto, titulo, clase = '' }: AccesoEnsayo & {
+  izquierda: string | number; ancho: string | number; relleno: number; texto: string; titulo?: string; clase?: string;
+}) {
+  const { estado, inicio, fin, fraccionAvance, tipoEspecial } = fila.calculo;
+  const proyecto = fila.datos.project || '';
+  const ayuda = titulo ?? `${texto} · ${etiquetaEstado(estado)} · ${fmt(inicio)} – ${fmt(fin)} · ${Math.round(fraccionAvance * 100)}%`;
+  return <button className={`interval ${tipoEspecial ? 'special' : estado} ${clase}`} data-proj={proyecto}
+    title={ayuda} aria-label={ayuda} onClick={() => abrirFicha(fila.id)}
+    style={{ left: izquierda, width: ancho,
+      backgroundColor: tipoEspecial ? undefined : `color-mix(in srgb, ${colorProyecto(proyecto)} 36%, var(--surface))` }}>
+    <span style={{ width: relleno + '%' }} />
+    <Icono nombre={iconos[estado]} /> {texto}
+  </button>;
 }

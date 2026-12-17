@@ -1,4 +1,4 @@
-import { CalendarioBanco } from './CalendarioBanco';
+import { BarraBanco, CalendarioBanco, EtiquetaBanco, LeyendaBanco } from './CalendarioBanco';
 import { Icono } from '../../componentes/Icono';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { FilaEnsayo, Vista } from '../../api/tipos';
@@ -8,17 +8,17 @@ import { FilaDias } from '../../utilidades/diasGantt';
 import { exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
 import { fijarCabeceras } from '../panel/GanttGeneral';
 import { BarraHorizontalFlotante, useCabeceraFlotante } from '../panel/desplazamientoGantt';
-import { colorEstadoCss, colorEstadoTransparente, etiquetaEstado } from '../../utilidades/textos';
+import { colorEstadoCss, etiquetaEstado } from '../../utilidades/textos';
 
 /*
  * Gantt diario de un banco (ganttHTML de la 4.9.4): una barra por ensayo
- * activo con fechas, coloreada por estado, con el % de avance en el texto
- * (sin relleno, ver D22), los círculos del
+ * activo con fechas, con el mismo estilo que la semana y el año, los círculos del
  * compromiso, fines de semana y festivos sombreados y la línea de HOY.
  * Herramientas: zoom (−, +, 100 %) y foco por proyecto.
  */
 
 const ANCHO_DIA_POR_DEFECTO = 30;
+const LW = 220; // Misma columna de etiquetas que en semana y año.
 
 export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFicha: (id: string) => void; banco: string; filas: FilaEnsayo[]; vista: Vista; proyectos: string[] }) {
   const [detalle, mostrarDetalle] = useState(false);
@@ -47,8 +47,7 @@ export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFic
   // Al abrir, centrar el día de hoy (scrollGantt).
   useEffect(() => {
     if (!caja.current || !rango) return;
-    const etiqueta = 220;
-    caja.current.scrollLeft = Math.max(0, etiqueta + diasEntre(rango.min, hoy) * W - caja.current.clientWidth / 2);
+    caja.current.scrollLeft = Math.max(0, LW + diasEntre(rango.min, hoy) * W - caja.current.clientWidth / 2);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rango?.min.getTime(), W, detalle]);
 
@@ -81,6 +80,7 @@ export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFic
       <span className="hint" style={{ margin: '0 0 0 8px' }}>
         Elige un proyecto para resaltarlo (el resto se aten&uacute;a).
       </span>
+      {detalle && <LeyendaBanco />}
     </div>
   );
 
@@ -91,12 +91,6 @@ export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFic
 
   if (!detalle) return <>{barra}<CalendarioBanco filas={filas} hoy={hoy} foco={foco} abrirFicha={abrirFicha} festivos={festivos} /></>;
   const { min, n, dias } = rango;
-  const etiquetas = conFechas.map((f, i) => {
-    const a1 = `P${i + 1} - ${f.datos.project || f.datos.type || ''}`;
-    const a2 = [f.datos.type, f.datos.comments || ''].filter(Boolean).join(' - ');
-    return a1.length > a2.length ? a1 : a2;
-  });
-  const LW = Math.min(440, Math.max(220, etiquetas.reduce((m, s) => Math.max(m, s.length), 0) * 7 + 26));
   const esFestivo = (d: Date) => festivos.has(iso(d));
 
   const meses: { etiqueta: string; dias: number }[] = [];
@@ -119,7 +113,7 @@ export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFic
       {barra}
       <div className="gantt gantt-banco gm-alto-libre" id="ganttbox" ref={caja} style={{ ['--lw' as string]: `${LW}px`, position: 'relative' }}>
         <div style={{ width: LW + n * W, position: 'relative' }}>
-          <div className="g-months"><div className="g-label" />{meses.map((m, i) => <div key={i} className="g-month" style={{ width: m.dias * W, minWidth: m.dias * W }}>{m.etiqueta}</div>)}</div>
+          <div className="g-months"><div className="g-label">Test / Responsible</div>{meses.map((m, i) => <div key={i} className="g-month" style={{ width: m.dias * W, minWidth: m.dias * W }}>{m.etiqueta}</div>)}</div>
           <div className="g-months"><div className="g-label" />{semanas.map((s, i) => <div key={i} className="g-month" style={{ width: s.dias * W, minWidth: s.dias * W }}>CW{s.cw}</div>)}</div>
           {/* Días solo a partir de cierto zoom (como en el Dashboard); si no, meses y CW. */}
           <FilaDias dias={dias} W={W} hoy={hoy} festivo={esFestivo} />
@@ -133,30 +127,17 @@ export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFic
             const pct = Math.round(c.fraccionAvance * 100);
             const atenuada = !!foco && f.datos.project !== foco;
             const resaltada = !!foco && f.datos.project === foco;
-            const titulo = `${especial ? `${f.datos.type} (bench blocked)` : etiquetaEstado(c.estado)} \u00b7 ${f.datos.type ?? ''} \u00b7 ${fmt(c.inicio)}\u2192${fmt(c.fin)}`
+            const titulo = `${f.datos.project || ''} · ${especial ? `${f.datos.type} (bench blocked)` : etiquetaEstado(c.estado)} \u00b7 ${f.datos.type ?? ''} \u00b7 ${fmt(c.inicio)}\u2192${fmt(c.fin)}`
               + (especial ? '' : ` \u00b7 ${pct}%${comprometido ? ` \u00b7 confirmed ${fmt(f.datos.confirmedStart)}\u2192${f.datos.confirmedEnd ? fmt(f.datos.confirmedEnd) : '?'}` : ''}`);
-            const texto = [f.datos.type || '', f.datos.comments || ''].filter(Boolean).join(' \u00b7 ') + (comprometido ? ` \u00b7 ${pct}%` : '');
-            const linea2 = [f.datos.type, f.datos.comments || ''].filter(Boolean).join(' \u00b7 ');
-            const etiqueta = f.datos.project || f.datos.type || `P${i + 1}`;
+            const texto = [f.datos.project, f.datos.type, f.datos.comments].filter(Boolean).join(' \u00b7 ') + (comprometido ? ` \u00b7 ${pct}%` : '');
             return (
               <div key={f.id} className="g-row">
-                <div className="g-label gl2" title={`P${i + 1} \u00b7 ${etiqueta}${linea2 ? '  |  ' + linea2 : ''}`}>
-                  <span className="l1">P{i + 1} &middot; {etiqueta}</span>{linea2 && <span className="l2">{linea2}</span>}
-                </div>
+                <EtiquetaBanco fila={f} indice={i} abrirFicha={abrirFicha} completa />
                 <div className="g-track" style={{ width: n * W }}>
                   {celdas}
-                  <div className={`g-bar ${especial ? 'striped' : 'solid'}${comprometido ? ' haloq' : ''}${atenuada ? ' g-dim' : ''}${resaltada ? ' g-foc' : ''}`} data-proj={f.datos.project ?? ''}
-                    role="button" tabIndex={0} aria-label={titulo}
-                    onClick={() => abrirFicha(f.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFicha(f.id); } }}
-                    title={titulo}
-                    style={{
-                      left: desplazamiento * W, width: Math.max(largo * W - 4, 20),
-                      ...(especial ? {} : { background: color }),
-                      ...(comprometido ? { boxShadow: `0 0 0 2px ${colorEstadoTransparente(c.estado, 0.9)},0 0 10px 3px ${colorEstadoTransparente(c.estado, 0.55)}` } : {}),
-                    }}>
-                    <span className="g-lab">{texto}</span>
-                  </div>
+                  <BarraBanco fila={f} abrirFicha={abrirFicha} texto={texto} titulo={titulo}
+                    izquierda={desplazamiento * W} ancho={Math.max(largo * W - 4, 20)} relleno={c.fraccionAvance * 100}
+                    clase={`g-bar${atenuada ? ' g-dim' : ''}${resaltada ? ' g-foc' : ''}`} />
                   {comprometido && <Circulo min={min} fecha={f.datos.confirmedStart!} W={W} color={color} clase="s" titulo="Confirmed start" />}
                   {comprometido && f.datos.confirmedEnd && <Circulo min={min} fecha={f.datos.confirmedEnd} W={W} color={color} clase="e" titulo="Confirmed end" />}
                 </div>

@@ -223,13 +223,13 @@ export const COLUMNAS: Record<string, Columna> = {
         return <Estado estado={c.estado} />;
       }
       return (
-        <>
+        <span className="state-control">
           <select data-mstate="1" value={c.estadoDeclarado} disabled={soloLectura} title="Lo decides tu. Compara el fin previsto con el comprometido."
-            style={{ width: '100%', borderColor: colorEstadoCss(c.estado) }} onChange={(e) => declararEstado(e.target.value)}>
+            style={{ borderColor: colorEstadoCss(c.estado) }} onChange={(e) => declararEstado(e.target.value)}>
             {ESTADOS_DECLARABLES.map((e) => <option key={e.valor} value={e.valor}>{e.etiqueta}</option>)}
           </select>
           {c.sugerenciaAbierta && <> <button className="sug-badge ed" disabled={soloLectura} title={ayudaSugerencias(c)} onClick={aplicarSugerencia}><Icono nombre="alert" /> En retraso?</button></>}
-        </>
+        </span>
       );
     },
   },
@@ -293,7 +293,7 @@ export const COLUMNAS: Record<string, Columna> = {
   actions: {
     cabecera: 'Actions', clase: 'act',
     celda: ({ fila, comprometer, deshacerCompromiso, cerrar, borrar }) => (
-      <span style={{ whiteSpace: 'nowrap' }}>
+      <span className="test-actions">
         <button className="icbtn" style={{ color: 'var(--blue)' }} aria-label="Confirm test dates" onClick={comprometer}
           title="Confirm dates (copy estimated/forced to Confirmed and set status Confirmed)"><Icono nombre="pin" /></button>
         {fila.datos.confirmedStart && <button className="icbtn" style={{ color: 'var(--warn)' }} aria-label="Undo date confirmation" onClick={deshacerCompromiso}

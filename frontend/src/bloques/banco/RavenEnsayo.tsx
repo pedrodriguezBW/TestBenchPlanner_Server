@@ -10,8 +10,8 @@ const CAMPOS: Record<string, string> = {
 };
 
 function EnlaceRaven({ tarea, texto = tarea.codigo }: { tarea: VinculoRaven; texto?: string }) {
-  return <a className="raven-task-link" href={tarea.url} target="_blank" rel="noopener noreferrer" title="Open Raven task">
-    <Icono nombre="raven" /> {texto} <Icono nombre="link" />
+  return <a className="raven-task-link" href={tarea.url} target="_blank" rel="noopener noreferrer" title={`Open Raven task ${tarea.codigo}`} aria-label={`Open Raven task ${tarea.codigo}`}>
+    <Icono nombre="raven" /> <span>{texto}</span> <Icono nombre="link" />
   </a>;
 }
 
@@ -36,8 +36,9 @@ export function useRavenBanco(banco: string, habilitada: boolean, soloLectura: b
     return <span className="raven-actions no-print" style={{ whiteSpace: 'nowrap' }}>
       {vinculo && <> <EnlaceRaven tarea={vinculo} /></>}
       {!soloLectura && compatible && <> <button className="btn sm"
+        aria-label={vinculo ? 'Update Raven task' : 'Create Raven task'}
         title={vinculo ? 'Review changes to the linked Raven task' : 'Preview a new Raven task for this test'}
-        onClick={() => setAbierto({ banco, id: fila.id, vinculo })}><Icono nombre="raven" /> {vinculo ? 'Update Raven task' : 'Create Raven task'}</button></>}
+        onClick={() => setAbierto({ banco, id: fila.id, vinculo })}><Icono nombre="raven" /><span>{vinculo ? 'Update Raven task' : 'Create Raven task'}</span></button></>}
     </span>;
   };
 
