@@ -320,3 +320,75 @@ table.work input[role=combobox]:focus, main select:focus-visible {
   }
   main select option:disabled { color:var(--muted); cursor:not-allowed }
 }
+
+/* Cola de ensayos. La cuadrícula sigue el ancho visible, incluso cuando las
+   columnas personalizadas hacen que la tabla se desplace horizontalmente. */
+@media screen {
+  .bs-pane.top .tbl-wrap { container:ensayos / inline-size; scroll-padding-bottom:6px }
+  table.work thead { background:var(--surface2) }
+  table.work thead th, table.work.compacta thead tr:last-child th { font-size:12px; text-transform:none }
+  table.work thead .queue-groups th { font-size:13px }
+  table.work tbody td, table.work tbody :is(input,select,.estado,.field-label) { font-size:13px }
+  table.work .record-grid h4 { font-size:14px }
+  table.work :is(.record-actions,.campo-actions,td.act,.detail-tools) :is(.btn,.raven-task-link),
+  table.work .icbtn {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:34px; min-height:34px; padding:4px; border-radius:6px; vertical-align:middle;
+  }
+  table.work :is(.record-actions,.raven-actions,.icbtn) .ico { width:19px; height:19px }
+  table.work .icbtn { color:var(--blue) }
+  table.work .icbtn.done { color:var(--green) }
+  table.work .icbtn.del { color:var(--red) }
+  table.work .icbtn:hover:enabled { background:color-mix(in srgb,currentColor 13%,var(--surface)) }
+  table.work .record-actions .btn[aria-expanded=true] { background:var(--accent-bg); color:var(--accent); border-color:currentColor }
+  table.work.compacta td.record-actions, table.work.compacta thead tr th:last-child {
+    position:sticky; right:0; z-index:2; box-shadow:-1px 0 var(--line); background-color:var(--surface);
+  }
+  table.work.compacta thead tr th:last-child { z-index:21 }
+  table.work.compacta td[data-col] :focus { scroll-margin-right:90px }
+  table.work.compacta tr.test-detail>td { padding:0; background:var(--surface2) }
+  .detail-content { position:sticky; left:0; width:100cqi; border-left:3px solid var(--accent); box-sizing:border-box }
+  .detail-tools {
+    display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:3px 10px;
+    background:var(--tint,var(--surface2)); border-block:1px solid var(--line); color:var(--section);
+  }
+  .detail-tools>span { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap }
+  .detail-tools .icbtn { background:var(--surface); border:1px solid var(--line) }
+  .detail-tools .icbtn.del { margin-left:6px }
+  .detail-tools .raven-actions { margin-left:auto }
+  table.work .raven-actions .btn {
+    font-size:13px; padding-inline:10px; color:var(--on-accent); background:var(--accent); border-color:var(--accent);
+  }
+  table.work .raven-actions .btn:hover:enabled { color:var(--accent); background:var(--accent-bg) }
+  table.work .campo-actions { grid-column:1/-1 }
+  .test-detail .record-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:6px }
+  .test-detail section { min-width:0; padding:7px 10px }
+  .test-detail .record-grid h4 { margin:0 0 5px }
+  .test-detail .record-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px }
+  table.work .test-detail .field-label { margin-bottom:2px; font-size:12px; font-weight:600 }
+  table.work.compacta .test-detail .record-field :is(input,select):not([type=checkbox]) {
+    padding:4px 5px; font-size:14px; min-height:29px; min-width:0; max-width:100%;
+  }
+  table.work.compacta .test-detail .record-field input[type=number] { max-width:10ch }
+  .test-detail .campo-comments, .test-detail .campo-reason, .test-detail .campo-resources { grid-column:1/-1 }
+  .test-detail [data-group=planned] .record-fields { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .test-detail [data-group=resources] .record-fields { grid-template-columns:1fr 1fr 2fr }
+  .test-detail [data-group=durMode] { grid-column:span 2 }
+  .test-detail [data-group=durMode] .record-fields { grid-template-columns:repeat(4,minmax(0,125px)); column-gap:12px }
+  .test-detail .record-field select:not([data-f=delayReason],[data-f=productLine]) { width:min(100%,110px) }
+  .test-detail .record-field input.datecal { width:min(100%,132px) }
+  .test-detail .res-badge { max-width:100%; white-space:normal; font-size:13px }
+  table.work .raven-actions .raven-task-link { font-size:13px }
+  .test-detail :is(input,select,button) { scroll-margin-block:22px 4px }
+  @container ensayos (width < 940px) {
+    .test-detail .record-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  }
+  @container ensayos (width >= 1280px) or (740px <= width < 940px) {
+    .test-detail [data-group=durMode] .record-fields { grid-template-columns:repeat(8,minmax(0,1fr)); column-gap:6px }
+  }
+  @container ensayos (width < 530px) {
+    .test-detail .record-grid { grid-template-columns:minmax(0,1fr) }
+    .test-detail [data-group=durMode] { grid-column:auto }
+    .test-detail [data-group=durMode] .record-fields { grid-template-columns:repeat(auto-fit,minmax(88px,1fr)) }
+  }
+}

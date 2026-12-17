@@ -142,7 +142,7 @@ export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (
       </div>
       <details className="hint"><summary><Icono nombre="info" /> Planning instructions</summary>
         Drag priority to reorder; tick to multi-select. Tick the Test start / Test end checkboxes to force exact dates. Write the
-        <b> Arranque real</b> when the test actually starts. Press <b><Icono nombre="pin" titulo="pin" /></b> (per row) or <b>Confirm all</b> to freeze the agreed dates
+        <b> Arranque real</b> when the test actually starts. Press <b><Icono nombre="pin" titulo="Confirm dates" /></b> (per row) or <b>Confirm all</b> to freeze the agreed dates
         (undo with &#8617;). Special types (Calibration/Maintenance/Breakdown/Not available) need no ID and show as a striped block.
         New tests are added as the last priority. Use <Icono nombre="search" /> on Approval ID to search the live IDs table.
       </details>

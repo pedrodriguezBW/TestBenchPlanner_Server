@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useLayoutEffect } from 'react';
 import { Icono } from '../../componentes/Icono';
 import { Dialogo } from '../../componentes/Dialogo';
 import { useRef, useState, type MouseEvent as EventoRaton, type ReactNode } from 'react';
@@ -39,19 +39,28 @@ const grupos = [
 ] as const;
 const resumen = ['prio', 'project', 'type', 'responsible', 'approvalId', 'inputs', 'start', 'end', 'progPct', 'status'];
 
+// El detalle reutiliza los mismos controles, sin repetir las columnas de la fila.
+const detalle = [
+  ['Readiness', ['comments', 'weekend', 'avail']],
+  ['Dates', ['confirmedStart', 'confirmedEnd', 'actualStart', 'trueEnd']],
+  ['Progress & status', ['planned', 'progressActual', 'lastUpdate', 'reason']],
+  ['Resources & billing', ['resources', 'setupHours', 'hv', 'productLine']],
+  ['Duration & factors', ['durMode', 'cycles', 'cycleVal', 'cycleUnit', 'durManual', 'manualUnit', 'cf', 'downtime']],
+] as const;
+
 function Campos({ contexto, acciones, completos }: { contexto: ContextoCelda; acciones: AccionesFila; completos: boolean }) {
-  return <div className="record-grid">{grupos.map(([titulo, claves]) => {
-    const visibles = claves.filter(k => (completos || !resumen.includes(k)) && !(contexto.soloLectura && k === 'actions'));
-    return visibles.length > 0 && <section key={titulo}>
+  return <div className="record-grid">{(completos ? grupos : detalle).map(([titulo, claves]) => (
+    <section key={titulo} data-group={claves[0]}>
       <h4>{titulo}</h4>
-      <div className="record-fields">{visibles.map(k =>
+      <div className="record-fields">{claves.map(k =>
+        k === 'actions' && contexto.soloLectura ? null :
         <div className={'record-field campo-' + k} key={k}>
           <div className="field-label">{COLUMNAS[k].cabecera}</div>
           {COLUMNAS[k].celda(contexto)}
           {k === 'actions' && acciones.raven?.(contexto.fila)}
         </div>)}</div>
-    </section>;
-  })}</div>;
+    </section>
+  ))}</div>;
 }
 
 export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, estadosAprobacion, seleccion, onSeleccion, acciones, soloLectura, porPiezas = null, avisosHorario }: {
@@ -74,6 +83,31 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
   const [prefs, setPrefs] = usePreferencia<{ version: string; orden: string[] | null; anchos: Record<string, number> }>(
     'tbp_columnas_v1', { version: VERSION_COLUMNAS, orden: null, anchos: {} });
   const [abiertas, setAbiertas] = useState<string[]>([]);
+  const cabecera = useRef<HTMLTableSectionElement>(null);
+  const pendiente = useRef<HTMLTableRowElement | null>(null);
+  // El alto de las dos filas cambia con los anchos guardados y el zoom.
+  useLayoutEffect(() => {
+    const head = cabecera.current!;
+    const panel = head.closest<HTMLElement>('.tbl-wrap')!;
+    const medir = () => panel.style.scrollPaddingTop = (head.offsetHeight + 5) + 'px';
+    const observer = new ResizeObserver(medir);
+    medir();
+    observer.observe(head);
+    return () => { observer.disconnect(); panel.style.scrollPaddingTop = ''; };
+  }, []);
+  useLayoutEffect(() => {
+    const fila = pendiente.current;
+    if (!fila) return;
+    const head = cabecera.current!;
+    const panel = head.closest<HTMLElement>('.tbl-wrap')!;
+    pendiente.current = null;
+    const fin = fila.nextElementSibling?.getBoundingClientRect().bottom;
+    if (fin !== undefined) {
+      const espacio = fila.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+      const falta = fin - panel.getBoundingClientRect().top - panel.clientHeight;
+      panel.scrollTop += Math.min(espacio, Math.max(0, falta));
+    }
+  }, [abiertas]);
   const completas = ordenColumnas(prefs.version === VERSION_COLUMNAS && prefs.orden
     ? prefs.orden : grupos.flatMap(([, claves]) => [...claves]));
   const orden = compacta ? resumen : completas.filter(k => !soloLectura || k !== 'actions');
@@ -130,7 +164,7 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
 
   return (
     <table className={compacta ? "work compacta" : "work"}>
-      <thead>
+      <thead ref={cabecera}>
         <tr className="queue-groups">
           <th className="selcol" />
           {tramos.map((t, i) => <th key={i} colSpan={t.ancho}>{t.titulo}</th>)}
@@ -226,15 +260,25 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
                 );
               })}
               <td className="record-actions">
-                {compacta && <button className="btn ghost sm" aria-label="Additional fields" aria-expanded={abierta}
-                  onClick={() => setAbiertas(abierta ? abiertas.filter(id => id !== fila.id) : [...abiertas, fila.id])}>
+                {compacta && <button className="btn ghost sm" aria-label="Additional fields" title={abierta ? 'Hide additional fields' : 'Show additional fields and actions'} aria-expanded={abierta}
+                  onClick={e => {
+                    pendiente.current = abierta ? null : e.currentTarget.closest('tr');
+                    setAbiertas(abierta ? abiertas.filter(id => id !== fila.id) : [...abiertas, fila.id]);
+                  }}>
                   <Icono nombre={abierta ? 'collapse' : 'expand'} />
                 </button>}
-                <button className="btn ghost sm" aria-label="Test record" onClick={() => setFicha(fila.id)}><Icono nombre="record" /></button>
+                <button className="btn ghost sm" aria-label="Test record" title="Open full test record" onClick={() => setFicha(fila.id)}><Icono nombre="record" /></button>
               </td>
             </tr>
-            {compacta && abierta && <tr><td colSpan={orden.length + 2}>
-              <Campos contexto={contexto} acciones={acciones} completos={false} />
+            {compacta && abierta && <tr className="test-detail"><td colSpan={orden.length + 2}>
+              <div className="detail-content">
+                {!soloLectura && <div className="detail-tools no-print" role="group" aria-label="Test actions">
+                  <strong>P{indice + 1}</strong>
+                  {COLUMNAS.actions.celda(contexto)}
+                  {acciones.raven?.(fila)}
+                </div>}
+                <Campos contexto={contexto} acciones={acciones} completos={false} />
+              </div>
             </td></tr>}
             {ficha === fila.id && <tr className="record-host"><td colSpan={orden.length + 2}>
               <Dialogo abierto ancho="xwide" onCerrar={() => setFicha(null)}>

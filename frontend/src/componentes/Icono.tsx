@@ -28,7 +28,14 @@ const trazos = {
   trash: <><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></>,
   play: <><path d="m9 5 11 7-11 7z"/></>,
   alert: <><path d="M12 3 22 20H2zM12 9v4m0 3h.01"/></>,
-  pin: <><path d="m9 3 8 3-2 5 2 4H5l4-4zM11 15v6"/></>,
+  pin: (
+    <g transform="rotate(38 12 12)">
+      <path d="M8.8 5.5h6.4l.7 5.3c1.8.9 2.8 2.3 2.9 4.2H5.2c.1-1.9 1.1-3.3 2.9-4.2z"
+        fill="currentColor" fillOpacity=".16" />
+      <rect x="6.8" y="2.2" width="10.4" height="3.7" rx="1.85" fill="currentColor" stroke="none" />
+      <path d="M12 15v7" strokeWidth="1.9" />
+    </g>
+  ),
   undo: <><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 5 5v4"/></>,
   close: <><path d="m6 6 12 12M18 6 6 18"/></>,
   raven: <><path d="M3 16c5-1 7-7 12-9l4-2-2 5 4 1-4 2-2 5-4 2-1-4-7 3zM14 9l2 1"/></>,

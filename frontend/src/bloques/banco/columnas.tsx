@@ -294,12 +294,12 @@ export const COLUMNAS: Record<string, Columna> = {
     cabecera: 'Actions', clase: 'act',
     celda: ({ fila, comprometer, deshacerCompromiso, cerrar, borrar }) => (
       <span style={{ whiteSpace: 'nowrap' }}>
-        <button className="icbtn" style={{ color: 'var(--blue)' }} onClick={comprometer}
-          title="Confirm dates (copy estimated/forced to Confirmed and set status Confirmed)"><Icono nombre="pin" titulo="pin" /></button>
-        {fila.datos.confirmedStart && <button className="icbtn" style={{ color: 'var(--warn)' }} onClick={deshacerCompromiso}
-          title="Undo date confirmation (back to Queued, remove Gantt circles)"><Icono nombre="undo" titulo="undo" /></button>}
-        <button className="icbtn done" title="Mark complete" onClick={cerrar}><Icono nombre="check" titulo="check" /></button>
-        <button className="icbtn del" title="Delete" onClick={borrar}><Icono nombre="trash" titulo="trash" /></button>
+        <button className="icbtn" style={{ color: 'var(--blue)' }} aria-label="Confirm test dates" onClick={comprometer}
+          title="Confirm dates (copy estimated/forced to Confirmed and set status Confirmed)"><Icono nombre="pin" /></button>
+        {fila.datos.confirmedStart && <button className="icbtn" style={{ color: 'var(--warn)' }} aria-label="Undo date confirmation" onClick={deshacerCompromiso}
+          title="Undo date confirmation (back to Queued, remove Gantt circles)"><Icono nombre="undo" /></button>}
+        <button className="icbtn done" title="Mark complete" aria-label="Mark test complete" onClick={cerrar}><Icono nombre="check" /></button>
+        <button className="icbtn del" title="Delete" aria-label="Delete test" onClick={borrar}><Icono nombre="trash" /></button>
       </span>
     ),
   },

@@ -33,9 +33,10 @@ export function useRavenBanco(banco: string, habilitada: boolean, soloLectura: b
     if (!habilitada || vinculos?.banco !== banco || fila.optimista) return null;
     const vinculo = vinculos.tareas[fila.id];
     const compatible = !fila.calculo.tipoEspecial && !!fila.datos.project && !!fila.datos.resp;
-    return <span className="no-print" style={{ whiteSpace: 'nowrap' }}>
+    return <span className="raven-actions no-print" style={{ whiteSpace: 'nowrap' }}>
       {vinculo && <> <EnlaceRaven tarea={vinculo} /></>}
-      {!soloLectura && compatible && <> <button className="btn ghost sm"
+      {!soloLectura && compatible && <> <button className="btn sm"
+        title={vinculo ? 'Review changes to the linked Raven task' : 'Preview a new Raven task for this test'}
         onClick={() => setAbierto({ banco, id: fila.id, vinculo })}><Icono nombre="raven" /> {vinculo ? 'Update Raven task' : 'Create Raven task'}</button></>}
     </span>;
   };
