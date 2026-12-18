@@ -362,6 +362,14 @@ table.work input[role=combobox]:focus, main select:focus-visible {
   .row-tools .raven-actions .btn span { display:none }
   table.work .state-control { display:inline-flex; align-items:center; gap:5px; vertical-align:middle }
   table.work .state-control select[data-mstate] { min-width:106px; flex:none; width:auto }
+  /* En la ficha el aviso comparte el espacio de Estado con el selector. */
+  .record-host .campo-status .state-control { display:flex; flex-wrap:wrap; width:100% }
+  .record-host section[data-group=planned] { container:estado-ficha / inline-size }
+  @container estado-ficha (min-width: 1000px) {
+    .record-fields:has(.campo-status .sug-badge) {
+      grid-template-columns: .75fr 1fr 1fr 225px 1.35fr .9fr;
+    }
+  }
   table.work .state-control .sug-badge { margin:0; display:inline-flex; align-items:center; gap:3px; height:28px; font-size:12px }
   /* El ancho guardado es un mínimo. El contenido intrínseco de cada celda
      sigue participando en el cálculo de la tabla al editar o reordenar. */

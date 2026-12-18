@@ -148,7 +148,7 @@ async function comprobar(p, base, tema) {
   await p.locator('#sp-status').filter({ hasText: /Synced/ }).waitFor();
   const datos = await (await fetch(base + '/api/v1/planificacion')).json();
   assert.equal(datos.bancos['Banco QA'][0].datos.comments, 'Ficha ' + tema);
-  await p.reload();
+  await p.reload({ waitUntil: "networkidle" });
   await p.locator('html[data-theme=' + tema + ']').waitFor();
   await cabecera('project').waitFor();
   assert.deepEqual(await ordenVisible(), compacto);
@@ -191,6 +191,30 @@ async function comprobar(p, base, tema) {
   assert.ok(await foto.locator('.modal [data-f=comments]').isDisabled());
   assert.equal(await foto.locator('.modal .campo-actions').count(), 0);
   await foto.close();
+
+  // Estado declarado en plazo con una sugerencia de retraso todavía sin aplicar.
+  // Sólo se modifica la respuesta en este navegador de pruebas.
+  const ensayo = datos.bancos['Banco QA'][0];
+  Object.assign(ensayo.calculo, { estado: 'running', estadoDeclarado: 'ok', sugerenciaAbierta: true });
+  await p.route('**/api/v1/planificacion*', ruta => ruta.fulfill({ json: datos }));
+  await p.reload({ waitUntil: "networkidle" });
+  await ir('Banco QA');
+  await boton('Test record').click();
+  const estado = p.locator('.modal .campo-status');
+  await estado.locator('.sug-badge').waitFor();
+  for (const width of [768, 1024, 1277, 1440]) {
+    await p.setViewportSize({ width, height: 900 });
+    const cabe = await estado.evaluate(campo => {
+      const limite = campo.getBoundingClientRect();
+      return [...campo.querySelectorAll('select, button')].every(control => {
+        const rect = control.getBoundingClientRect();
+        return rect.left >= limite.left - 1 && rect.right <= limite.right + 1 && rect.bottom <= limite.bottom + 1;
+      });
+    });
+    assert.ok(cabe, 'El aviso de retraso desborda Estado a ' + width + ' px');
+    await estado.scrollIntoViewIfNeeded();
+    await capturar('Retraso-' + width);
+  }
   assert.deepEqual(errores, []);
   console.log(tema + ' OK');
 }
