@@ -39,6 +39,7 @@ async function comprobar(p, base, tema) {
   await tipo.fill('therm fat');
   await tipo.press('ArrowDown');
   await tipo.press('Enter');
+  await p.waitForFunction(() => document.querySelector('tr[data-id] input[data-f=type]')?.value === 'Thermal Fatigue');
   assert.equal(await tipo.inputValue(), 'Thermal Fatigue');
   await p.locator('tr[data-id] input[data-f=resp]').first().click();
   await lista.getByRole('option', { name: 'Laboratorio' }).click();
@@ -60,10 +61,13 @@ async function comprobar(p, base, tema) {
     const errores = await p.locator('table.work').evaluate(tabla => {
       const fila = tabla.querySelector('tr[data-id]');
       const fallos = [];
+      const filas = [...tabla.querySelectorAll('tbody tr[data-id]')];
+      if (new Set(filas.map(f => f.offsetHeight)).size > 1) fallos.push('Alturas desiguales');
       for (const celda of fila.cells) {
         const siguiente = celda.nextElementSibling;
         if (siguiente && celda.getBoundingClientRect().right > siguiente.getBoundingClientRect().left + 1)
           fallos.push('Solapamiento en ' + celda.dataset.col);
+        if (celda.offsetTop !== fila.cells[0].offsetTop) fallos.push('Fila partida');
       }
       const titulo = tabla.querySelector('th[data-col=progPct] .colh-lbl');
       if (titulo.getClientRects().length !== 1) fallos.push('Cabecera de progreso partida');
@@ -78,7 +82,14 @@ async function comprobar(p, base, tema) {
     });
     assert.deepEqual(errores, []);
   };
-  await comprobarFila();
+  assert.equal(await p.locator('tr[data-id] [data-f=approvalId]').count(), 0);
+  assert.equal(await campos.locator('[data-f=approvalId]').count(), 1);
+  const tamano = p.viewportSize();
+  for (const width of [768, 1024, 1280, 1440, 1600, 1920]) {
+    await p.setViewportSize({ width, height: tamano.height });
+    await comprobarFila();
+  }
+  await p.setViewportSize(tamano);
   await campos.locator('[data-f=comments]').fill('QA ' + tema);
   await campos.locator('[data-f=durManual]').fill('4');
   await campos.locator('[data-f=durManual]').blur();

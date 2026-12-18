@@ -37,11 +37,11 @@ const grupos = [
   ['Duration & factors', ['durMode', 'cycles', 'cycleVal', 'cycleUnit', 'durManual', 'manualUnit', 'cf', 'downtime']],
   ['Actions & resources', ['resources', 'setupHours', 'hv', 'productLine', 'actions']],
 ] as const;
-const resumen = ['prio', 'project', 'type', 'responsible', 'approvalId', 'inputs', 'start', 'end', 'progPct', 'status'];
+const resumen = ['prio', 'project', 'type', 'responsible', 'inputs', 'start', 'end', 'progPct', 'status'];
 
 // El detalle reutiliza los mismos controles, sin repetir las columnas de la fila.
 const detalle = [
-  ['Readiness', ['comments', 'weekend', 'avail']],
+  ['Readiness', ['comments', 'approvalId', 'weekend', 'avail']],
   ['Dates', ['confirmedStart', 'confirmedEnd', 'actualStart', 'trueEnd']],
   ['Progress & status', ['planned', 'progressActual', 'lastUpdate', 'reason']],
   ['Resources & billing', ['resources', 'setupHours', 'hv', 'productLine']],
@@ -118,8 +118,7 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
   // Conservar el orden personalizado, incluso si una sección queda repartida en varios tramos.
   const tramos: { titulo: string; ancho: number }[] = [];
   for (const k of orden) {
-    const titulo = compacta && k === 'approvalId' ? 'Readiness'
-      : grupos.find(([, claves]) => claves.some(c => c === k))?.[0] ?? 'Other';
+    const titulo = grupos.find(([, claves]) => claves.some(c => c === k))?.[0] ?? 'Other';
     const ultimo = tramos[tramos.length - 1];
     if (ultimo?.titulo === titulo) ultimo.ancho++;
     else tramos.push({ titulo, ancho: 1 });

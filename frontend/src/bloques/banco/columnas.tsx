@@ -161,11 +161,11 @@ export const COLUMNAS: Record<string, Columna> = {
     celda: ({ fila, editar, hoy, soloLectura }) => {
       const bloqueado = !!fila.datos.startLock;
       return (
-        <div style={{ display: 'flex', gap: 5, alignItems: 'center', justifyContent: 'center' }}>
+        <div className="test-date">
           <input type="checkbox" className="startlock" data-f="startLock" checked={bloqueado} disabled={soloLectura} title="Force start on a fixed date"
             onChange={(e) => editar('startLock', e.target.checked)} />
           {bloqueado
-            ? <SelectorFecha campo="startOverride" valor={texto(fila.datos.startOverride) || texto(fila.calculo.inicio)} hoy={hoy}
+            ? <SelectorFecha abreviada campo="startOverride" valor={texto(fila.datos.startOverride) || texto(fila.calculo.inicio)} hoy={hoy}
                 estilo={{ maxWidth: 120 }} onCambio={(v) => editar('startOverride', v)} />
             : <span data-c="startdisp">{fmt(fila.calculo.inicio)}</span>}
           {insigniaCriterio(fila.calculo.criterioInicio)}
@@ -179,11 +179,11 @@ export const COLUMNAS: Record<string, Columna> = {
     celda: ({ fila, editar, hoy, soloLectura }) => {
       const bloqueado = !!fila.datos.endLock;
       return (
-        <div style={{ display: 'flex', gap: 5, alignItems: 'center', justifyContent: 'center' }}>
+        <div className="test-date">
           <input type="checkbox" className="endlock" data-f="endLock" checked={bloqueado} disabled={soloLectura} title="Force end on a fixed date"
             onChange={(e) => editar('endLock', e.target.checked)} />
           {bloqueado
-            ? <SelectorFecha campo="endOverride" valor={texto(fila.datos.endOverride) || texto(fila.calculo.fin)} hoy={hoy}
+            ? <SelectorFecha abreviada campo="endOverride" valor={texto(fila.datos.endOverride) || texto(fila.calculo.fin)} hoy={hoy}
                 estilo={{ maxWidth: 120 }} onCambio={(v) => editar('endOverride', v)} />
             : <span data-c="enddisp">{fmt(fila.calculo.fin)}</span>}
         </div>

@@ -424,3 +424,23 @@ table.work input[role=combobox]:focus, main select:focus-visible {
 .gantt-banco .interval.g-foc { outline-color:var(--accent) }
 .gantt-banco .interval.g-dim { opacity:.35 }
 .gantt-banco .g-todayline { pointer-events:none }
+
+/* Alineación de las fechas y guías de lectura en las dos vistas. */
+.test-date { display:flex; align-items:center; gap:3px; text-align:left; font-variant-numeric:tabular-nums }
+.test-date input[type=checkbox] { margin:0; flex:none }
+main table.work td[data-col] .test-date :is(input.datecal,span[data-c]) {
+  box-sizing:border-box; width:81px; min-width:81px; flex:none; padding:4px 2px;
+  border:1px solid transparent; text-align:left; font:inherit;
+}
+main table.work { --divider:color-mix(in srgb,var(--ink) 10%,transparent) }
+main table.work tbody tr[data-id]>td+td { border-left:1px solid var(--divider) }
+main table.work thead tr:last-child>th+th { border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent) }
+main table.work :is(th,td)[data-col]:not(.prio) { text-align:left }
+main table.work th:is([data-col=start],[data-col=end]) { padding-left:25px }
+main table.work.compacta tbody tr[data-id] > td { height:46px; white-space:nowrap }
+main table.work.compacta th.colh { padding-right:10px }
+main table.work.compacta td[data-col] > input { padding-inline:4px }
+main table.work.compacta [data-c=prog] progress { width:48px }
+main table.work.compacta td[data-col=progPct] { min-width:90px }
+.test-detail .campo-comments { grid-column:auto }
+.test-detail .campo-approvalId input { min-width:0; flex:1 }
