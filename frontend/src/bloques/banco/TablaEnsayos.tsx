@@ -114,7 +114,10 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
   }, [compacta]);
   const completas = ordenColumnas(prefs.version === VERSION_COLUMNAS && prefs.orden
     ? prefs.orden : grupos.flatMap(([, claves]) => [...claves]));
-  const orden = compacta ? resumen : completas.filter(k => !soloLectura || k !== 'actions');
+  const [ordenCompacto, guardarCompacto] = usePreferencia<string[]>('tbp_orden_compacto_v1', []);
+  const compactas = [...new Set([...(Array.isArray(ordenCompacto) ? ordenCompacto : []), ...resumen])]
+    .filter(k => resumen.includes(k));
+  const orden = compacta ? compactas : completas.filter(k => !soloLectura || k !== 'actions');
   // Conservar el orden personalizado, incluso si una sección queda repartida en varios tramos.
   const tramos: { titulo: string; ancho: number }[] = [];
   for (const k of orden) {
@@ -132,10 +135,16 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
   const guardarPrefs = (cambio: Partial<typeof prefs>) => setPrefs({ version: VERSION_COLUMNAS, orden: completas, anchos, ...cambio });
 
   const moverColumna = (desde: string, hasta: string) => {
-    if (compacta || desde === hasta) return;
-    const nuevo = orden.filter((k) => k !== desde);
-    nuevo.splice(nuevo.indexOf(hasta), 0, desde);
-    guardarPrefs({ orden: nuevo });
+    const destino = orden.indexOf(hasta);
+    if (desde === hasta || destino < 0 || !orden.includes(desde)) return;
+    const nuevo = orden.filter(k => k !== desde);
+    nuevo.splice(destino, 0, desde);
+    if (compacta) guardarCompacto(nuevo);
+    else {
+      // Mantener en su posición las columnas ocultas por permisos.
+      let i = 0;
+      guardarPrefs({ orden: completas.map(k => orden.includes(k) ? nuevo[i++] : k) });
+    }
   };
 
   const empezarRedimension = (clave: string, e: EventoRaton) => {
@@ -190,7 +199,13 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
                 onDragOver={(e) => { if (columnaArrastrada) { e.preventDefault(); setColumnaDestino(clave); } }}
                 onDragLeave={() => setColumnaDestino(null)}
                 onDrop={(e) => { e.preventDefault(); if (columnaArrastrada) moverColumna(columnaArrastrada, clave); setColumnaArrastrada(null); setColumnaDestino(null); }}>
-                <span className="colh-lbl" draggable={!compacta} title={compacta ? undefined : 'Drag to reorder column'}
+                <span className="colh-lbl" draggable tabIndex={0} title="Drag to reorder column or use Alt + Left / Right"
+                  onKeyDown={e => {
+                    if (!e.altKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+                    e.preventDefault();
+                    const vecino = orden[orden.indexOf(clave) + (e.key === 'ArrowLeft' ? -1 : 1)];
+                    if (vecino) moverColumna(clave, vecino);
+                  }}
                   onDragStart={(e) => { e.dataTransfer.setData('text/x-columna', clave); setColumnaArrastrada(clave); }}
                   onDragEnd={() => { setColumnaArrastrada(null); setColumnaDestino(null); }}>{c.cabecera}</span>
                 <span className="colrz" title="Drag to resize (double-click to reset)"

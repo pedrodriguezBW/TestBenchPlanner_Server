@@ -107,6 +107,11 @@ async function comprobar(p, base, tema) {
   assert.equal(await p.locator('.modal [data-f=comments]').inputValue(), 'QA ' + tema);
   await p.locator('.modal [data-f=comments]').fill('Ficha ' + tema);
   await p.locator('.modal .queue-head button').click();
+  const cabecera = clave => p.locator('th[data-col="' + clave + '"] .colh-lbl');
+  const ordenVisible = () => p.locator('th[data-col]').evaluateAll(c => c.map(th => th.dataset.col));
+  await cabecera('project').dragTo(cabecera('type'));
+  const compacto = await ordenVisible();
+  assert.deepEqual(compacto.slice(0, 3), ['prio', 'type', 'project']);
   await boton('All columns').click();
   assert.equal(await p.locator('th[data-col]').count(), 34);
   assert.equal(await p.locator('td.act').evaluate(td => getComputedStyle(td).textAlign), 'left');
@@ -127,7 +132,12 @@ async function comprobar(p, base, tema) {
   assert.equal(medidas.notas[0], medidas.notas[1]);
   await comprobarFila();
   await capturar('Columnas');
+  const inicial = await ordenVisible();
+  await cabecera('project').press('Alt+ArrowLeft');
+  const completo = await ordenVisible();
+  assert.equal(completo.indexOf('project'), inicial.indexOf('project') - 1);
   await boton('Compact').click();
+  assert.deepEqual(await ordenVisible(), compacto);
   await boton('Full year').click();
   assert.equal(await p.locator('.bench-time > .periods > div').count(), 12);
   await capturar('Anual');
@@ -140,6 +150,11 @@ async function comprobar(p, base, tema) {
   assert.equal(datos.bancos['Banco QA'][0].datos.comments, 'Ficha ' + tema);
   await p.reload();
   await p.locator('html[data-theme=' + tema + ']').waitFor();
+  await cabecera('project').waitFor();
+  assert.deepEqual(await ordenVisible(), compacto);
+  await boton('All columns').click();
+  assert.deepEqual(await ordenVisible(), completo);
+  await boton('Compact').click();
   await p.locator('.interval').click();
   assert.equal(await p.locator('.modal [data-f=comments]').inputValue(), 'Ficha ' + tema);
   await p.locator('.modal .queue-head button').click();
