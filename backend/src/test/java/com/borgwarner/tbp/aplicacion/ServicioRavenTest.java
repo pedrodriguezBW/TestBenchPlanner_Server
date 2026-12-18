@@ -76,6 +76,26 @@ class ServicioRavenTest {
     }
 
     @Test
+    void resuelveElNombreVisibleDelResponsableSinConfundirloConLaIdentidadDelActor() {
+        String nombreVisible = "Nombre completo en Planner";
+        ((ObjectNode) usuarios.get(0)).put("title", nombreVisible);
+        ensayo.poner("resp", nombreVisible);
+        var servicio = servicio();
+
+        servicio.crear(BANCO, ID, ACTOR);
+        verify(raven).solicitar(eq("POST"), eq(ORIGEN), eq(""), eq(ACTOR.email()),
+                argThat(alta -> EMAIL.equals(alta.path("campos").path("responsable").asText())));
+
+        vinculo = new VinculosRaven.Tarea(1, "TEST-1", "#/ticket/1");
+        var previo = servicio.previsualizar(BANCO, ID, ACTOR);
+        servicio.actualizar(BANCO, ID, ACTOR, previo);
+        verify(raven).solicitar(eq("POST"), eq(ORIGEN), eq("/previsualizacion"), eq(ACTOR.email()),
+                argThat(campos -> EMAIL.equals(campos.path("responsable").asText())));
+        verify(raven).solicitar(eq("PUT"), eq(ORIGEN), eq(""), eq(ACTOR.email()),
+                argThat(cuerpo -> EMAIL.equals(cuerpo.path("campos").path("responsable").asText())));
+    }
+
+    @Test
     void enviaLosComentariosComoDescripcionAlCrear() {
         String comentarios = "Check coolant pressure.\nRepeat at nominal flow.";
         ensayo.poner("comments", comentarios);
@@ -158,10 +178,10 @@ class ServicioRavenTest {
         verify(raven, never()).solicitar(eq("POST"), any(), anyString(), anyString(), any());
     }
 
-    @Test
-    void rechazaDosUsuariosConElMismoResponsibleName() {
-        usuarios.addObject()
-                .put("responsibleName", RESPONSABLE).put("email", "otro@test.example");
+    @ParameterizedTest
+    @ValueSource(strings = {"responsibleName", "title"})
+    void rechazaDosUsuariosConElMismoNombreOAlias(String campo) {
+        usuarios.addObject().put(campo, RESPONSABLE).put("email", "otro@test.example");
         vinculo = new VinculosRaven.Tarea(1, "TEST-1", "#/ticket/1");
         var ambiguo = assertThrows(ServicioRaven.Fallo.class, () -> servicio().previsualizar(BANCO, ID, ACTOR));
         assertEquals(422, ambiguo.estado());

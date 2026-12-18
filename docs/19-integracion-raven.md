@@ -8,7 +8,7 @@ La integración se habilita en Planner en modo servidor con PostgreSQL. El naveg
 |---|---|
 | Type | `TEST` al crear. La numeración se asigna en Raven. |
 | Project Number y Project Name | Planner obtiene el número de su catálogo oficial. Raven busca ese número en su propio catálogo y toma de allí el nombre y el ID. |
-| Task owner | Planner busca el nombre exacto de `ResponsibleName` en Users/Rights Management y envía el correo. Si el responsable ya figura como correo, también debe estar en ese catálogo. Raven busca una persona activa por ese correo. La identidad del actor y sus permisos se comprueban por separado. |
+| Task owner | Planner busca una coincidencia exacta y única con `ResponsibleName` o con el nombre visible en Users/Rights Management y envía el correo del usuario. Si el responsable ya figura como correo, se compara directamente con el correo del catálogo. Raven vincula la tarea con la persona activa que tiene ese correo y muestra el nombre de su propia ficha. El correo del usuario que solicita la operación se envía por separado y determina los permisos y la autoría. |
 | Scheduled test date | Inicio real si existe. En un ensayo cerrado también se consulta su inicio histórico. En los demás casos se usa el inicio del motor de planificación y, si falta, el confirmado. |
 | Estimated hours | Duración nominal completa de Planner, incluidos los modos manual y por ciclos. Se convierte a horas y se redondea a seis decimales, la precisión que admite Raven. |
 | Test bench y Climate chamber | Planner usa el nombre del banco o su equivalencia. Si su Equipment Type es `Climatic Chamber` u `Oven`, Raven recibe la categoría **Climate chamber** y una cámara con el nombre del banco o su equivalencia. Raven valida ambos en el servicio configurado. |

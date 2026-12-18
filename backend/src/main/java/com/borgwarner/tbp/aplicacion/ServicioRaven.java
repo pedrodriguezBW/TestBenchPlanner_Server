@@ -165,10 +165,11 @@ public class ServicioRaven {
         for (JsonNode usuario : sesion.usuarios()) {
             String correo = usuario.path("email").asText().strip();
             boolean coincide = porCorreo ? correo.equalsIgnoreCase(responsable)
-                    : responsable.equals(usuario.path("responsibleName").asText().strip());
+                    : responsable.equals(usuario.path("responsibleName").asText().strip())
+                    || responsable.equals(usuario.path("title").asText().strip());
             if (!coincide) continue;
             if (encontrado != null) {
-                throw new Fallo(422, "The test owner matches more than one Planner user. Check ResponsibleName in Users/Rights Management.");
+                throw new Fallo(422, "The test owner matches more than one Planner user. Check names and ResponsibleName in Users/Rights Management.");
             }
             encontrado = correo;
         }
