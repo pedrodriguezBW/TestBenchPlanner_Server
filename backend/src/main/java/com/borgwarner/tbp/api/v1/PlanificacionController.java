@@ -1,7 +1,6 @@
 package com.borgwarner.tbp.api.v1;
 
 import com.borgwarner.tbp.aplicacion.ServicioConfiguracionBancos;
-import com.borgwarner.tbp.aplicacion.EstadoConexion;
 import com.borgwarner.tbp.aplicacion.ServicioPlanificacion;
 import com.borgwarner.tbp.aplicacion.ServicioSesion;
 import com.borgwarner.tbp.aplicacion.Vista;
@@ -56,19 +55,17 @@ public class PlanificacionController {
     private boolean integracionRaven;
     private final GeneradorIds ids = GeneradorIds.aleatorio();
 
-    private final EstadoConexion conexion;
     /** Modo servidor (S2): la interfaz oculta lo que no tiene sentido en una aplicación compartida. */
     private final boolean modoServidor;
     /** D70: proyectos oficiales (las nuevas asignaciones de proyecto tienen que ser uno de ellos). */
     private final com.borgwarner.tbp.aplicacion.puertos.AlmacenCatalogos catalogos;
 
     public PlanificacionController(ServicioPlanificacion servicio, ServicioSesion sesion, Reloj reloj,
-                                   ServicioConfiguracionBancos configuracionBancos, EstadoConexion conexion,
+                                   ServicioConfiguracionBancos configuracionBancos,
                                    com.borgwarner.tbp.configuracion.PropiedadesPlanner propiedades,
                                    com.borgwarner.tbp.aplicacion.puertos.AlmacenCatalogos catalogos) {
         this.catalogos = catalogos;
         this.modoServidor = propiedades.servidor().activo();
-        this.conexion = conexion;
         this.servicio = servicio;
         this.sesion = sesion;
         this.reloj = reloj;
@@ -85,21 +82,12 @@ public class PlanificacionController {
             if (integracionRaven) salida.put("integracionRaven", true);
             salida.put("modoServidor", true); // solo en el servidor: fuera de él la respuesta no cambia
         }
-        return conCopia(salida);
+        return salida;
     }
 
     @GetMapping("/planificacion")
     public ObjectNode planificacion() {
-        return conCopia(RepresentacionVista.de(servicio.vista()));
-    }
-
-    /** Sin conexión (H-04): fecha de la copia de este PC que se está mostrando (ISO, UTC). */
-    private ObjectNode conCopia(ObjectNode salida) {
-        java.time.Instant copia = conexion.copiaDe();
-        if (copia != null) {
-            salida.put("copiaSinConexion", copia.toString());
-        }
-        return salida;
+        return RepresentacionVista.de(servicio.vista());
     }
 
     // ---- edición de campos --------------------------------------------------

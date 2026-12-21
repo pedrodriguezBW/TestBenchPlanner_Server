@@ -170,11 +170,11 @@ class EstructuraYPermisosPostgresTest {
     @Test
     void elUsuarioDeConsultaSoloLee() throws SQLException {
         try (Connection c = PostgresPruebas.conectar(base.base, "tbp_consulta"); Statement s = c.createStatement()) {
-            assertEquals(281, contar(c, "SELECT count(*) FROM tbp.ensayo"));
+            assertEquals(8, contar(c, "SELECT count(*) FROM tbp.ensayo"));
             assertThrows(SQLException.class, () -> s.execute("DELETE FROM tbp.ensayo"));
         }
         try (Connection c = PostgresPruebas.conectar(base.base, "tbp_app")) {
-            assertEquals(281, contar(c, "SELECT count(*) FROM tbp.ensayo"));
+            assertEquals(8, contar(c, "SELECT count(*) FROM tbp.ensayo"));
         }
     }
 

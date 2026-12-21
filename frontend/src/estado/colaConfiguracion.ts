@@ -2,7 +2,7 @@
  * Cola de guardado de la configuración compartida (Test Benches y Projects).
  *
  * Como en la 4.9.4 (pushConfig), la pantalla cambia EN EL ACTO y el guardado en
- * SharePoint va en segundo plano. A diferencia de la 4.9.4, un fallo no pasa
+ * el servidor va en segundo plano. A diferencia de la 4.9.4, un fallo no pasa
  * desapercibido: se avisa y la pantalla vuelve a lo que hay de verdad guardado.
  *
  * - Los trabajos se envían de uno en uno y en orden.

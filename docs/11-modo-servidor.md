@@ -17,16 +17,15 @@ se instala como servicio con HTTPS (hito S4): `docs/13-despliegue-servidor.md`.
 | Tema | En el PC de cada usuario (como hasta ahora) | En modo servidor |
 |---|---|---|
 | Dónde escucha | `127.0.0.1:5001` (solo ese PC) | Todas las interfaces de red, puerto `5001` (configurables) |
-| Almacén | `local`, `sharepoint` o `postgresql` | **Solo `postgresql`**; con otro valor no arranca y dice por qué |
+| Almacén | `local` o `postgresql` | **Solo `postgresql`**; con otro valor no arranca y dice por qué |
 | Cerrar la última pestaña | Apaga el backend | **No apaga nada**: la aplicación es de todos |
 | `/clasico` | Disponible (respaldo) | **No disponible** (404): «el último que guarda gana» (D12) no es seguro con varios usuarios |
 | API antigua `/api/*` | Disponible | **No disponible** (404), salvo `/api/heartbeat` y `/api/shutdown`, que la interfaz nueva sigue enviando (no apagan nada) |
 | Botón «Versión clásica» | Visible | Oculto |
 | 📤 Export read-only | Parte de `/clasico` | Parte de `/api/v1/exportaciones/plantilla-solo-lectura` (el mismo HTML; también fuera del servidor) |
-| Calendario de festivos | De cada PC (D6), con `local`/`sharepoint` | **Común** en la base de datos; solo lo cambia un Admin (D46). También con `postgresql` fuera del modo servidor |
+| Calendario de festivos | De cada PC (D6), con `local` | **Común** en la base de datos; solo lo cambia un Admin (D46). También con `postgresql` fuera del modo servidor |
 | Tools › Reset | «Reset (local)»: calendario de este PC + preferencias de pantalla | «Reset (this browser)»: solo las preferencias de pantalla de ese navegador; no toca nada compartido |
 | Reinicio de pruebas `/api/v1/local/reinicio` | Solo `local` o pruebas | Imposible: con `reinicio-pruebas=true` no arranca |
-| SharePoint (Edge/Playwright) | Con `sharepoint` | Nunca se crea |
 | Sin `frontend/dist` | `/` abre la versión clásica | `/` muestra «Falta la interfaz» (503) |
 
 Al arrancar, el log dice desde qué direcciones se entra (nombre del PC e IPs) y
@@ -120,7 +119,7 @@ Todavía por HTTP: HTTPS (certificado autofirmado, sin DNS) llega en S4.
 | Prueba | Qué comprueba |
 |---|---|
 | `ModoServidorPostgresTest` | Sesión con `modoServidor`; `/clasico` y API antigua 404; latido y cierre de pestaña siguen respondiendo; plantilla de Export read-only; sin reinicio de pruebas; calendario común (Admin lo cambia, Editor lo ve y recibe 403, auditoría) y el plan usa ese calendario. |
-| `ComprobacionModoServidorTest` | No arranca con `sharepoint`/`local` ni con `reinicio-pruebas`, y lo dice. |
+| `ComprobacionModoServidorTest` | No arranca con `local` ni con `reinicio-pruebas`, y lo dice. |
 | `FiltroModoServidorTest` | Qué rutas se cierran y cuáles no. |
 | `CicloDeVidaTest` | + en modo servidor cerrar todas las pestañas no apaga. |
 | `EstructuraYPermisosPostgresTest` | + V2 aplicada, `tbp_app` escribe en `festivo`, una sola fila en `calendario`, `tbp_consulta` solo lee. |

@@ -18,7 +18,7 @@ public interface Colaboracion {
     /**
      * Igual que anotarActividad, pero sin hacer esperar a quien lo pide (un
      * guardado o la identificación no deben tardar más por el registro). Por
-     * defecto se anota en el acto; SharePoint lo hace en segundo plano.
+     * defecto se anota en el acto.
      */
     default void anotarActividadSinEsperar(String email, String nombre, String accion, String detalle) {
         anotarActividad(email, nombre, accion, detalle);

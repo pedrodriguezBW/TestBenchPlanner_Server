@@ -25,7 +25,7 @@ import java.util.Map;
  *    (la tarea automática del domingo por la noche la cierra).
  *  - «provisional»: semana pasada cuya última foto es anterior al domingo
  *    (p. ej. el servidor estuvo apagado esa noche): sus datos son los de ese día.
- *  - «importada»: fila anterior a D64 (SharePoint o 4.9.4), sin origen guardado;
+ *  - «importada»: fila anterior a D64 (4.9.4), sin origen guardado;
  *    no se sabe cómo se tomó y no se marca.
  */
 public final class EstadoFotos {

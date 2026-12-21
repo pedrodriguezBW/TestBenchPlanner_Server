@@ -23,9 +23,9 @@ import java.nio.file.Path;
 
 /**
  * Reinicio de los datos locales para las pruebas de paridad de la interfaz
- * (herramientas/laboratorio/controlador-react.cjs).
  *
- * SOLO existe con planner.almacen=local: con SharePoint este controlador no se
+ *
+ * SOLO existe con planner.almacen=local: en el servidor este controlador no se
  * crea, así que no hay forma de llamarlo contra datos reales.
  *
  * Cuerpo (todo opcional): {"escenario": "carpeta", "fecha": "aaaa-mm-dd", "email": "usuario@…"}

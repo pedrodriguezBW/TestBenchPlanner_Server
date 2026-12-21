@@ -34,7 +34,7 @@ import java.util.Set;
  *  - Todo en UNA transacción: si algo falla, la base queda como estaba.
  *  - Antes de confirmar se VERIFICA la paridad: lo que devuelve la base con
  *    los adaptadores de PostgreSQL debe ser igual a lo que devuelve el modo
- *    local leyendo la misma carpeta (que es lo que había en SharePoint). Si hay
+ *    local leyendo la misma carpeta. Si hay
  *    diferencias, se deshace todo y se informa.
  *  - simular=true hace todo (incluida la verificación) y lo deshace al final:
  *    sirve para ver qué cambiaría.
@@ -72,9 +72,6 @@ public class ImportadorDatos {
         }
         return java.util.Collections.unmodifiableMap(t);
     }
-
-    /** Clave de configuracion_app con la exportación de SharePoint importada la última vez (D65). */
-    static final String CLAVE_ULTIMA_EXPORTACION = "migracion.ultima-exportacion";
 
     private final BaseDatos bd;
     private final VerificacionParidad verificacion;
@@ -115,7 +112,7 @@ public class ImportadorDatos {
                 for (String tabla : TABLAS_DEL_SERVIDOR.keySet()) {
                     if (!Objects.equals(antes.get(tabla), despues.get(tabla))) {
                         diferencias.add("la importación cambiaría la tabla del servidor «" + tabla
-                                + "», que no viene de SharePoint");
+                                + "», que no figura en la exportación");
                     }
                 }
                 ObjectNode v = informe.putObject("verificacion").put("ok", diferencias.isEmpty());
@@ -165,21 +162,6 @@ public class ImportadorDatos {
 
     // ---- D65: protección de lo creado en el servidor y comprobación de la base común --------
 
-    /**
-     * Elementos que la fusión de tres vías nunca borra aunque falten en SharePoint
-     * (o la resolución diga «borrar»): usuarios con cuenta en el servidor y
-     * proyectos oficiales (D70; solo existen en el servidor).
-     * Clave: «fichero#ruta» de la lista (como en FusionTresVias.claveDeLista).
-     */
-    public Map<String, Set<String>> protegidos() {
-        Set<String> usuarios = new LinkedHashSet<>();
-        bd.jdbc().queryForList("SELECT lower(email) FROM credencial", String.class).forEach(usuarios::add);
-        Map<String, Set<String>> salida = new LinkedHashMap<>();
-        salida.put("usuarios.json#", usuarios);
-        salida.put("configuracion.json#projects", new LinkedHashSet<>(proyectosOficiales().keySet()));
-        return salida;
-    }
-
     /** Proyectos oficiales (D70) por etiqueta «número - nombre»: id y orden de facturación. */
     private Map<String, Map<String, Object>> proyectosOficiales() {
         Map<String, Map<String, Object>> salida = new LinkedHashMap<>();
@@ -188,124 +170,6 @@ public class ImportadorDatos {
             salida.put(NombresProyecto.etiquetaOficial((String) f.get("numero_proyecto"), (String) f.get("titulo")), f);
         }
         return salida;
-    }
-
-    /**
-     * ¿Es «base» la exportación con la que se cargó la base de datos? (D65)
-     *
-     *  - Si la base ya guardó la exportación de su última fusión (registrarExportacion),
-     *    la carpeta tiene que ser esa misma (huellas SHA-256 iguales).
-     *  - Si no (base cargada antes de D65), se compara cada ensayo de la carpeta con
-     *    lo que dejó la última importación según la auditoría.
-     *
-     * Devuelve {"verificada": bool, "metodo": ..., "detalle": ..., ...recuentos}.
-     */
-    public ObjectNode comprobarBase(Path base) {
-        CarpetaExportacion carpeta = new CarpetaExportacion(base);
-        ObjectNode r = JsonJs.objetoVacio();
-        List<String> guardada = bd.jdbc().queryForList("SELECT valor FROM configuracion_app WHERE clave = ?", String.class,
-                CLAVE_ULTIMA_EXPORTACION);
-        if (!guardada.isEmpty()) {
-            r.put("metodo", "exportación registrada en la última fusión");
-            JsonNode registro = JsonJs.leerObjeto(guardada.get(0));
-            r.set("esperada", registro.deepCopy());
-            JsonNode manifiesto = carpeta.existe(CarpetaExportacion.MANIFIESTO)
-                    ? carpeta.leer(CarpetaExportacion.MANIFIESTO, JsonJs.objetoVacio()) : JsonJs.objetoVacio();
-            boolean igual = !registro.path("ficheros").isEmpty()
-                    && registro.path("ficheros").equals(manifiesto.path("ficheros"));
-            r.put("verificada", igual);
-            r.put("detalle", igual ? "La carpeta base es la exportación de SharePoint importada la última vez ("
-                    + registro.path("fecha").asText() + ")."
-                    : "La carpeta base NO es la exportación de SharePoint importada la última vez (" + registro.path("fecha").asText()
-                    + ", " + registro.path("carpeta").asText() + "). Usa esa carpeta como base.");
-            return r;
-        }
-        r.put("metodo", "auditoría de la última importación (ensayos)");
-        Map<String, String> importados = new HashMap<>();
-        bd.jdbc().query("SELECT DISTINCT ON (clave) clave, despues FROM auditoria WHERE entidad = 'ensayo' AND operacion = ? "
-                + "ORDER BY clave, id DESC", (java.sql.ResultSet rs) -> {
-                    while (rs.next()) {
-                        if (rs.getString(2) != null) {
-                            importados.put(rs.getString(1), rs.getString(2));
-                        }
-                    }
-                    return null;
-                }, Auditoria.IMPORTACION);
-        Map<String, String> enBase = new LinkedHashMap<>();
-        for (JsonNode fila : carpeta.leer("planner.json", JsonJs.mapper().createArrayNode())) {
-            String uid = fila.path("uid").asText("");
-            JsonNode data = fila.get("data");
-            if (!uid.isEmpty() && data != null && !data.isNull()) {
-                enBase.putIfAbsent(uid, data.isTextual() ? data.textValue() : JsonJs.escribir(data));
-            }
-        }
-        int iguales = 0, distintos = 0, soloEnBase = 0;
-        ArrayNode ejemplos = JsonJs.mapper().createArrayNode();
-        for (Map.Entry<String, String> e : enBase.entrySet()) {
-            String importado = importados.remove(e.getKey());
-            if (importado == null) {
-                soloEnBase++;
-                anadirEjemplo(ejemplos, "solo en la carpeta base: " + e.getKey());
-            } else if (mismoJson(importado, e.getValue())) {
-                iguales++;
-            } else {
-                distintos++;
-                anadirEjemplo(ejemplos, "distinto de lo importado: " + e.getKey());
-            }
-        }
-        int soloImportados = importados.size();
-        importados.keySet().forEach(uid -> anadirEjemplo(ejemplos, "importado pero no está en la carpeta base: " + uid));
-        r.put("ensayosIguales", iguales).put("ensayosDistintos", distintos).put("soloEnBase", soloEnBase)
-                .put("soloImportados", soloImportados);
-        r.set("ejemplos", ejemplos);
-        boolean sinRastro = iguales == 0 && distintos == 0 && soloImportados == 0;
-        boolean ok = !sinRastro && distintos == 0 && soloEnBase == 0 && soloImportados == 0;
-        r.put("verificada", ok);
-        String detalle;
-        if (ok) {
-            detalle = "Los " + iguales + " ensayos de la carpeta base son exactamente los que se importaron.";
-        } else if (sinRastro) {
-            detalle = "No hay rastro de la importación en la auditoría: no se puede comprobar la carpeta base.";
-        } else {
-            detalle = "La carpeta base no coincide con la importación: " + distintos + " ensayos distintos, " + soloEnBase
-                    + " que no se importaron y " + soloImportados + " importados que no están en ella ("
-                    + iguales + " iguales).";
-        }
-        r.put("detalle", detalle);
-        return r;
-    }
-
-    private static void anadirEjemplo(ArrayNode ejemplos, String texto) {
-        if (ejemplos.size() < 20) {
-            ejemplos.add(texto);
-        }
-    }
-
-    private static boolean mismoJson(String a, String b) {
-        if (Objects.equals(a, b)) {
-            return true;
-        }
-        try {
-            return JsonJs.mapper().readTree(a).equals(JsonJs.mapper().readTree(b));
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-            return false;
-        }
-    }
-
-    /** Tras una fusión aplicada: guarda qué exportación de SharePoint se importó (será la base la próxima vez). */
-    public void registrarExportacion(Path carpeta, ObjectNode manifiesto) {
-        ObjectNode registro = JsonJs.objetoVacio();
-        registro.put("fecha", manifiesto.path("fecha").asText(""));
-        registro.put("carpeta", carpeta.toAbsolutePath().toString());
-        registro.put("importadaEn", java.time.Instant.now().toString());
-        registro.set("ficheros", manifiesto.path("ficheros").deepCopy());
-        bd.enTransaccion(() -> {
-            bd.jdbc().update("INSERT INTO configuracion_app (clave, valor) VALUES (?, ?) ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor",
-                    CLAVE_ULTIMA_EXPORTACION, JsonJs.escribir(registro));
-            Auditoria.anotar(bd, IMPORTACION, "configuracion_app", CLAVE_ULTIMA_EXPORTACION, Auditoria.MODIFICACION, null,
-                    JsonJs.escribir(registro));
-            return null;
-        });
     }
 
     private void bloquearTodo() {
@@ -446,7 +310,7 @@ public class ImportadorDatos {
     }
 
     /**
-     * Proyectos (D70): los oficiales no vienen de SharePoint y la importación
+     * Proyectos (D70): los oficiales se gestionan por separado y la importación
      * nunca los crea, renombra ni borra; de lo que llega solo se toma su orden de
      * facturación (la fusión de tres vías la trae ya fusionada). Los históricos se
      * reconcilian como siempre (los que faltan se borran).
@@ -480,9 +344,9 @@ public class ImportadorDatos {
     }
 
     /**
-     * Proyectos de SharePoint «80001755 - Nombre»: en el servidor el nombre va sin
+     * Proyectos históricos «80001755 - Nombre»: en el servidor el nombre va sin
      * número (columna numero_proyecto). Solo se separa la forma exacta, para que
-     * la etiqueta pública siga siendo el título de SharePoint y los ensayos, las
+     * la etiqueta pública siga siendo el título original y los ensayos, las
      * órdenes de facturación y la verificación no cambien. Si el nombre quedaría
      * igual que el de otro proyecto, se deja el título entero (la pantalla de
      * proyectos lo marca para corregirlo).
@@ -565,7 +429,7 @@ public class ImportadorDatos {
         }
         for (Map.Entry<String, String> sobra : actuales.entrySet()) {
             if (!Areas.CODIGOS.contains(sobra.getKey())) {
-                continue; // nombre de un área creada desde la aplicación (D56): SharePoint no la tiene, se conserva
+                continue; // nombre de un área creada desde la aplicación (D56): si no figura en el conjunto de datos, se conserva
             }
             bd.jdbc().update("DELETE FROM nombre_area WHERE codigo = ?", sobra.getKey());
             Auditoria.anotar(bd, IMPORTACION, "nombre_area", sobra.getKey(), Auditoria.IMPORTACION, sobra.getValue(), null);

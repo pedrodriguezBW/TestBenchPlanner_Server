@@ -1,4 +1,4 @@
-# Datos leídos de SharePoint SIN anonimizar: nunca se versionan.
+# Datos de instalaciones: nunca se versionan.
 datos/privado/
 # Perfil de Edge con las cookies de la sesión corporativa.
 .edge_profile/
@@ -30,7 +30,7 @@ resultado_mvn*.txt
 .env.*
 !.env.example
 /herramientas/laboratorio/--url/
-/datos/escenarios/sharepoint-2026-11-05/
-/datos/escenarios/**/sharepoint-2026-11-05/
 /herramientas/laboratorio/resultados-interfaz/
 /.vscode/settings.json
+/datos/escenarios/*
+!/datos/escenarios/base-postgresql/

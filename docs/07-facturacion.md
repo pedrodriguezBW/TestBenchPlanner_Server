@@ -5,7 +5,7 @@ aprobación, ajustes, auditoría, Controlling, presentación, ficha «Billing Da
 almacenamiento JSON). Todo eso se ha eliminado. Lo que queda es exactamente lo descrito en
 «CambiosTestBenchFacturacion.docx»: reproducir la hoja mensual del Excel
 «2026 Ensayos interno.xlsx» (hojas ENERO, FEBRERO…) a partir de la configuración de las
-tareas, con los datos relacionales en listas de SharePoint.
+tareas, con los datos relacionales en PostgreSQL.
 
 ## 0. Periodo de facturación (H6c)
 
@@ -81,36 +81,9 @@ tarifa) y **número de proyecto 0** (p. ej. «00000 - STC General Works») **→
   solo editable en bancos por piezas desde D60), **HV** y
   **Product Line** (al final). Se ha quitado la columna «Billing».
 
-## 4. SharePoint (sin JSON)
+## 4. Persistencia
 
-La aplicación no crea listas ni columnas: un Admin del sitio debe crearlas.
-
-| Lista | Columna | Tipo |
-|---|---|---|
-| **TestBenchEquipmentTypes** (nueva) | Title (= Equipment Type) | ya existe |
-| | EquipmentGroup | Una línea de texto |
-| | Year | Número |
-| | WithoutHV | Número |
-| | WithHV | Número |
-| | Units | Una línea de texto (`HORAS` / `PIEZAS`) |
-| | BillingRule | Una línea de texto (`LINEAR`, `ASINH_100`, `ASINH_200`, `PER_PIECE`, `NOT_BILLABLE`) |
-| TestBenchBenches | **EquipmentType** (sustituye a BillingCategory) | Una línea de texto |
-| TestBenchProjects | BillingOrder | Una línea de texto (ya creada) |
-| TestBenchPlanner (tareas) | SetupHours | Número |
-| | HV | Una línea de texto |
-| | ProductLine | Una línea de texto |
-
-Notas:
-- Una fila de TestBenchEquipmentTypes por Equipment Type **y año**. Al guardar solo se
-  escriben las filas que cambian; las que sobran van a la papelera.
-- Si falta la lista o alguna de sus columnas, Billing › Configuration lo dice y no deja
-  guardar; la hoja mensual no se calcula.
-- En la lista de tareas, los valores se guardan en el ensayo como el resto de campos; las
-  columnas SetupHours, HV y ProductLine son espejo para filtrar en SharePoint y solo se
-  escriben si existen.
-- La columna antigua BillingCategory ya no se usa: se puede borrar cuando se haya creado
-  EquipmentType y reasignado los bancos.
-- En modo local los Equipment Types se guardan en `tipos-equipo.json` junto a los datos.
+En modo servidor se guardan las tarifas y los tipos de equipo en PostgreSQL. Los datos de planificación y las referencias de facturación se conservan en la base de datos.
 
 ## 5. Pruebas
 

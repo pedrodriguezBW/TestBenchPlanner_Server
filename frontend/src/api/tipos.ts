@@ -88,7 +88,7 @@ export interface FilaEnsayo {
   id: string;
   version: string | null;
   cerrado: boolean;
-  /** Alta o copia que ya se enseña mientras el backend la guarda en SharePoint. */
+  /** Alta o copia que ya se enseña mientras el backend la guarda en el servidor. */
   optimista?: boolean;
   prioridad?: number;
   datos: DatosEnsayo;
@@ -134,7 +134,6 @@ export interface Vista {
   grupos: Grupo[];
   bancos: Record<string, FilaEnsayo[]>;
   /** Sin conexión: fecha (ISO) de la copia de este PC que se está mostrando. */
-  copiaSinConexion?: string;
 }
 
 /** Persona conectada (burbuja de presencia, /api/v1/presencia). */
@@ -154,7 +153,6 @@ export interface Sesion {
   rol: 'admin' | 'editor' | 'labuser' | 'readonly';
   esAdmin: boolean;
   soloLectura: boolean;
-  copiaSinConexion?: string;
   /** Hito S2: la aplicación corre en el servidor y es compartida (sin /clasico ni datos «de este PC»). */
   modoServidor?: boolean;
   integracionRaven?: boolean;

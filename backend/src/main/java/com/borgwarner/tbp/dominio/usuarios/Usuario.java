@@ -1,7 +1,7 @@
 package com.borgwarner.tbp.dominio.usuarios;
 
 /**
- * Usuario conectado: identidad SSO y rol de TestBenchUsers.
+ * Usuario conectado: identidad y rol de la aplicación.
  *
  * @param rol admin, editor, labuser o readonly (cualquiera que no esté dado de alta es readonly)
  */

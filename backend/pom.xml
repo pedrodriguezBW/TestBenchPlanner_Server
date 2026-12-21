@@ -20,7 +20,6 @@
     <properties>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <playwright.version>1.48.0</playwright.version>
         <!-- Carpeta del laboratorio de paridad (casos, referencias y escenarios) -->
         <laboratorio.dir>${project.basedir}/../herramientas/laboratorio</laboratorio.dir>
         <escenarios.dir>${project.basedir}/../datos/escenarios</escenarios.dir>
@@ -34,12 +33,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <!-- Solo para el adaptador de SharePoint: conexión con el Edge del usuario por CDP -->
-        <dependency>
-            <groupId>com.microsoft.playwright</groupId>
-            <artifactId>playwright</artifactId>
-            <version>${playwright.version}</version>
         </dependency>
 
         <!--

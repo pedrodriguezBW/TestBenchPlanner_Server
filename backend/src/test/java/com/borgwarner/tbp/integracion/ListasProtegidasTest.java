@@ -50,7 +50,7 @@ class ListasProtegidasTest {
     }
 
     private static Path escenario() {
-        return Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05");
+        return Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql");
     }
 
     @LocalServerPort

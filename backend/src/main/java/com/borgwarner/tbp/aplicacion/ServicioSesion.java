@@ -22,15 +22,13 @@ public class ServicioSesion {
     private final AlmacenUsuarios usuarios;
     private final Colaboracion colaboracion;
     private final RegistroLecturas lecturas;
-    private final EstadoConexion conexion;
     private volatile Usuario actual;
     private volatile ArrayNode ultimaLista;
 
-    public ServicioSesion(AlmacenUsuarios usuarios, Colaboracion colaboracion, RegistroLecturas lecturas, EstadoConexion conexion) {
+    public ServicioSesion(AlmacenUsuarios usuarios, Colaboracion colaboracion, RegistroLecturas lecturas) {
         this.usuarios = usuarios;
         this.colaboracion = colaboracion;
         this.lecturas = lecturas;
-        this.conexion = conexion;
     }
 
     /** Usuario actual; la primera vez lo identifica y anota la conexión en el registro. */
@@ -68,7 +66,7 @@ public class ServicioSesion {
             lecturas.anotar(RegistroLecturas.USUARIOS, false, 0);
             throw e;
         }
-        // Una lista vacía (lectura fallida en SharePoint) no habilita guardar usuarios (D11).
+        // Una lista vacía no habilita guardar usuarios (D11).
         lecturas.anotar(RegistroLecturas.USUARIOS, true, lista.size());
         JsonNode encontrado = null;
         for (JsonNode u : lista) {
@@ -79,10 +77,6 @@ public class ServicioSesion {
             }
         }
         String rol = encontrado != null ? Usuario.normalizarRol(encontrado.path("role").asText("")) : Usuario.SOLO_LECTURA;
-        // Sin conexión (copia de este PC) se entra en solo lectura, como la 4.9.4 (H-04).
-        if (conexion.sinConexion()) {
-            rol = Usuario.SOLO_LECTURA;
-        }
         String responsable = encontrado != null ? encontrado.path("responsibleName").asText("") : "";
         String nombre = identidad.nombre() == null ? "" : identidad.nombre().trim();
         if (nombre.isEmpty()) {
@@ -93,7 +87,7 @@ public class ServicioSesion {
         if (!guardar) {
             return usuario;
         }
-        if (actual == null && !conexion.sinConexion()) {
+        if (actual == null) {
             colaboracion.anotarActividadSinEsperar(email, nombre, "connect", "role=" + rol);
         }
         actual = usuario;

@@ -45,7 +45,7 @@ final class ValoresJson {
         return v == null ? NullNode.getInstance() : TextNode.valueOf(v);
     }
 
-    /** Número como lo devolvería SharePoint: entero si no tiene decimales. */
+    /** Número JSON: entero si no tiene decimales. */
     static JsonNode nodo(Double v) {
         if (v == null) {
             return NullNode.getInstance();

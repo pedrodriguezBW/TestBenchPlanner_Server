@@ -89,16 +89,3 @@ export function Bienvenida({ sesion }: { sesion: Sesion | null }) {
     </div>
   );
 }
-
-/** Banner «Modo offline · solo consulta» con la fecha de la copia (dd/mm hh:mm, hora local). */
-export function AvisoSinConexion({ copia }: { copia: string | null }) {
-  if (!copia) return null;
-  const d = new Date(copia);
-  const dos = (n: number) => String(n).padStart(2, '0');
-  const cuando = Number.isNaN(d.getTime()) ? '\u2014' : `${dos(d.getDate())}/${dos(d.getMonth() + 1)} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
-  return (
-    <div id="ro-banner" style={{ display: 'block', background: '#243447', color: '#cfe8ff', textAlign: 'center', padding: '7px 12px', fontSize: 12, fontWeight: 600 }}>
-      &#9992;&#65039; <b>Modo offline &middot; solo consulta.</b> Mostrando la última copia local ({cuando}). No se guardará nada; al recuperar conexión manda SharePoint.
-    </div>
-  );
-}

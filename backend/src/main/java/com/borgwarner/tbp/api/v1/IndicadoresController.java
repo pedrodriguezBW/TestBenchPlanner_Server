@@ -79,7 +79,7 @@ public class IndicadoresController {
     /**
      * Fotos semanales de una organización, ordenadas por año y CW. {@code filas}
      * es el número total de filas leídas de la lista (todas las organizaciones),
-     * que la pantalla muestra como «Source: SharePoint (N rows)».
+     * que se muestra en el histórico de instantáneas.
      */
     @GetMapping("/historico")
     public ObjectNode historico(@RequestParam(defaultValue = "ALL") String org) {

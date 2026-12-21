@@ -1,6 +1,5 @@
 # Inventario funcional de TestBenchPlanner 4.9.4
 
-Fuente: código de `legacy/BW_TestBench_Planner_31_Local.html` y `legacy/backend_testbench_v4_9_4.py`,
 contrastado con el manual técnico y la guía de uso v4.9.4.
 
 Cada funcionalidad tiene un **ID estable** que se usa en los casos de prueba
@@ -16,7 +15,7 @@ Estado:
 auditoría función a función de la 4.9.4 está en `05-auditoria-cierre.md`.
 
 **Validación (10-nov-2026):** H3F, H3Z y H3R validados en el PC. La escritura
-controlada en SharePoint (SP) y el lanzador (APP) quedan para H4.
+controlada en el origen anterior (SP) y el lanzador (APP) quedan para H4.
 
 ## 1. Motor de planificación y estados (dominio)
 
@@ -78,8 +77,7 @@ controlada en SharePoint (SP) y el lanzador (APP) quedan para H4.
 | PRES | Presencia (latido 15 s, TTL 75 s) | `/api/presence` | Hecho (H3Z, `pruebas-cierre.cjs`) (D9) |
 | LOG | Registro de actividad (connect, edit, res_block…) | `_append_activity` | Hecho (H2) |
 | VER | Versión publicada y aviso de versión antigua | `/api/app_version`, `_publish_version` | Hecho (H3Z; publicar la versión queda desactivado hasta la distribución) |
-| MIRROR | Columnas espejo de SharePoint en segundo plano | `safe_body`, `_mirror_*` | Hecho (H2) (D13) |
-| SP | Acceso a SharePoint: sesión SSO por Edge + CDP, FormDigest, MERGE, papelera, paginación, columnas que faltan | backend Python | Hecho (H2; escritura a validar en la oficina) |
+| MIRROR | Columnas espejo del origen anterior en segundo plano | `safe_body`, `_mirror_*` | Hecho (H2) (D13) |
 | APP | Arranque, apagado al cerrar la pestaña, diagnóstico `/api/diag*` | `.bat`, `/api/shutdown`, `/api/diag*` | Hecho el apagado (H2/H3C1); diagnóstico `/api/diag*` y abrir el navegador al arrancar se dejan para el lanzador (D36) |
 | UPD | Autoactualización (desactivada: `RELEASE_FOLDER` vacío) | `/api/update_info`, `/api/self_update` | Se mantiene desactivada |
 | OFFLINE | Base de IDs importada y modo HTML de solo lectura exportado | `ID_DB_SEED`, `exportReadOnly` | Hecho: foto de solo lectura (H3F, D31) y consulta sin conexión con la última copia (H3Z); la semilla de IDs la sustituye la consulta en vivo |
@@ -100,9 +98,8 @@ casos automáticos sobre el escenario real anonimizado:
 | 6 | S02 | 22 | K10, K11 |
 | 7 | E11 | 23–26 | Solo React: validadas en H3A |
 | 8 | K01 | 27 | Concurrencia: H2 (aviso de conflicto aprobado) |
-| 9 | C01 | 28 | Sin conexión: H3Z (`pruebas-cierre.cjs`, `CopiaSinConexionTest`) |
 | 10 | C02 | 29 | R01 |
-| 11 | C04 | 30–32 | SharePoint en solo lectura: H4 (validación en la oficina) |
+| 11 | C04 | 30–32 | el origen anterior en solo lectura: H4 (validación en la oficina) |
 | 12 | C05 | | |
 | 13 | Q01 | | |
 | 14 | Q02 | | |

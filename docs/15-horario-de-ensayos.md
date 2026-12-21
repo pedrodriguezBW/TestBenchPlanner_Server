@@ -2,7 +2,7 @@
 
 Petición de Pedro: «FacturacionHorasYLabUser.docx» (Fase 2, 18-nov-2026).
 Discrepancias D58 (Lab User configura bancos), D59 (Working Hours) y D60
-(facturación por horas). **Solo con PostgreSQL** (servidor): con SharePoint y en
+(facturación por horas). **Solo con PostgreSQL**: en
 local no hay horarios y la facturación es la de siempre.
 
 ## 1. Qué es
@@ -125,7 +125,7 @@ Formato de `paradas`: `[{"inicio": "2026-11-16T18:00", "horas": 8, "afectaTurnos
 "metodo": "horas", "motivo": "Avería"}, {"inicio": "2026-11-17T06:00", "fin":
 "2026-11-17T07:30", "afectaTurnos": false, "metodo": "franjas"}]`.
 
-- **Reimportar** desde SharePoint no toca `horario_ensayo` (como `credencial`). El
+- **Reimportar** un conjunto de datos no modifica `horario_ensayo` (como `credencial`). El
   reinicio de pruebas (`/api/v1/local/reinicio`) sí la vacía, y también
   `configuracion_app` (entonces no hay facturación por horas hasta que un Admin elige
   el mes).

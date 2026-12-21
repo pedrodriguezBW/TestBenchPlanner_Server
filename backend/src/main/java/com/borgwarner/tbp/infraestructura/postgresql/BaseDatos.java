@@ -16,7 +16,7 @@ import java.util.zip.CRC32;
  * consultas (JdbcTemplate), transacciones y cerrojos.
  *
  * Todo lo que lee-comprueba-escribe va en UNA transacción: o se guarda todo o
- * no se guarda nada (SharePoint no lo permitía). Las listas que se guardan por
+ * no se guarda nada. Las listas que se guardan por
  * reconciliación se serializan con un cerrojo de transacción (advisory lock)
  * por lista, de modo que dos guardados a la vez no se mezclan.
  */

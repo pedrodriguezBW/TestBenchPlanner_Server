@@ -86,7 +86,7 @@ class PermisosCalendarioTest {
     }
 
     private static MockMvc api(AlmacenCalendario calendario, String rol) {
-        ServicioSesion sesion = new ServicioSesion(null, null, null, null) {
+        ServicioSesion sesion = new ServicioSesion(null, null, null) {
             @Override public Usuario usuarioActual() { return new Usuario("prueba@ejemplo.local", "Prueba", "", rol); }
         };
         Reloj reloj = mock(Reloj.class);

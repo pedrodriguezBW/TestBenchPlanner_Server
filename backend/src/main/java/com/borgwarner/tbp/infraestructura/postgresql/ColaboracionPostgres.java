@@ -20,7 +20,7 @@ import java.util.List;
  * («registro_actividad») y versión publicada («configuracion_app»).
  *
  * La presencia usa la hora real del servidor: desaparece el desfase de una
- * hora en verano de la 4.9.4 (D9), que solo existía por cómo SharePoint
+ * hora en verano de la 4.9.4 (D9), que se debía a cómo el adaptador anterior
  * guardaba LastSeen.
  */
 public class ColaboracionPostgres implements Colaboracion {

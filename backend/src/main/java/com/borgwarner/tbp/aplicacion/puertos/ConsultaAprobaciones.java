@@ -8,8 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 
 /**
- * Base de aprobaciones de servicios. Con SharePoint (y en el modo local) es de
- * SOLO LECTURA (otro sitio de SharePoint). Con PostgreSQL es una tabla propia
+ * Base de aprobaciones de servicios. En modo local es de solo lectura. Con PostgreSQL es una tabla propia
  * que un Admin gestiona desde la aplicación (plan del servidor §9.2, D54).
  */
 public interface ConsultaAprobaciones {

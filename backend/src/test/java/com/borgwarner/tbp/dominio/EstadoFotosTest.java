@@ -41,7 +41,7 @@ class EstadoFotosTest {
                 fila(2026, 46, "THERMAL", "2026-11-15T00:00:00Z", "2026-11-15T22:55:00Z", "auto"),
                 // CW47: pulsado el viernes y el servidor apagado el fin de semana -> provisional.
                 fila(2026, 47, "THERMAL", "2026-11-20T00:00:00Z", "2026-11-20T16:30:00Z", "manual"),
-                // CW45: fila de SharePoint, sin origen -> importada (no se marca).
+                // CW45: fila del almacén, sin origen -> importada (no se marca).
                 fila(2026, 45, "THERMAL", "2026-11-06T00:00:00Z", null, null),
                 // CW48: la semana de hoy -> en curso.
                 fila(2026, 48, "THERMAL", "2026-11-25T00:00:00Z", "2026-11-25T09:00:00Z", "export"));

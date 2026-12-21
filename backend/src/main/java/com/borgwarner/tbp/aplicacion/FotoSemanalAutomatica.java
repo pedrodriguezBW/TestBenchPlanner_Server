@@ -15,8 +15,7 @@ import java.util.List;
  * aunque alguien pulsara el botón días antes. El botón y el Export read-only
  * siguen funcionando igual (actualizan la foto al momento).
  *
- * Solo con PostgreSQL (servidor o PC con su base): con SharePoint cada PC
- * escribiría su propia foto. Hora en planner.kpi.foto-automatica (cron de
+ * Solo con PostgreSQL. Hora en planner.kpi.foto-automatica (cron de
  * Spring, hora de Madrid); «-» la desactiva.
  */
 @Component

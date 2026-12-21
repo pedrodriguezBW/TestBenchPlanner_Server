@@ -20,11 +20,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Aprobaciones de servicios en la tabla «aprobacion». En el servidor no se
- * puede leer la base de aprobaciones de SharePoint: se importa una vez y desde
- * el corte Admin gestiona las altas y bajas y Admin o Lab User editan, igual
- * que antes se editaba la lista de SharePoint a mano.
- * Mismo formato de respuesta que el adaptador de SharePoint.
+ * Aprobaciones de servicios en PostgreSQL. Admin puede crear y borrar;
+ * Admin y Lab User pueden editar registros existentes.
  *
  * Altas, cambios y bajas van en una transacción con cerrojo propio, quedan en
  * «auditoria» (antes y después) y se rechazan si otra persona ha cambiado la
@@ -36,7 +33,7 @@ public class AprobacionesPostgres implements ConsultaAprobaciones {
     private static final String CERROJO = "aprobacion";
     private static final String COLUMNAS = "id, estado, color, raw, solicitante, servicio";
 
-    /** Estados de la lista de SharePoint («Global status»), tal como se escriben. */
+    /** Estados que acepta el catálogo de aprobaciones. */
     public static final List<String> ESTADOS = List.of("Approved", "Pending", "Rejected", "NA");
     static final int ID_MAXIMO = 999_999_999;
     static final int LARGO_MAXIMO = 500;
@@ -142,7 +139,7 @@ public class AprobacionesPostgres implements ConsultaAprobaciones {
         return true;
     }
 
-    /** Estado normalizado y color, como la lectura de SharePoint (map_status). */
+    /** Estado normalizado y color. */
     static String[] estadoYColor(String bruto) {
         String s = bruto == null ? "" : bruto.trim().toLowerCase(Locale.ROOT);
         return switch (s) {

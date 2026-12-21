@@ -17,7 +17,7 @@ import java.util.Map;
  *
  * De serie hay tres áreas, en este orden: Bancos Térmicos, HVCH - CTAG y
  * HVCH - STC. Con PostgreSQL, un Admin o un Lab User puede crear más, cambiarles
- * el nombre y borrar las que no tengan bancos (D56); con SharePoint y en local
+ * el nombre y borrar las que no tengan bancos (D56); en modo local
  * son siempre las tres de serie.
  *
  * Cada área elige su organización al crearla: «banco a banco» (como los Bancos

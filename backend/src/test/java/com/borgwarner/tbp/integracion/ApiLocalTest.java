@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Integración del backend con el almacén LOCAL: API compatible con la 4.9.4,
- * API nueva, control de concurrencia (409) y roles. No toca SharePoint.
+ * API nueva, control de concurrencia (409) y roles.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ApiLocalTest {
@@ -41,7 +41,7 @@ class ApiLocalTest {
         registro.add("planner.carpeta-usuario", () -> carpeta.toString());
         registro.add("planner.local.carpeta-datos", () -> carpeta.resolve("datos").toString());
         registro.add("planner.local.escenario-inicial",
-                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05").toString());
+                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql").toString());
         registro.add("planner.local.reiniciar-al-arrancar", () -> "true");
         // usuario01 es Admin en el escenario anonimizado
         registro.add("planner.local.usuario-email", () -> "usuario01@ejemplo.local");
@@ -56,7 +56,7 @@ class ApiLocalTest {
     @BeforeEach
     void reiniciar() throws IOException {
         // Cada prueba parte del escenario original.
-        Path escenario = Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05");
+        Path escenario = Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql");
         Files.copy(escenario.resolve("planner.json"), carpeta.resolve("datos").resolve("planner.json"),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
@@ -72,7 +72,7 @@ class ApiLocalTest {
     void apiCompatibleLeeLoMismoQueElEscenario() {
         ResponseEntity<JsonNode> r = post("/api/load", null);
         assertEquals(200, r.getStatusCode().value());
-        assertEquals(281, r.getBody().size());
+        assertEquals(8, r.getBody().size());
         assertEquals("2026-11-05", http.getForObject("http://127.0.0.1:" + puerto + "/api/v1/planificacion", JsonNode.class).path("hoy").asText());
     }
 

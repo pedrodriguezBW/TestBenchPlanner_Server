@@ -90,7 +90,7 @@ public class ServicioListas {
 
     /**
      * Áreas que existen: con PostgreSQL, las del catálogo (pueden haberse creado
-     * desde la aplicación, D56); con SharePoint y en local, las tres de serie
+     * desde la aplicación, D56); en modo local, las tres de serie
      * (así no se lee la lista otra vez antes de guardar).
      */
     public List<Areas.Definicion> areas() {

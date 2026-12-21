@@ -1,4 +1,4 @@
-// Regresión: añadir y duplicar se ven al momento, sin esperar a SharePoint.
+// Regresión: añadir y duplicar se ven al momento, sin esperar al servidor.
 // Ejecutar con «npm test» (compila el módulo a target-test y usa node --test).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,8 +108,8 @@ describe('altas y copias al momento', () => {
     const resultado = ejecutarConActualizacionOptimista(
       () => { activas = [op]; }, () => espera.promesa, () => { activas = []; }, () => { activas = []; revertido = true; });
     assert.deepEqual(ids(aplicarOperacionesOptimistas(base, activas)), ['ra000001', 'rnuevo04']);
-    espera.rechazar(new Error('SharePoint no responde'));
-    await assert.rejects(resultado, /SharePoint no responde/);
+    espera.rechazar(new Error('El servidor no responde'));
+    await assert.rejects(resultado, /El servidor no responde/);
     assert.equal(revertido, true);
     assert.deepEqual(ids(aplicarOperacionesOptimistas(base, activas)), ['ra000001']);
   });

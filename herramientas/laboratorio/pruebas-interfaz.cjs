@@ -18,14 +18,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const args = process.argv.slice(2);
 const iUrl = args.indexOf('--url');
 const BASE = iUrl >= 0 ? args[iUrl + 1] : 'http://127.0.0.1:5001';
-const ENSAYO = 'r3rtxond';
+const ENSAYO = 'rtest001';
 const BANCO = 'MD2';
 
 const json = async (ruta, cuerpo) => {
   const r = await fetch(BASE + ruta, cuerpo === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   return { estado: r.status, cuerpo: await r.json().catch(() => null) };
 };
-const reiniciar = (email = 'usuario01@ejemplo.local') => json('/api/v1/local/reinicio', { escenario: 'sharepoint-2026-11-05', fecha: '2026-11-05', email });
+const reiniciar = (email = 'usuario01@ejemplo.local') => json('/api/v1/local/reinicio', { escenario: 'base-postgresql', fecha: '2026-11-05', email });
 const filaEnApi = async (id = ENSAYO) => (await json('/api/v1/planificacion')).cuerpo.bancos[BANCO].find((f) => f.id === id);
 const textoEstado = (p) => p.locator('#sp-status').textContent();
 const esperarSynced = (p) => p.waitForFunction(() => /Synced/.test(document.getElementById('sp-status')?.textContent || ''), null, { timeout: 15000 });
@@ -134,7 +134,7 @@ const PRUEBAS = {
     await p.locator(`#tb tr[data-id="${ENSAYO}"] button[title="Search / pick approval ID"]`).click();
     assert.ok(await p.locator('#id-search').isEnabled());
     await p.locator('#id-search').fill('approved');
-    assert.ok(await p.getByRole('button', { name: /Reload live/ }).isEnabled());
+    assert.ok(await p.locator('#id-list').isVisible());
     assert.strictEqual(await p.locator('#id-list button.ru:visible').count(), 0, 'elegir un ID continúa siendo escritura');
     await p.getByRole('button', { name: 'Close', exact: true }).click();
 
@@ -172,8 +172,8 @@ const PRUEBAS = {
     assert.ok(await p.locator('#st-hasta').isEnabled());
     await p.locator('#st-desde').fill('2026-10-01');
     await p.getByRole('button', { name: 'Mes', exact: true }).click();
-    assert.ok(await p.getByRole('button', { name: /Reload from SharePoint/ }).isEnabled());
-    await p.getByRole('button', { name: /Reload from SharePoint/ }).click();
+    assert.ok(await p.getByRole('button', { name: /Reload snapshots/ }).isEnabled());
+    await p.getByRole('button', { name: /Reload snapshots/ }).click();
 
     // Recursos: semana, rango, zoom y foco siguen activos; bloquear y borrar no aparecen.
     await p.locator('.tab', { hasText: 'List of Equipments' }).click();
@@ -192,10 +192,10 @@ const PRUEBAS = {
   async 'Primera carga: todos los ensayos a la primera (D17)'(nav) {
     await reiniciar();
     const vista = (await json('/api/v1/planificacion')).cuerpo;
-    const { contexto, p, ir } = await abrir(nav, '#/XXL CTAG');
+    const { contexto, p, ir } = await abrir(nav, '#/Turismos');
     await ir();
-    const enApi = (vista.bancos['XXL CTAG'] || []).filter((f) => !f.cerrado).length;
-    assert.ok(enApi > 0, 'el escenario debe tener ensayos en XXL CTAG');
+    const enApi = (vista.bancos['Turismos'] || []).filter((f) => !f.cerrado).length;
+    assert.ok(enApi > 0, 'el escenario debe tener ensayos en Turismos');
     assert.strictEqual(await p.locator('#tb tr[data-id]').count(), enApi);
     await contexto.close();
   },

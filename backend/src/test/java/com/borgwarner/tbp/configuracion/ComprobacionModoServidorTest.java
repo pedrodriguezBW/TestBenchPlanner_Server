@@ -13,15 +13,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ComprobacionModoServidorTest {
 
     @Test
-    void fueraDelModoServidorNoSeExigeNada() {
+    void fueraDelModoServidorSoloSeAdmitenAlmacenesDisponibles() {
         assertNull(ComprobacionModoServidor.motivoParaNoArrancar(false, "local", true));
-        assertNull(ComprobacionModoServidor.motivoParaNoArrancar(false, "sharepoint", false));
+        assertNull(ComprobacionModoServidor.motivoParaNoArrancar(false, "postgresql", false));
+        assertNotNull(ComprobacionModoServidor.motivoParaNoArrancar(false, "desconocido", false));
     }
 
     @Test
     void elServidorSoloFuncionaConPostgresql() {
         assertNull(ComprobacionModoServidor.motivoParaNoArrancar(true, "postgresql", false));
-        assertNotNull(ComprobacionModoServidor.motivoParaNoArrancar(true, "sharepoint", false));
         assertNotNull(ComprobacionModoServidor.motivoParaNoArrancar(true, "local", false));
         assertNotNull(ComprobacionModoServidor.motivoParaNoArrancar(true, null, false));
     }
@@ -34,7 +34,7 @@ class ComprobacionModoServidorTest {
     @Test
     void laAplicacionNoArrancaYDicePorQue() {
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> new SpringApplicationBuilder(TestBenchPlannerApplication.class)
-                .run("--planner.servidor.activo=true", "--planner.almacen=sharepoint", "--server.port=0"));
+                .run("--planner.servidor.activo=true", "--planner.almacen=local", "--server.port=0"));
         assertTrue(e.getMessage().contains("postgresql"), e.getMessage());
     }
 }

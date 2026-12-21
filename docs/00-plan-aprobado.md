@@ -6,7 +6,7 @@ Decisiones del usuario:
 - Festivos, importar JSON y presencia (D6, D10, D9): igual que la 4.9.4.
 - D1 se corrige; D2 se conserva y documenta; D8 y D12 a criterio técnico.
 - Conflictos de edición: **aviso al usuario** («Otra persona ha cambiado este ensayo», con «Ver su versión» / «Guardar la mía encima»).
-- SharePoint: el desarrollo solo lee; la versión entregada escribirá en las listas
+- el origen anterior: el desarrollo solo lee; la versión entregada escribirá en las listas
   igual que la 4.9.4. La escritura es una opción de configuración: apagada en
   desarrollo y pruebas, encendida en la entrega.
 
@@ -17,7 +17,7 @@ laboratorio, escenario real anonimizado, casos y referencias, discrepancias.
 ## H2 · Backend Java (monolito modular Spring Boot)
 Dominio sin dependencias (planificación, estados, sugerencias, cierre, KPI,
 ocupación, calendario) · casos de uso · puertos de persistencia · adaptador
-local (escenario en disco) · adaptador SharePoint (mismas listas, mismo DataJson,
+local (escenario en disco) · adaptador el origen anterior (mismas listas, mismo DataJson,
 espejo y KPI byte a byte; escritura desactivable) · API para React y API
 compatible `/api/*` para servir la 4.9.4 como respaldo · concurrencia optimista
 con aviso. Aceptación: 0 diferencias sin clasificar con las referencias.
@@ -29,13 +29,13 @@ Aceptación por bloque: casos del laboratorio iguales a la 4.9.4 y pruebas
 manuales del bloque.
 
 ## H4 · Validación integral y retirada controlada
-Validación en la oficina (SharePoint primero en solo lectura y después
+Validación en la oficina (el origen anterior primero en solo lectura y después
 escritura controlada), paquete con Java incluido y lanzador, documentación de
 instalación, trazabilidad final. La 4.9.4 sigue disponible como respaldo hasta
 que se valide la nueva.
 
 ## Estado (10-nov-2026)
-- H1, H2 (con H2b), H3 bloques A–F, cierre H3Z y rendimiento con SharePoint
+- H1, H2 (con H2b), H3 bloques A–F, cierre H3Z y rendimiento con el origen anterior
   H3R: terminados y validados en el PC.
 - H4: pendiente. Se aparca para añadir antes la facturación.
 
@@ -46,7 +46,7 @@ aplicación, Flyway y migración de datos en dos pasos. Hitos S1 (base de datos)
 S2 (modo servidor), S3 (autenticación), S4 (despliegue) y S5 (piloto y corte).
 - **S1 · Base de datos**: **validado** el 17-nov-2026 en el PC corporativo de
   Pedro (`mvnw clean verify` en verde y prueba completa con la exportación real de
-  SharePoint). Falta repetirlo en el PC servidor. Ver `docs/10-servidor-postgresql.md`.
+  el origen anterior). Falta repetirlo en el PC servidor. Ver `docs/10-servidor-postgresql.md`.
 - **S2 · Modo servidor**: código terminado el 17-nov-2026 (perfil `servidor`,
   solo PostgreSQL, sin apagado por pestañas, sin `/clasico` ni API antigua,
   calendario común solo Admin con la migración V2, Reset solo del navegador).
@@ -73,7 +73,7 @@ S2 (modo servidor), S3 (autenticación), S4 (despliegue) y S5 (piloto y corte).
   (reinicio sin intervención y restauración). Ver `docs/13-despliegue-servidor.md`.
 - **S5 · Piloto y corte**: en preparación. Hecho el 17-nov-2026: aprobaciones
   gestionadas desde la aplicación, solo Admin (D54). Guía del piloto y del corte en
-  `docs/14-piloto-y-corte.md`. El piloto empieza cuando S4 esté cerrado.
+  `docs/14-aprobaciones-y-catalogos.md`. El piloto empieza cuando S4 esté cerrado.
   Fase 1 de las peticiones del 18-nov-2026: rol **Lab User** (D55), **áreas
   editables** con PostgreSQL por un Admin o un Lab User (D56) y **filtro de área**
   en la hoja mensual de facturación (D57).
@@ -87,5 +87,5 @@ S2 (modo servidor), S3 (autenticación), S4 (despliegue) y S5 (piloto y corte).
   tiene permisos de administrador en el PC servidor, puerto definitivo **5001**,
   como mucho **unas 6 personas escribiendo a la vez** y aprobaciones como **tabla
   propia que gestiona un Admin desde la aplicación** (sustituye a la edición manual
-  de la lista de SharePoint).
+  de la lista del origen anterior).
 

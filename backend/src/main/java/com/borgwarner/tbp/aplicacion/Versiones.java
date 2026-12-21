@@ -7,7 +7,7 @@ import java.util.HexFormat;
 
 /**
  * Versión de un ensayo para el control de concurrencia: una huella del texto
- * DataJson. Es igual en todos los almacenes (local, SharePoint o SQL), así que
+ * DataJson. Es igual en todos los almacenes (local o PostgreSQL), así que
  * la interfaz no necesita saber dónde están los datos.
  */
 public final class Versiones {

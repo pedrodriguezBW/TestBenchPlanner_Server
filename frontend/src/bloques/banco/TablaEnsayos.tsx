@@ -265,7 +265,7 @@ export function TablaEnsayos({ ficha, setFicha, compacta, banco, filas, hoy, est
           return (
             <Fragment key={fila.id}>
             <tr data-id={fila.id} data-estado={c.estado} className={clases}
-              title={fila.optimista ? 'Guardando en SharePoint…' : undefined}
+              title={fila.optimista ? 'Guardando…' : undefined}
               onDragOver={(e) => { if (filaArrastrada.current) { e.preventDefault(); setFilaDestino(fila.id); } }}
               onDragLeave={() => setFilaDestino(null)}
               onDrop={(e) => {

@@ -41,7 +41,7 @@ class ConcurrenciaPostgresTest {
 
     @Test
     void soloUnoGanaYLosDemasRecibenConflicto() throws Exception {
-        FilaGuardada f = base.almacenes.ensayos().leer().get(10);
+        FilaGuardada f = base.almacenes.ensayos().leer().get(0);
         long version = base.bd.jdbc().queryForObject("SELECT version FROM ensayo WHERE uid = ?", Long.class, f.uid());
         int personas = 5;
         CountDownLatch salida = new CountDownLatch(1);

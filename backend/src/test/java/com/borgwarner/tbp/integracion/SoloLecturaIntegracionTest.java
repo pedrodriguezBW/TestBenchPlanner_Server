@@ -43,7 +43,7 @@ class SoloLecturaIntegracionTest {
         registro.add("planner.carpeta-usuario", () -> carpeta.toString());
         registro.add("planner.local.carpeta-datos", () -> carpeta.resolve("datos").toString());
         registro.add("planner.local.escenario-inicial",
-                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05").toString());
+                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql").toString());
         registro.add("planner.local.reiniciar-al-arrancar", () -> "true");
         registro.add("planner.local.usuario-email", () -> "nadie@ejemplo.local");
     }
@@ -56,7 +56,7 @@ class SoloLecturaIntegracionTest {
 
     @BeforeEach
     void reiniciarComoSoloLectura() {
-        ObjectNode cuerpo = JsonJs.objetoVacio().put("escenario", "sharepoint-2026-11-05")
+        ObjectNode cuerpo = JsonJs.objetoVacio().put("escenario", "base-postgresql")
                 .put("fecha", "2026-11-05").put("email", "nadie@ejemplo.local");
         assertEquals(200, enviar(HttpMethod.POST, "/api/v1/local/reinicio", cuerpo).getStatusCode().value());
         assertEquals("readonly", get("/api/v1/sesion").getBody().path("rol").asText());

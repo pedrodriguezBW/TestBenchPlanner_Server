@@ -18,7 +18,7 @@ import java.util.Objects;
 /**
  * Catálogos (responsables, proyectos, bancos y nombres de área) en sus tablas.
  * Lee y guarda con el MISMO formato y las mismas reglas que el adaptador de
- * SharePoint: orden por Seq (sin Seq al final) y por antigüedad; las columnas
+ * orden por Seq (sin Seq al final) y por antigüedad; las columnas
  * de facturación y el área solo se tocan si llegan; responsables solo si llega
  * una lista no vacía; protección D11 de todas las listas antes de escribir.
  *
@@ -386,7 +386,7 @@ public class CatalogosPostgres implements AlmacenCatalogos {
         return catalogoOficial.importar(fichero, contenido, huella);
     }
 
-    /** Valor de la columna Area: el código del área de serie; vacío para Bancos Térmicos (como en SharePoint). */
+    /** Valor de la columna Area: el código del área de serie; vacío para Bancos Térmicos. */
     static String valorArea(JsonNode banco) {
         return valorArea(banco, Areas.CODIGOS);
     }

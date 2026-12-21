@@ -7,13 +7,13 @@
  *      enero-2026.json): cada «Coste total» de INPUTS_2026 y cada celda de la hoja «ENERO»;
  *    - horas del mes desde las fechas, parada proporcional, setup el primer mes, piezas,
  *      STC y proyecto 0, líneas incompletas fuera de la exportación.
- * B. Interfaz React contra el backend simulado:
+ * B. Interfaz React contra la base PostgreSQL de pruebas:
  *    - Billing › Configuration: alta de un Equipment Type, copia de año, borrar año;
- *    - Test Benches › Equipment Type; columnas Setup (h), HV y Product Line de la tarea;
+ *    - Test Benches › Equipment Type; columnas Pieces, HV y Product Line de la tarea;
  *    - Billing › Monthly sheet: vista previa con incompletas, exportación Excel y HTML;
  *    - permisos (Editor no ve ni guarda la configuración).
  *
- *   node backend-simulado-4.9.4.cjs 5001 &   (con frontend/dist compilado)
+ *   Arrancar el backend de pruebas con frontend/dist compilado.
  *   TZ=Europe/Madrid node pruebas-facturacion.cjs [carpeta_capturas]
  */
 const fs = require('fs');
@@ -115,17 +115,24 @@ async function api(metodo, ruta, cuerpo) {
 }
 /** Texto de xl/worksheets/sheet1.xml de un .xlsx (zip con deflate). */
 function leerHoja1(buf) {
-  const zlib = require('zlib');
-  let i = 0;
-  while (i < buf.length - 30 && buf.readUInt32LE(i) === 0x04034b50) {
-    const metodo = buf.readUInt16LE(i + 8); const comp = buf.readUInt32LE(i + 18);
-    const ln = buf.readUInt16LE(i + 26); const le = buf.readUInt16LE(i + 28);
-    const nombre = buf.slice(i + 30, i + 30 + ln).toString();
-    const datos = buf.slice(i + 30 + ln + le, i + 30 + ln + le + comp);
-    if (nombre === 'xl/worksheets/sheet1.xml') return (metodo === 8 ? zlib.inflateRawSync(datos) : datos).toString('utf8');
-    i += 30 + ln + le + comp;
+  const { inflateRawSync } = require('node:zlib');
+  const finDirectorio = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (finDirectorio === -1) throw new Error('El XLSX no contiene el directorio ZIP');
+  // El exportador escribe el tamaño en el directorio central, tras comprimir cada entrada.
+  let entrada = buf.readUInt32LE(finDirectorio + 16);
+  while (entrada < finDirectorio && buf.readUInt32LE(entrada) === 0x02014b50) {
+    const longitudNombre = buf.readUInt16LE(entrada + 28);
+    const nombre = buf.toString('utf8', entrada + 46, entrada + 46 + longitudNombre);
+    if (nombre === 'xl/worksheets/sheet1.xml') {
+      const local = buf.readUInt32LE(entrada + 42);
+      const comienzo = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+      const datos = buf.subarray(comienzo, comienzo + buf.readUInt32LE(entrada + 20));
+      const metodo = buf.readUInt16LE(entrada + 10);
+      return (metodo === 8 ? inflateRawSync(datos) : datos).toString('utf8');
+    }
+    entrada += 46 + longitudNombre + buf.readUInt16LE(entrada + 30) + buf.readUInt16LE(entrada + 32);
   }
-  return '';
+  throw new Error('El XLSX no contiene la hoja mensual');
 }
 
 async function captura(pagina, nombre) {
@@ -154,7 +161,7 @@ async function pruebasInterfaz() {
 
   comprobar('Sin datos precargados: no hay Equipment Types', (await api('GET', '/api/v1/facturacion/tipos-equipo')).cuerpo.tipos.length === 0);
 
-  // Menú: solo «Monthly sheet» y «Configuration».
+  // Menú de facturación de Admin.
   await pagina.goto(`${BASE}/#/__billing_config__`);
   await pagina.waitForSelector('#fac-tipos');
   const menu = await pagina.$$eval('#side .grp-title', (xs) => xs.map((x) => x.textContent.trim()));
@@ -165,8 +172,9 @@ async function pruebasInterfaz() {
     for (let n = t.nextElementSibling; n && !n.classList.contains('grp-title'); n = n.nextElementSibling) salida.push(n.textContent.trim());
     return salida;
   });
-  comprobar('Menú Billing: Monthly sheet y Configuration (sin Periods, Review ni Overview)', menu.includes('Billing')
-    && billing.length === 2 && /Monthly sheet/.test(billing[0]) && /Configuration/.test(billing[1]), billing.join('|'));
+  comprobar('Menú Billing: Monthly sheet, Tests by person y Configuration', menu.includes('Billing')
+    && billing.length === 3 && /Monthly sheet/.test(billing[0]) && /Tests by person/.test(billing[1])
+    && /Configuration/.test(billing[2]), billing.join('|'));
 
   // Configuration: una sola tabla por año.
   const cab = await pagina.$$eval('#fac-tipos th', (ths) => ths.map((t) => t.textContent.trim()));
@@ -208,51 +216,49 @@ async function pruebasInterfaz() {
 
   // Test Benches: Equipment Type del banco.
   await pagina.goto(`${BASE}/#/__benches__`);
-  await pagina.waitForSelector('td[data-categoria-facturacion="1500 Aire"] select');
+  await pagina.waitForSelector('td[data-categoria-facturacion="MD2"] select');
   const cabBancos = await pagina.$$eval('table th', (ths) => ths.map((t) => t.textContent.trim()));
   comprobar('Test Benches: columna «Equipment Type»', cabBancos.includes('Equipment Type') && !cabBancos.includes('Billing equipment'));
-  await esperar(async () => (await pagina.$$eval('td[data-categoria-facturacion="1500 Aire"] select option', (os) => os.length)) > 1);
-  await pagina.selectOption('td[data-categoria-facturacion="1500 Aire"] select', 'Cámara climática');
+  await esperar(async () => (await pagina.$$eval('td[data-categoria-facturacion="MD2"] select option', (os) => os.length)) > 1);
+  await pagina.selectOption('td[data-categoria-facturacion="MD2"] select', 'Cámara climática');
   const asignado = await esperar(async () => {
     const c = (await api('GET', '/api/v1/catalogos')).cuerpo;
-    return (c.benches.find((b) => b.name === '1500 Aire') || {}).equipmentType === 'Cámara climática';
+    return (c.benches.find((b) => b.name === 'MD2') || {}).equipmentType === 'Cámara climática';
   });
   comprobar('Test Benches: Equipment Type guardado en la columna EquipmentType', asignado);
 
-  // Billing Order del proyecto de una tarea en marcha de 1500 Aire.
+  // Billing Order del proyecto de una tarea en marcha de MD2.
   const v0 = (await api('GET', '/api/v1/planificacion')).cuerpo;
-  const enMarcha = v0.bancos['1500 Aire'].filter((f) => !f.cerrado && f.calculo.arranqueEfectivo && f.calculo.arranqueEfectivo <= v0.hoy);
+  const enMarcha = v0.bancos['MD2'].filter((f) => !f.cerrado && f.calculo.arranqueEfectivo && f.calculo.arranqueEfectivo <= v0.hoy);
   const tarea = enMarcha[0];
-  comprobar('Hay una tarea en marcha en 1500 Aire', !!tarea);
+  comprobar('Hay una tarea en marcha en MD2', !!tarea);
   const cat = (await api('GET', '/api/v1/catalogos')).cuerpo;
   const proyecto = String(tarea.datos.project || '');
   const ordenes = Object.assign({}, cat.projectOrders, proyecto ? { [proyecto]: '463B99999TS0' } : {});
-  const rCat = await api('PUT', '/api/v1/catalogos', { projects: cat.projects, projectOrders: ordenes, responsibles: [] });
+  const rCat = await api('PUT', '/api/v1/catalogos', { projects: cat.projects, benches: cat.benches, projectOrders: ordenes });
   comprobar('Billing Order del proyecto guardada', rCat.estado === 200 && (!proyecto || (await api('GET', '/api/v1/catalogos')).cuerpo.projectOrders[proyecto] === '463B99999TS0'));
 
   // Columnas de la tarea.
-  await pagina.goto(`${BASE}/#/${encodeURIComponent('1500 Aire')}`);
+  await pagina.goto(`${BASE}/#/${encodeURIComponent('MD2')}`);
   await pagina.waitForSelector(`tr[data-id="${tarea.id}"]`);
   const cols = await pagina.$$eval('table.work thead th', (ths) => ths.map((t) => t.textContent.trim()));
   const iParada = cols.findIndex((c) => c.startsWith('Parada'));
-  comprobar('Tarea: sin columna Billing; Setup (h) detrás de Parada; HV y Product Line al final', !cols.some((c) => c === 'Billing')
-    && cols[iParada + 1] === 'Setup (h)' && cols[cols.length - 2] === 'HV' && cols[cols.length - 1] === 'Product Line', cols.join('|'));
+  comprobar('Tarea: Pieces detrás de Parada; HV y Product Line al final', !cols.some((c) => c === 'Billing')
+    && cols[iParada + 1] === 'Pieces' && cols[cols.length - 2] === 'HV' && cols[cols.length - 1] === 'Product Line', cols.join('|'));
   const fila = `tr[data-id="${tarea.id}"]`;
   await pagina.selectOption(`${fila} select[data-f="hv"]`, 'no');
   await pagina.selectOption(`${fila} select[data-f="productLine"]`, 'Viana');
-  await pagina.fill(`${fila} input[data-f="setupHours"]`, '2');
-  await pagina.press(`${fila} input[data-f="setupHours"]`, 'Tab');
   const guardada = await esperar(async () => {
-    const f = (await api('GET', '/api/v1/planificacion')).cuerpo.bancos['1500 Aire'].find((x) => x.id === tarea.id);
-    return f.datos.hv === 'no' && f.datos.productLine === 'Viana' && Number(f.datos.setupHours) === 2;
+    const f = (await api('GET', '/api/v1/planificacion')).cuerpo.bancos['MD2'].find((x) => x.id === tarea.id);
+    return f.datos.hv === 'no' && f.datos.productLine === 'Viana';
   }, 15000);
-  comprobar('Tarea: HV, Product Line y Setup guardados en la tarea', guardada);
+  comprobar('Tarea: HV y Product Line guardados en la tarea', guardada);
   await captura(pagina, '02-tarea');
 
   // Hoja mensual del mes de arranque de la tarea.
   const vista = (await api('GET', '/api/v1/planificacion')).cuerpo;
-  const f = vista.bancos['1500 Aire'].find((x) => x.id === tarea.id);
-  const entrada = h.entradaDeFila('1500 Aire', f, vista.hoy);
+  const f = vista.bancos['MD2'].find((x) => x.id === tarea.id);
+  const entrada = h.entradaDeFila('MD2', f, vista.hoy);
   const mes = h.periodoDe(entrada.inicio);
   const tiposMap = {};
   guardados.map(h.tipoEquipo).forEach((t) => { tiposMap[h.clave(t.titulo, t.anio)] = t; });
@@ -272,9 +278,9 @@ async function pruebasInterfaz() {
   const hojaApi = (await api('GET', `/api/v1/facturacion/hoja?mes=${mes}`)).cuerpo;
   const lineaApi = hojaApi.lineas.find((l) => l.ensayoId === tarea.id);
   comprobar(`Hoja ${mes}: la tarea completa con su coste (${h.importe(esperada.coste)})`, lineaApi && lineaApi.completa && cerca(lineaApi.coste, esperada.coste)
-    && lineaApi.orden === (proyecto ? '463B99999TS0' : '') && lineaApi.horasSetup === 2, JSON.stringify(lineaApi));
+    && lineaApi.orden === (proyecto ? '463B99999TS0' : '') && lineaApi.horasSetup === 0, JSON.stringify(lineaApi));
   const cabHoja = await pagina.textContent('#fac-tabla-mes thead th');
-  comprobar('Hoja: Billing Order › Planta › Tipo › Equipo › HV › Inicio › Fin › Coste/hora', cabHoja.includes('Billing Order') && cabHoja.includes('Coste/hora')
+  comprobar('Hoja: Billing Order › Requester › Planta › Tipo › Equipo › HV › Inicio › Fin › Coste/hora', cabHoja.includes('Billing Order › Requester') && cabHoja.includes('Coste/hora')
     && /Viana/.test(tablaTexto) && (!proyecto || /463B99999TS0/.test(tablaTexto)) && tablaTexto.includes('Cámara climática')
     && tablaTexto.includes(h.fechaLarga(esperada.desde)) && tablaTexto.includes(h.fechaLarga(esperada.hasta)) && tablaTexto.includes('3,72') && tablaTexto.includes(h.importe(esperada.coste)), cabHoja + ' ' + tablaTexto.slice(0, 300));
   const filasAntes = (await pagina.$$('#fac-tabla-mes tbody tr')).length;
@@ -282,12 +288,12 @@ async function pruebasInterfaz() {
   const filasPlegadas = (await pagina.$$('#fac-tabla-mes tbody tr')).length;
   await pagina.click('#fac-tabla-mes tbody tr[data-nivel="0"] .fac-plegar');
   await pagina.selectOption('#fac-plegar-nivel', '0');
-  const soloOrdenes = await pagina.$$eval('#fac-tabla-mes tbody tr', (trs) => trs.every((t) => ['0', '8'].includes(t.dataset.nivel)));
+  const soloOrdenes = await pagina.$$eval('#fac-tabla-mes tbody tr', (trs) => trs.every((t) => t.dataset.nivel === '0' || t.classList.contains('total')));
   await pagina.selectOption('#fac-plegar-nivel', 'todo');
   comprobar('Plegar/desplegar filas (⊟ ⊞) y «Mostrar hasta»', filasPlegadas < filasAntes && soloOrdenes
     && (await pagina.$$('#fac-tabla-mes tbody tr')).length === filasAntes, `${filasAntes} ${filasPlegadas} ${soloOrdenes}`);
-  await captura(pagina, '03a-hoja-8-niveles');
-  for (const id of ['inicio', 'fin', 'tarifa']) await pagina.uncheck(`#fac-campos input[data-nivel="${id}"]`);
+  await captura(pagina, '03a-hoja-9-niveles');
+  for (const id of ['requester', 'inicio', 'fin', 'tarifa']) await pagina.uncheck(`#fac-campos input[data-nivel="${id}"]`);
   await esperar(async () => (await pagina.textContent('#fac-tabla-mes thead th')) === 'Billing Order › Planta › Tipo › Equipo › HV');
   const cab5 = await pagina.textContent('#fac-tabla-mes thead th');
   const max5 = await pagina.$$eval('#fac-tabla-mes tbody tr', (trs) => Math.max(...trs.map((t) => Number(t.dataset.nivel))));
@@ -298,7 +304,7 @@ async function pruebasInterfaz() {
   await pagina.check('#fac-como-exportada');
   const soloExport = await pagina.textContent('#fac-tabla-mes');
   const totalExport = hojaApi.exportable.filas[hojaApi.exportable.filas.length - 1];
-  comprobar('API: nivelesDisponibles y niveles de la tabla', hojaApi.nivelesDisponibles.length === 8 && hojaApi.vistaPrevia.niveles.length === 8);
+  comprobar('API: nueve niveles disponibles y activos por defecto', hojaApi.nivelesDisponibles.length === 9 && hojaApi.vistaPrevia.niveles.length === 9);
   comprobar('«Ver solo lo que se exporta»: sin filas incompletas ni (sin Equipment Type)', (await pagina.$$('#fac-tabla-mes tr.incompleta')).length === 0
     && !soloExport.includes(h.SIN_TIPO) && soloExport.includes(h.importe(totalExport.total)));
   const [descarga] = await Promise.all([pagina.waitForEvent('download'), pagina.click('#fac-exportar-excel')]);
@@ -316,14 +322,14 @@ async function pruebasInterfaz() {
   if (CAPTURAS) { fs.copyFileSync(ruta, path.join(CAPTURAS, descarga.suggestedFilename())); fs.writeFileSync(path.join(CAPTURAS, descargaHtml.suggestedFilename()), html); }
   comprobar('Mes no válido: 422', (await api('GET', '/api/v1/facturacion/hoja?mes=2026-13')).estado === 422);
 
-  // Editor: ve la hoja, no la configuración ni puede guardarla.
+  // Editor: puede consultar Tests by person; la hoja mensual y las tarifas están protegidas.
   await api('POST', '/api/v1/local/reinicio', { fecha: '2026-11-05', email: 'usuario07@ejemplo.local' });
   const editor = await contexto.newPage();
-  await editor.goto(`${BASE}/#/__billing_sheet__`);
-  await editor.waitForSelector('#fac-mes-nombre');
-  const menuEditor = await editor.$$eval('#side', (xs) => xs.map((x) => x.textContent).join(' '));
-  comprobar('Editor: ve Monthly sheet pero no Billing › Configuration', /Monthly sheet/.test(menuEditor) && !/128296; Configuration/.test(menuEditor)
-    && (await editor.$$('#side >> text=Configuration')).length <= 1);
+  await editor.goto(`${BASE}/#/__billing_registro__`);
+  await editor.getByRole('heading', { name: /Tests by person/ }).waitFor();
+  comprobar('Editor: ve Tests by person, sin acceso a Monthly sheet ni a las tarifas',
+    await editor.getByText('Monthly sheet', { exact: true }).count() === 0
+    && (await api('GET', `/api/v1/facturacion/hoja?mes=${mes}`)).estado === 403);
   const rEditor = await api('PUT', '/api/v1/facturacion/tipos-equipo', { tipos: [] });
   comprobar('Editor: guardar Equipment Types rechazado (403)', rEditor.estado === 403);
   await api('POST', '/api/v1/local/reinicio', { fecha: '2026-11-05' });

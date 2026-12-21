@@ -21,7 +21,7 @@ import java.util.Map;
  * primer mes de facturación por horas en «configuracion_app» (D60).
  *
  * La tabla va por id de ensayo SIN clave foránea a «ensayo» (como «credencial»
- * en V3): volver a importar los ensayos desde SharePoint no borra los horarios.
+ * en V3): volver a importar los ensayos desde un conjunto de datos no borra los horarios.
  * Cambios y restablecimientos van en una transacción con cerrojo propio, quedan
  * en «auditoria» (entidad «horario», antes y después) y se rechazan si otra
  * persona ha cambiado el horario desde que se abrió (columna «version»).

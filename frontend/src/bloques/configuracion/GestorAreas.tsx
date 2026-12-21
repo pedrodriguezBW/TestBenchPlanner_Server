@@ -13,7 +13,7 @@ import { AREA_TERMICOS, areasDe, ORGANIZACIONES_FIJAS } from '../../utilidades/a
  * «bench by bench» (BW / CTAG en cada banco, como Thermal Benches) o una fija
  * para todos sus bancos. Solo se borra un área sin bancos (el backend lo
  * comprueba y responde 422); Thermal Benches no se borra nunca.
- * Con SharePoint y en local la lista es de solo lectura (las tres de serie).
+ * En modo local la lista es de solo lectura (las tres de serie).
  */
 
 const estiloSelect = { padding: 6, borderRadius: 6, background: 'var(--navy)', color: 'var(--text)', border: '1px solid var(--line)', fontSize: 12 };

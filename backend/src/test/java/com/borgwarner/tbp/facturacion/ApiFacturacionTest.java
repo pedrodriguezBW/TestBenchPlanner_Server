@@ -37,7 +37,7 @@ class ApiFacturacionTest {
         registro.add("planner.carpeta-usuario", () -> carpeta.toString());
         registro.add("planner.local.carpeta-datos", () -> carpeta.resolve("datos").toString());
         registro.add("planner.local.escenario-inicial",
-                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05").toString());
+                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql").toString());
         registro.add("planner.local.reiniciar-al-arrancar", () -> "true");
         registro.add("planner.local.usuario-email", () -> "usuario01@ejemplo.local");
     }

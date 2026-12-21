@@ -29,6 +29,10 @@ export function AcercaDe({ version }: { version: string }) {
       </section>
       <section className="card chg v9-changelog" lang="es">
         <h3>Changelog</h3>
+        <h4>Sin publicar</h4>
+        <ul className="chg">
+          <li><strong>Retirada de SharePoint.</strong> El servidor trabaja con PostgreSQL y las pruebas usan datos sintéticos versionados.</li>
+        </ul>
         <h4>v6.0.0</h4>
         <ul className="chg">
           <li><strong>Interfaz V10.</strong> Temas claro y oscuro, navegación con iconos SVG y gestor de bancos con búsqueda por área, categoría o banco.</li>

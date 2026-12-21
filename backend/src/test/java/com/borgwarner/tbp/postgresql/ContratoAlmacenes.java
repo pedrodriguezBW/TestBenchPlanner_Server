@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Contrato de los almacenes: las MISMAS pruebas se ejecutan contra el almacén
  * local (ContratoAlmacenesLocalTest) y contra PostgreSQL
  * (ContratoAlmacenesPostgresTest). Cada prueba parte del escenario anonimizado
- * sharepoint-2026-11-05 recién cargado.
+ * base-postgresql recién cargado.
  */
 abstract class ContratoAlmacenes {
 
@@ -272,7 +272,7 @@ abstract class ContratoAlmacenes {
     @Test
     void aprobacionesDeLaMasRecienteALaMasAntigua() {
         ArrayNode todas = a.aprobaciones().todas();
-        assertTrue(todas.size() > 100);
+        assertTrue(todas.size() >= 2);
         assertTrue(todas.get(0).path("id").asInt() > todas.get(1).path("id").asInt());
         int id = todas.get(0).path("id").asInt();
         List<JsonNode> pedidos = new ArrayList<>(List.of(TextNode.valueOf("ID " + id + " / x"), TextNode.valueOf("sin número"),

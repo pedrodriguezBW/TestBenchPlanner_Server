@@ -14,7 +14,7 @@
 /* Tiradores: también con el dedo (la 4.9.4 atendía touchstart/touchmove). */
 .card-rz, .bs-divider, .colrz, .g-lwgrip { touch-action: none; }
 
-/* Alta o copia que ya se ve mientras se guarda en SharePoint (se confirma sola). */
+/* Alta o copia que ya se ve mientras se guarda en el servidor (se confirma sola). */
 tr.guardando-fila > td { opacity: .6; }
 
 /* Áreas de bancos (Thermal Benches, HVCH - CTAG, HVCH - STC) */

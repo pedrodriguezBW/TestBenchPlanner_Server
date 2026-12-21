@@ -56,7 +56,7 @@ class ServicioPlanificacionLatenciaTest {
     }
 
     @Test
-    void crearConfirmaConLaVistaCalculadaSinReleerSharePoint() {
+    void crearConfirmaConLaVistaCalculadaSinReleerElAlmacen() {
         var resultado = servicio.ejecutar(usuario, Map.of(), false,
                 (planificacion, plan) -> OperacionesBanco.anadir(planificacion, "Banco 1", usuario, () -> "r-nuevo"));
 
@@ -69,7 +69,7 @@ class ServicioPlanificacionLatenciaTest {
     }
 
     @Test
-    void duplicarConfirmaConLaVistaCalculadaSinReleerSharePoint() {
+    void duplicarConfirmaConLaVistaCalculadaSinReleerElAlmacen() {
         var resultado = servicio.ejecutar(usuario, Map.of("r-original", Versiones.de(textoOriginal())), false,
                 (planificacion, plan) -> OperacionesBanco.duplicar(planificacion, "Banco 1", List.of("r-original"), () -> "r-copia"));
 

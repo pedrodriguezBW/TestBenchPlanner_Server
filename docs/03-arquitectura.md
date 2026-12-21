@@ -18,7 +18,6 @@ com.borgwarner.tbp
 ├── infraestructura/
 │   ├── comun/               Reloj configurable, calendario en fichero, fila de KPI, versiones
 │   ├── local/               Almacén en disco (desarrollo, pruebas, laboratorio)
-│   └── sharepoint/          Listas de SharePoint a través del Edge del usuario (Playwright por CDP)
 ├── api/
 │   ├── compat/              /api/* idéntica al backend Python + /clasico (HTML 4.9.4 original)
 │   ├── v1/                  API para la interfaz React
@@ -42,18 +41,12 @@ com.borgwarner.tbp
 | `confirmDatesRow`, `unconfirmDatesRow`, `confirmAll`, arrastrar, `duplicateSel`, `moveSel`, `deleteSel`, `delRow`, `addRow` | `OperacionesBanco` |
 | `openCloseModal`, `closeRecalc`, `confirmClose` (+ D1), `restoreDone`, `reuseDone` | `Cierre` |
 | `lbApply`, `lbBuild`, `lbPush` | `Planificacion` (`desdeFilas`, `textoParaGuardar`, `cambiosPendientes`) |
-| `do_save`, `fetch_all_items`, caché de Id | `AlmacenEnsayosSharePoint` |
-| `safe_body`, espejo en segundo plano | `EspejoSharePoint` |
-| `resolve_status`, `do_approvals_all` (solo lectura) | `AprobacionesSharePoint` |
-| `do_*_config`, `*_kpis`, `whoami`, `save_users`, recursos, presencia, registro, versión | `ListasAuxiliaresSharePoint` |
-| `_ensure_edge`, `_sp_worker_loop`, `_ensure_live_session` | `ConexionEdge`, `ClienteSharePoint` |
 
 ## Decisiones
 
 - **DataJson como objeto JSON ordenado** (`Ensayo`): conserva campos desconocidos y el orden de las claves; el texto se escribe exactamente como `JSON.stringify` para que los PCs con la 4.9.4 no reescriban filas sin cambios.
-- **Concurrencia optimista** por huella del DataJson (`Versiones`): la interfaz envía la versión que vio; si otra persona cambió la fila → 409 con su versión. En SharePoint, además, cada escritura usa `IF-MATCH` con el ETag leído; si el ETag cambió solo por las columnas espejo, se reintenta.
-- **Escritura en SharePoint desactivada por defecto** (`planner.sharepoint.escritura-habilitada=false`): toda escritura pasa por `ClienteSharePoint.exigirEscritura`. Presencia, registro y versión publicada tampoco escriben con ella desactivada. `planner.sharepoint.publicar-version=false` hasta la distribución, para no avisar al equipo antes de tiempo.
-- **No se crean listas ni columnas** desde Java: ya existen en producción (la 4.9.4 las creaba si faltaban).
+- **Concurrencia optimista** por huella del DataJson (`Versiones`): la interfaz envía la versión que vio; si otra persona cambió la fila → 409 con su versión.
+- **Estructura de datos**: Flyway aplica y valida el esquema de PostgreSQL.
 - **Calendario por PC** (D6): fichero `calendario.json` en `planner.carpeta-usuario`.
 - **API compatible**: permite servir la 4.9.4 original desde Java en `/clasico` como respaldo; su guardado mantiene «el último gana» (contrato de la 4.9.4).
 - **Facturación** (H5): módulo separado (`dominio/facturacion`, `aplicacion/facturacion`, `infraestructura/facturacion`, `/api/v1/facturacion`). En el ensayo solo añade `DataJson.billing`; «días facturables» de la ventana de cierre se conserva tal cual. Ver `docs/07-facturacion.md`.
@@ -155,14 +148,14 @@ recompilar la interfaz sin instalar nada: `mvnw.cmd -Pinterfaz clean verify`
 - `GET /api/v1/indicadores/historico?org` devuelve `{filas, semanas}`: las fotos
   semanales de la organización ordenadas por año y CW (kpiHistRows, con la
   lectura antigua de «en retraso» para semanas anteriores a la 4.9.3) y el
-  número total de filas leídas, para el texto «Source: SharePoint (N rows)».
+  número total de filas leídas, para el texto «número de instantáneas».
 - `GET /api/v1/indicadores/estadisticas?desde&hasta&org&responsable` devuelve los
   ensayos cerrados del periodo (statRows) con su estado final, motivo, si el
   cierre está confirmado y su DataJson.
 - La pantalla agrupa esos datos para mostrarlos (medias de la foto semanal,
   ensayos por mes y por trimestre, motivos); no recalcula estados ni fechas.
 - El histórico se lee al abrir la pantalla, al cambiar Org y con «Reload from
-  SharePoint». Solo el bloqueo por falta de conexión impide leerlo; el rol de
+  instantáneas». Solo el bloqueo por falta de conexión impide leerlo; el rol de
   solo lectura sí lo ve, como en la 4.9.4.
 - Org y filtros de estadísticas se conservan al cambiar de pantalla mientras la
   pestaña está abierta (KPIHIST_ORG, STAT_FROM/TO/RESP de la 4.9.4).
@@ -252,36 +245,22 @@ recompilar la interfaz sin instalar nada: `mvnw.cmd -Pinterfaz clean verify`
 - **Presencia y aviso de versión** (`componentes/Colaboracion.tsx`): latido a los
   2 s y cada 15 s (`POST /api/v1/presencia`); versión al arrancar y cada 2 min
   (`GET /api/v1/version`), con comparación numérica por tramos: solo avisa si la
-  publicada es mayor. `aplicacion/PublicacionVersion` publica la versión al
-  arrancar solo con `planner.sharepoint.publicar-version=true` (y escritura
-  habilitada); nunca la rebaja.
-- **Consulta sin conexión** (`infraestructura/comun/CopiaSinConexion`): solo con
-  SharePoint. Envuelve los almacenes de ensayos, catálogos y usuarios; tras cada
-  lectura buena guarda una copia en `~/.testbenchplanner/copia-sin-conexion`
-  (escritura atómica; una lista vacía nunca pisa una copia buena). Si una lectura
-  falla y hay copia, devuelve la copia y lo anota en `aplicacion/EstadoConexion`:
-  la sesión pasa a solo lectura, `/sesion` y `/planificacion` llevan
-  `copiaSinConexion` (fecha de la copia) y `RegistroLecturas` no habilita ningún
-  guardado (D11). Escribir nunca pasa por la copia. React muestra el candado y el
-  aviso «Modo offline · solo consulta» y sigue en solo lectura hasta volver a abrir,
-  como la 4.9.4.
+  publicada es mayor.
 - **Catálogos**: proyectos, responsables y usuarios se releen cada 60 s, salvo
   mientras se escribe, hay una ventana abierta o un envío en curso.
 - **Tiradores**: Pointer Events (ratón, dedo y lápiz) con `touch-action: none`.
 
 ## Servidor con PostgreSQL (S1)
 
-Tercer almacén, `planner.almacen=postgresql`, en `infraestructura/postgresql`:
+Adaptador de base de datos, `planner.almacen=postgresql`, en `infraestructura/postgresql`:
 implementa los mismos puertos (`AlmacenEnsayos`, `AlmacenCatalogos`,
 `AlmacenUsuarios`, `AlmacenRecursos`, `AlmacenHistoricoKpi`,
 `ConsultaAprobaciones`, `AlmacenTiposEquipo`, `Colaboracion`) con JDBC sobre
 `BaseDatos` (JdbcTemplate + transacciones + cerrojos por lista). El dominio, los
 casos de uso, la API y React no cambian. La estructura la crea y valida Flyway
 al arrancar (`MigracionesBaseDatos`, usuario `tbp_owner`); la aplicación trabaja
-con `tbp_app`. `infraestructura/migracion` contiene el formato de la exportación
-(`CarpetaExportacion`), el `ExportadorDatos` (cualquier almacén → carpeta, en
-la práctica SharePoint en solo lectura) y `TareasMigracion` (línea de órdenes);
-el `ImportadorDatos` y la `VerificacionParidad` viven junto al adaptador.
+con `tbp_app`. Las pruebas de integración cargan el conjunto de datos sintético
+en una base temporal mediante `ImportadorDatos`.
 Detalle en `docs/10-servidor-postgresql.md`.
 
 
@@ -298,7 +277,7 @@ escucha en todas las interfaces y obliga a `planner.almacen=postgresql`.
 - `CicloDeVida`: en modo servidor nunca apaga el backend.
 - Calendario: el puerto `AlmacenCalendario` dice si es `compartido()`. Con
   PostgreSQL es `CalendarioPostgres` (tablas `calendario` y `festivo`, migración
-  V2, auditoría) y la API exige Admin para cambiarlo; con `local`/`sharepoint`
+  V2, auditoría) y la API exige Admin para cambiarlo; con `local`
   sigue siendo el fichero de cada PC.
 - `GET /api/v1/sesion` añade `modoServidor: true` (solo en el servidor) para que
   React oculte «Versión clásica» y limite Tools › Reset al navegador.

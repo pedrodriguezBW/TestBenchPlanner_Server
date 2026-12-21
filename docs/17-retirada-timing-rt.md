@@ -30,9 +30,7 @@ documentación funcional del módulo (`docs/16-timing-rt.md`) se ha borrado.
   limpieza administrativa (§5).
 - **Auditoría y registro de actividad**: tablas compartidas; V12 no las toca.
   Los apuntes de Timing tienen un procedimiento de limpieza aparte (§4).
-- **Fusión de tres vías (D65)**: sigue igual, pero ya solo protege a los
-  usuarios con cuenta, y la red de seguridad vigila `credencial`,
-  `horario_ensayo`, `festivo` y `calendario`.
+
 
 ## 3. Migración V12
 
@@ -90,5 +88,3 @@ aplicar V12 al arrancar.
   sin `timingRoles`, gestión de usuarios y cuentas igual (también si una
   interfaz antigua envía `timingRoles`) y renombrado de un proyecto en ensayos
   abiertos y cerrados (caso trasladado de `TimingVinculacionPostgresTest`).
-- `ReconciliacionTresViasPostgresTest.noBorraUsuariosConCuentaEnElServidor`
-  (sustituye a la prueba de usuarios con perfil de Timing).

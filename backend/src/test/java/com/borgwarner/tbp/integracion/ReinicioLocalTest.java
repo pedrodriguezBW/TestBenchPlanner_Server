@@ -37,7 +37,7 @@ class ReinicioLocalTest {
         registro.add("planner.carpeta-usuario", () -> carpeta.toString());
         registro.add("planner.local.carpeta-datos", () -> carpeta.resolve("datos").toString());
         registro.add("planner.local.escenario-inicial",
-                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05").toString());
+                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql").toString());
         registro.add("planner.local.reiniciar-al-arrancar", () -> "true");
         registro.add("planner.local.usuario-email", () -> "usuario01@ejemplo.local");
     }
@@ -61,7 +61,7 @@ class ReinicioLocalTest {
 
     @Test
     void cambiaFechaYUsuarioYVuelveAlEscenario() {
-        JsonNode r = reiniciar("{\"escenario\":\"sharepoint-2026-11-05\",\"fecha\":\"2026-12-31\",\"email\":\"nadie@ejemplo.local\"}");
+        JsonNode r = reiniciar("{\"escenario\":\"base-postgresql\",\"fecha\":\"2026-12-31\",\"email\":\"nadie@ejemplo.local\"}");
         assertTrue(r.path("ok").asBoolean());
         assertEquals("2026-12-31", leer("/api/v1/planificacion").path("hoy").asText());
         assertEquals("readonly", leer("/api/v1/sesion").path("rol").asText());

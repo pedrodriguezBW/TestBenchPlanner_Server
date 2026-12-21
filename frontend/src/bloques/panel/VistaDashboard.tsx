@@ -30,7 +30,7 @@ export function VistaDashboard() {
       const fotos = await api.fotoSemanal();
       const f = fotos[0];
       mostrarMensaje(`Yearly status updated: KPIs for CW${f?.cw ?? ''} (${f?.year ?? ''}) saved to the annual history (ALL / BW / CTAG and by area). `
-        + (automatica ? 'The server refreshes it again every night and closes the week on Sunday night.' : 'Syncing to SharePoint\u2026'));
+        + (automatica ? 'The server refreshes it again every night and closes the week on Sunday night.' : ''));
     } catch (e) {
       mostrarMensaje(e instanceof Error ? e.message : String(e));
     }

@@ -1,0 +1,23 @@
+{
+  "resources": [
+    {
+      "name": "Hydraulic Cylinder 1",
+      "groupKey": "hydraulic",
+      "groupName": "Hydraulic",
+      "org": "BW",
+      "seq": 1,
+      "dot": "#208577",
+      "code": null
+    },
+    {
+      "name": "Hydraulic Cylinder 2",
+      "groupKey": "hydraulic",
+      "groupName": "Hydraulic",
+      "org": "BW",
+      "seq": 2,
+      "dot": "#208577",
+      "code": null
+    }
+  ],
+  "blocks": []
+}

@@ -19,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Equipos auxiliares (tabla «recurso») y sus bloqueos («bloqueo_recurso»), con el formato de SharePoint. */
+/** Equipos auxiliares (tabla «recurso») y sus bloqueos («bloqueo_recurso»). */
 public class RecursosPostgres implements AlmacenRecursos {
 
     private final BaseDatos bd;
@@ -77,7 +77,7 @@ public class RecursosPostgres implements AlmacenRecursos {
     }
 
     /**
-     * @param seqPorPosicion true al guardar desde la app (como SharePoint: sin Seq = su posición);
+     * @param seqPorPosicion true al guardar desde la app (sin Seq se usa su posición);
      *                       false al importar (sin Seq se queda sin Seq, igual que en la lista)
      */
     static List<Map<String, Object>> filasRecursos(JsonNode entrada, boolean seqPorPosicion) {

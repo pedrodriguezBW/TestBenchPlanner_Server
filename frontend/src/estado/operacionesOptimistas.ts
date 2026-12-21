@@ -2,7 +2,7 @@ import type { FilaEnsayo, Sesion, TipoOperacion, Vista } from '../api/tipos';
 
 /*
  * Altas y copias de ensayos que se enseñan EN EL ACTO, antes de que el backend
- * termine de guardarlas en SharePoint (antes la interfaz esperaba ~5 s).
+ * termine de guardarlas en el servidor (antes la interfaz esperaba ~5 s).
  *
  * - La fila provisional ya lleva el id definitivo: lo genera la interfaz con el
  *   formato de siempre («r» + 7 caracteres en base 36) y el backend lo usa si

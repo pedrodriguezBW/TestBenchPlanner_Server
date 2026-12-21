@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Persona 01",
+    "email": "usuario01@ejemplo.local",
+    "role": "Admin",
+    "responsibleName": "Responsable 01"
+  },
+  {
+    "title": "Persona 02",
+    "email": "usuario02@ejemplo.local",
+    "role": "Admin",
+    "responsibleName": "Responsable 02"
+  },
+  {
+    "title": "Persona 07",
+    "email": "usuario07@ejemplo.local",
+    "role": "Editor",
+    "responsibleName": "Responsable 05"
+  },
+  {
+    "title": "Persona 08",
+    "email": "usuario08@ejemplo.local",
+    "role": "Editor",
+    "responsibleName": "Responsable 02"
+  },
+  {
+    "title": "Persona 09",
+    "email": "usuario09@ejemplo.local",
+    "role": "ReadOnly",
+    "responsibleName": ""
+  }
+]

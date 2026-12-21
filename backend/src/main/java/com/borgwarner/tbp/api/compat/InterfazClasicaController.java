@@ -11,8 +11,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Sirve la interfaz 4.9.4 original, sin modificar, en /clasico. Es el
- * respaldo acordado hasta que la interfaz React esté validada con SharePoint.
+ * Sirve la plantilla de exportación de solo lectura y la vista clásica en modo local.
  * Mientras la interfaz React no exista, la raíz redirige aquí.
  */
 @Controller

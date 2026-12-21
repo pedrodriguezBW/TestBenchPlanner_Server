@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Ensayos en el fichero planner.json: [{uid, data}] (lo que devolvía /api/load).
- * Las bajas se eliminan del fichero (en SharePoint irían a la papelera).
+ * Las bajas se eliminan del fichero.
  */
 public class AlmacenEnsayosLocal implements AlmacenEnsayos {
 

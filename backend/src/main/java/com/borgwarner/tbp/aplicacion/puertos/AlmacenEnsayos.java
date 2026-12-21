@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Persistencia de los ensayos (lista TestBenchPlanner): una fila por ensayo con
- * su uid y su texto DataJson. Hoy hay dos implementaciones (local y SharePoint);
+ * su uid y su texto DataJson. Hoy hay dos implementaciones (local y PostgreSQL);
  * una base de datos SQL sería una tercera.
  */
 public interface AlmacenEnsayos {

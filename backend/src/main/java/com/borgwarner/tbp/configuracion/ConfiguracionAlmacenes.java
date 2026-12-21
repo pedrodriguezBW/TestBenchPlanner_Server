@@ -1,7 +1,6 @@
 package com.borgwarner.tbp.configuracion;
 
 import com.borgwarner.tbp.aplicacion.puertos.AlmacenCalendario;
-import com.borgwarner.tbp.aplicacion.EstadoConexion;
 import com.borgwarner.tbp.aplicacion.puertos.AlmacenCatalogos;
 import com.borgwarner.tbp.aplicacion.puertos.AlmacenEnsayos;
 import com.borgwarner.tbp.aplicacion.puertos.AlmacenHistoricoKpi;
@@ -14,16 +13,9 @@ import com.borgwarner.tbp.aplicacion.puertos.ConsultaAprobaciones;
 import com.borgwarner.tbp.aplicacion.puertos.Reloj;
 import com.borgwarner.tbp.infraestructura.comun.AlmacenCalendarioArchivo;
 import com.borgwarner.tbp.infraestructura.comun.RelojConfigurable;
-import com.borgwarner.tbp.infraestructura.comun.CopiaSinConexion;
 import com.borgwarner.tbp.infraestructura.local.AlmacenEnsayosLocal;
 import com.borgwarner.tbp.infraestructura.local.AlmacenesAuxiliaresLocales;
 import com.borgwarner.tbp.infraestructura.local.DatosLocales;
-import com.borgwarner.tbp.infraestructura.sharepoint.AlmacenEnsayosSharePoint;
-import com.borgwarner.tbp.infraestructura.sharepoint.AprobacionesSharePoint;
-import com.borgwarner.tbp.infraestructura.sharepoint.ClienteSharePoint;
-import com.borgwarner.tbp.infraestructura.sharepoint.ConexionEdge;
-import com.borgwarner.tbp.infraestructura.sharepoint.EspejoSharePoint;
-import com.borgwarner.tbp.infraestructura.sharepoint.ListasAuxiliaresSharePoint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +28,6 @@ import java.nio.file.Path;
 /**
  * Elige los adaptadores de persistencia según planner.almacen:
  *   - local: ficheros en disco (desarrollo, pruebas, laboratorio).
- *   - sharepoint: listas del sitio configurado, a través del Edge del usuario.
  *   - postgresql: base de datos PostgreSQL del servidor (hito S1).
  * El resto de la aplicación solo conoce los puertos: no cambia con el almacén.
  */
@@ -50,7 +41,7 @@ public class ConfiguracionAlmacenes {
         return new RelojConfigurable(propiedades.fechaFija());
     }
 
-    /** Calendario de festivos de este PC (almacenes local y SharePoint, D6). */
+    /** Calendario de festivos de este PC (almacén local, D6). */
     static AlmacenCalendario calendarioDeEstePc(PropiedadesPlanner propiedades) {
         return new AlmacenCalendarioArchivo(Path.of(propiedades.carpetaUsuario()));
     }
@@ -113,102 +104,6 @@ public class ConfiguracionAlmacenes {
         @Bean
         public ConsultaAprobaciones consultaAprobaciones(DatosLocales datos) {
             return new AlmacenesAuxiliaresLocales.Aprobaciones(datos);
-        }
-
-        /** Sin horario de ensayos (Working Hours, D59): solo existe con PostgreSQL. */
-        @Bean
-        public AlmacenHorarios almacenHorarios() {
-            return new AlmacenHorarios.SinHorarios();
-        }
-    }
-
-    /** Adaptadores de SharePoint. */
-    @Configuration
-    @ConditionalOnProperty(name = "planner.almacen", havingValue = "sharepoint")
-    public static class SharePoint {
-
-        @Bean
-        public AlmacenCalendario almacenCalendario(PropiedadesPlanner p) {
-            return calendarioDeEstePc(p);
-        }
-
-        @Bean(destroyMethod = "close")
-        public ConexionEdge conexionEdge(PropiedadesPlanner p) {
-            return new ConexionEdge(p.sharepoint().puertoDepuracion(), Path.of(p.sharepoint().carpetaPerfilEdge()),
-                    p.sharepoint().carrilesLecturaEfectivos());
-        }
-
-        @Bean
-        public ClienteSharePoint clienteSharePoint(ConexionEdge conexion, PropiedadesPlanner p) {
-            if (p.sharepoint().sitio() == null || p.sharepoint().sitio().isBlank()) {
-                throw new IllegalStateException("Falta planner.sharepoint.sitio (URL del sitio de SharePoint)");
-            }
-            LOG.warn("Almacén SHAREPOINT {} · escritura {}", p.sharepoint().sitio(),
-                    p.sharepoint().escrituraHabilitada() ? "HABILITADA" : "DESACTIVADA (solo lectura)");
-            return new ClienteSharePoint(conexion, p.sharepoint().sitio(), p.sharepoint().escrituraHabilitada());
-        }
-
-        /**
-         * Es también el bean de ConsultaAprobaciones: no se declara otro bean que
-         * devuelva la misma instancia, porque habría dos candidatos del tipo
-         * ConsultaAprobaciones (y de AprobacionesSharePoint) y la inyección fallaría.
-         */
-        @Bean
-        public AprobacionesSharePoint aprobacionesSharePoint(ClienteSharePoint cliente, PropiedadesPlanner p) {
-            if (p.sharepoint().sitioAprobaciones() == null || p.sharepoint().sitioAprobaciones().isBlank()) {
-                throw new IllegalStateException("Falta planner.sharepoint.sitio-aprobaciones (sitio de la base de aprobaciones)");
-            }
-            return new AprobacionesSharePoint(cliente, p.sharepoint().sitioAprobaciones(), p.sharepoint().listaAprobaciones());
-        }
-
-        @Bean
-        public EspejoSharePoint espejoSharePoint(ClienteSharePoint cliente, AprobacionesSharePoint aprobaciones, PropiedadesPlanner p) {
-            return new EspejoSharePoint(cliente, aprobaciones, p.sharepoint().espejoHabilitado());
-        }
-
-        @Bean
-        public Colaboracion colaboracion(ClienteSharePoint cliente, PropiedadesPlanner p) {
-            return new ListasAuxiliaresSharePoint.ColaboracionSharePoint(cliente, p.sharepoint().publicarVersion());
-        }
-
-        /** Última copia buena en este PC para consultar sin conexión (H-04). */
-        @Bean
-        public CopiaSinConexion copiaSinConexion(PropiedadesPlanner p, EstadoConexion estado) {
-            return new CopiaSinConexion(Path.of(p.carpetaUsuario()), estado);
-        }
-
-        @Bean
-        public AlmacenEnsayos almacenEnsayos(ClienteSharePoint cliente, Colaboracion colaboracion, EspejoSharePoint espejo, CopiaSinConexion copia) {
-            return copia.ensayos(new AlmacenEnsayosSharePoint(cliente, colaboracion, espejo));
-        }
-
-        @Bean
-        public AlmacenCatalogos almacenCatalogos(ClienteSharePoint cliente, @Value("${planner.listas.permitir-vacias:false}") boolean permitirVacias,
-                                                 CopiaSinConexion copia) {
-            return copia.catalogos(new ListasAuxiliaresSharePoint.Catalogos(cliente, permitirVacias));
-        }
-
-        @Bean
-        public AlmacenHistoricoKpi almacenHistoricoKpi(ClienteSharePoint cliente) {
-            return new ListasAuxiliaresSharePoint.HistoricoKpi(cliente);
-        }
-
-        @Bean
-        public AlmacenUsuarios almacenUsuarios(ClienteSharePoint cliente, @Value("${planner.listas.permitir-vacias:false}") boolean permitirVacias,
-                                               CopiaSinConexion copia) {
-            return copia.usuarios(new ListasAuxiliaresSharePoint.Usuarios(cliente, permitirVacias));
-        }
-
-        /** Tipos de equipo de facturación: lista TestBenchEquipmentTypes del sitio. */
-        @Bean
-        public AlmacenTiposEquipo almacenTiposEquipo(ClienteSharePoint cliente) {
-            return new ListasAuxiliaresSharePoint.TiposEquipo(cliente);
-        }
-
-        @Bean
-        public AlmacenRecursos almacenRecursos(ClienteSharePoint cliente, Colaboracion colaboracion,
-                                               @Value("${planner.listas.permitir-vacias:false}") boolean permitirVacias) {
-            return new ListasAuxiliaresSharePoint.Recursos(cliente, colaboracion, permitirVacias);
         }
 
         /** Sin horario de ensayos (Working Hours, D59): solo existe con PostgreSQL. */

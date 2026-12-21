@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Regresión de rendimiento de la interfaz React (latencia con SharePoint).
+ * Regresión de rendimiento de la interfaz React (latencia con el servidor).
  * Contra el backend simulado, con un guardado «lento» de 2,5 s:
  *   1. Añadir: la fila aparece al momento (sin esperar al guardado), marcada
  *      como «guardando», y al confirmarse queda una sola fila con el MISMO id.
@@ -24,8 +24,8 @@ const iUrl = args.indexOf('--url');
 const BASE = iUrl >= 0 ? args[iUrl + 1] : 'http://127.0.0.1:5001';
 const BANCO = 'MD2';
 const RETARDO_MS = 2500;
-/** Lo máximo que puede tardar en verse una fila nueva (antes: lo que tardase SharePoint). */
-// Menos de la mitad del guardado simulado: si la interfaz volviera a esperar a SharePoint, tardaría ≥ 2,5 s.
+/** Lo máximo que puede tardar en verse una fila nueva (antes: lo que tardase el servidor). */
+// Menos de la mitad del guardado simulado: si la interfaz volviera a esperar a el servidor, tardaría ≥ 2,5 s.
 const AL_MOMENTO_MS = 1200;
 const FORMATO_ID = /^r[0-9a-z]{7}$/;
 
@@ -33,18 +33,30 @@ const json = async (ruta, cuerpo) => {
   const r = await fetch(BASE + ruta, cuerpo === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   return { estado: r.status, cuerpo: await r.json().catch(() => null) };
 };
-const reiniciar = () => json('/api/v1/local/reinicio', { escenario: 'sharepoint-2026-11-05', fecha: '2026-11-05', email: 'usuario07@ejemplo.local' });
-const laboratorio = (cambios) => json('/api/v1/local/laboratorio', cambios);
+const reiniciar = () => json('/api/v1/local/reinicio', { escenario: 'base-postgresql', fecha: '2026-11-05', email: 'usuario07@ejemplo.local' });
 const filasApi = async () => (await json('/api/v1/planificacion')).cuerpo.bancos[BANCO];
 const esperarSynced = (p, timeout = 15000) => p.waitForFunction(() => /Synced/.test(document.getElementById('sp-status')?.textContent || ''), null, { timeout });
 const idsTabla = (p) => p.locator('#tb tr[data-id]').evaluateAll((trs) => trs.map((t) => t.getAttribute('data-id')));
 
-async function abrir(navegador) {
+async function abrir(navegador, { retardo = 0, rechazar = false, sustituirId = false } = {}) {
   const contexto = await navegador.newContext({ timezoneId: 'Europe/Madrid', viewport: { width: 1700, height: 1000 } });
   const p = await contexto.newPage();
   const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
   p.on('dialog', (d) => d.accept());
+  await p.route('**/api/v1/bancos/*/operaciones', async (ruta) => {
+    if (retardo) await new Promise((resolver) => setTimeout(resolver, retardo));
+    if (rechazar) {
+      await ruta.fulfill({ status: 500, json: { mensaje: 'El servidor no responde' } });
+    } else if (sustituirId) {
+      const datos = ruta.request().postDataJSON();
+      delete datos.idsPropuestos;
+      const respuesta = await ruta.fetch({ postData: datos });
+      await ruta.fulfill({ response: respuesta });
+    } else {
+      await ruta.continue();
+    }
+  });
   await p.goto(BASE + '/#/' + encodeURIComponent(BANCO));
   await esperarSynced(p);
   await p.waitForFunction((b) => document.querySelector('.view-head h2')?.textContent === b, BANCO);
@@ -83,8 +95,7 @@ async function anadir(p) {
 const PRUEBAS = {
   async 'Añadir: la fila aparece al momento y conserva su id al guardarse'(nav) {
     await reiniciar();
-    await laboratorio({ retardoOperacionesMs: RETARDO_MS, aceptarIdsPropuestos: true });
-    const { contexto, p, errores } = await abrir(nav);
+    const { contexto, p, errores } = await abrir(nav, { retardo: RETARDO_MS });
     const { id, ms } = await anadir(p);
     assert.ok(ms < AL_MOMENTO_MS, `la fila nueva tardó ${Math.round(ms)} ms en verse`);
     assert.match(id, FORMATO_ID);
@@ -101,8 +112,7 @@ const PRUEBAS = {
 
   async 'Lo escrito en la fila nueva mientras se guarda se envía después'(nav) {
     await reiniciar();
-    await laboratorio({ retardoOperacionesMs: RETARDO_MS, aceptarIdsPropuestos: true });
-    const { contexto, p, errores } = await abrir(nav);
+    const { contexto, p, errores } = await abrir(nav, { retardo: RETARDO_MS });
     const { id } = await anadir(p);
     await p.locator(`#tb tr[data-id="${id}"] [data-f="comments"]`).first().fill('escrito mientras se guarda');
     await p.waitForTimeout(300);
@@ -118,10 +128,9 @@ const PRUEBAS = {
 
   async 'Duplicar: las copias aparecen al momento debajo de sus originales'(nav) {
     await reiniciar();
-    await laboratorio({ retardoOperacionesMs: RETARDO_MS, aceptarIdsPropuestos: true });
-    const { contexto, p, errores } = await abrir(nav);
+    const { contexto, p, errores } = await abrir(nav, { retardo: RETARDO_MS });
     const antes = await idsTabla(p);
-    const elegidos = [antes[0], antes[2]];
+    const elegidos = [antes[0], antes[1]];
     for (const id of elegidos) await p.locator(`#tb tr[data-id="${id}"] .rowsel`).setChecked(true);
     const ms = await medirAparicion(p, p.locator('#selbar').getByRole('button', { name: /Duplicate/ }), antes.length + 2);
     assert.ok(ms < AL_MOMENTO_MS, `las copias tardaron ${Math.round(ms)} ms en verse`);
@@ -140,8 +149,7 @@ const PRUEBAS = {
 
   async 'Si el backend da otro id, la fila pasa al id real sin duplicarse'(nav) {
     await reiniciar();
-    await laboratorio({ retardoOperacionesMs: 1500, aceptarIdsPropuestos: false });
-    const { contexto, p, errores } = await abrir(nav);
+    const { contexto, p, errores } = await abrir(nav, { retardo: 1500, sustituirId: true });
     const antes = await idsTabla(p);
     const { id: provisional } = await anadir(p);
     await p.locator(`#tb tr[data-id="${provisional}"] [data-f="comments"]`).first().fill('va al id real');
@@ -157,22 +165,19 @@ const PRUEBAS = {
 
   async 'Si el guardado falla, la fila provisional desaparece y se avisa'(nav) {
     await reiniciar();
-    await laboratorio({ fallarOperaciones: true });
-    const { contexto, p, errores } = await abrir(nav);
+    const { contexto, p, errores } = await abrir(nav, { rechazar: true });
     const antes = await idsTabla(p);
     await p.getByRole('button', { name: /Add test/ }).click();
     await p.locator('.modal-bg.show').first().waitFor({ timeout: 5000 });
-    assert.match(await p.locator('.modal-bg.show').first().textContent(), /SharePoint no responde/);
+    assert.match(await p.locator('.modal-bg.show').first().textContent(), /El servidor no responde/);
     assert.deepStrictEqual(await idsTabla(p), antes);
-    await laboratorio({ fallarOperaciones: false });
     await contexto.close();
     assert.deepStrictEqual(errores, []);
   },
 
   async 'Varias altas seguidas: se ven todas al momento y se guardan en orden'(nav) {
     await reiniciar();
-    await laboratorio({ retardoOperacionesMs: 1200, aceptarIdsPropuestos: true });
-    const { contexto, p, errores } = await abrir(nav);
+    const { contexto, p, errores } = await abrir(nav, { retardo: 1200 });
     const antes = await idsTabla(p);
     const boton = p.getByRole('button', { name: /Add test/ });
     await boton.click();
@@ -192,16 +197,15 @@ const PRUEBAS = {
   async 'Las peticiones llevan el código de la pestaña y una recarga usa otro'(nav) {
     await reiniciar();
     const { contexto, p, errores } = await abrir(nav);
-    await p.waitForTimeout(500);
-    const primera = (await laboratorio({})).cuerpo;
-    assert.strictEqual(primera.peticionesSinPestana, 0, 'ninguna petición sin código');
-    assert.strictEqual(primera.pestanas.length, 1);
-    await p.reload();
-    await esperarSynced(p);
-    await p.waitForTimeout(500);
-    const segunda = (await laboratorio({})).cuerpo;
-    assert.strictEqual(segunda.pestanas.length, 2, 'la página recargada es otra pestaña para el backend');
-    assert.strictEqual(segunda.peticionesSinPestana, 0);
+    const recargarYLeerCodigo = async () => {
+      const solicitud = p.waitForRequest((req) => new URL(req.url()).pathname === '/api/v1/planificacion');
+      await p.reload();
+      const codigo = (await solicitud).headers()['x-tbp-pestana'];
+      await esperarSynced(p);
+      assert.ok(codigo, 'la petición lleva el código de pestaña');
+      return codigo;
+    };
+    assert.notStrictEqual(await recargarYLeerCodigo(), await recargarYLeerCodigo());
     await contexto.close();
     assert.deepStrictEqual(errores, []);
   },
@@ -224,7 +228,6 @@ const PRUEBAS = {
       }
     }
   } finally {
-    await laboratorio({ retardoOperacionesMs: 0, fallarOperaciones: false, aceptarIdsPropuestos: false }).catch(() => undefined);
     await navegador.close();
   }
   console.log(`\n${bien}/${nombres.length} correctas`);

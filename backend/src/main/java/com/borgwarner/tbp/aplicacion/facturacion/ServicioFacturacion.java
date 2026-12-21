@@ -1,6 +1,5 @@
 package com.borgwarner.tbp.aplicacion.facturacion;
 
-import com.borgwarner.tbp.aplicacion.EstadoConexion;
 import com.borgwarner.tbp.aplicacion.PeticionCancelada;
 import com.borgwarner.tbp.aplicacion.ServicioListas;
 import com.borgwarner.tbp.aplicacion.ServicioPlanificacion;
@@ -53,16 +52,14 @@ public class ServicioFacturacion {
     private final ServicioSesion sesion;
     private final ServicioListas listas;
     private final AlmacenTiposEquipo almacen;
-    private final EstadoConexion conexion;
     private final AlmacenHorarios horarios;
 
     public ServicioFacturacion(ServicioPlanificacion planificacion, ServicioSesion sesion, ServicioListas listas,
-                               AlmacenTiposEquipo almacen, EstadoConexion conexion, AlmacenHorarios horarios) {
+                               AlmacenTiposEquipo almacen, AlmacenHorarios horarios) {
         this.planificacion = planificacion;
         this.sesion = sesion;
         this.listas = listas;
         this.almacen = almacen;
-        this.conexion = conexion;
         this.horarios = horarios;
     }
 
@@ -164,9 +161,6 @@ public class ServicioFacturacion {
         Usuario u = sesion.usuarioActual();
         sesion.exigirEscritura(u);
         sesion.exigirAdmin(u);
-        if (conexion.sinConexion()) {
-            throw new SinPermiso("Modo sin conexión: la configuración de facturación solo se puede consultar.");
-        }
         if (!horarios.editable()) {
             throw new ReglaNoCumplida(AlmacenHorarios.NO_EDITABLE);
         }
@@ -181,9 +175,6 @@ public class ServicioFacturacion {
         Usuario u = sesion.usuarioActual();
         sesion.exigirEscritura(u);
         sesion.exigirAdmin(u);
-        if (conexion.sinConexion()) {
-            throw new SinPermiso("Modo sin conexión: la configuración de facturación solo se puede consultar.");
-        }
         List<TipoEquipo> tipos = validar(cuerpo.path("tipos"));
         almacen.guardar(tipos);
         return configuracion();

@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Carpeta de datos del modo local. Cada «lista» es un fichero JSON con el mismo
- * formato que los escenarios de herramientas/importar-sharepoint, así que un
+ * formato que los escenarios de la base de pruebas, así que un
  * escenario se puede copiar tal cual como punto de partida.
  *
  * Las escrituras son atómicas (fichero temporal + renombrado) y se serializan

@@ -1,6 +1,5 @@
 package com.borgwarner.tbp.postgresql;
 
-import com.borgwarner.tbp.aplicacion.EstadoConexion;
 import com.borgwarner.tbp.aplicacion.puertos.AlmacenUsuarios;
 import com.borgwarner.tbp.dominio.comun.JsonJs;
 import com.borgwarner.tbp.dominio.planificacion.CambioFila;
@@ -54,7 +53,7 @@ class ImportacionPostgresTest {
         base.close();
     }
 
-    /** Exporta el escenario anonimizado como lo haría el PC con SharePoint (mismos puertos). */
+    /** Exporta el escenario anonimizado como lo haría el PC con el almacén (mismos puertos). */
     @BeforeEach
     void exportar() {
         DatosLocales datos = new DatosLocales(tmp.resolve("origen"), PostgresPruebas.escenario(), true);
@@ -65,8 +64,7 @@ class ImportacionPostgresTest {
                 new AlmacenesAuxiliaresLocales.Catalogos(datos, false),
                 new AlmacenesAuxiliaresLocales.Usuarios(datos, new AlmacenUsuarios.Identidad("", ""), false),
                 new AlmacenesAuxiliaresLocales.Recursos(datos, colaboracion, false), new AlmacenesAuxiliaresLocales.HistoricoKpi(datos),
-                new AlmacenesAuxiliaresLocales.Aprobaciones(datos), new AlmacenesAuxiliaresLocales.TiposEquipo(datos), colaboracion,
-                new EstadoConexion());
+                new AlmacenesAuxiliaresLocales.Aprobaciones(datos), new AlmacenesAuxiliaresLocales.TiposEquipo(datos), colaboracion);
         exportacion = tmp.resolve("exportacion");
         exportador.exportar(exportacion, "local", "escenario de pruebas", 5000);
         // Base vacía (solo estructura) antes de cada prueba.
@@ -96,7 +94,7 @@ class ImportacionPostgresTest {
     @Test
     void laExportacionTieneManifiestoConHuellas() {
         JsonNode m = new CarpetaExportacion(exportacion).leer(CarpetaExportacion.MANIFIESTO, null);
-        assertEquals(281, m.path("recuentos").path("ensayos").asInt());
+        assertEquals(8, m.path("recuentos").path("ensayos").asInt());
         assertEquals(2, m.path("recuentos").path("actividad").asInt());
         for (String f : CarpetaExportacion.FICHEROS) {
             assertEquals(64, m.path("ficheros").path(f).asText().length(), f);
@@ -108,7 +106,7 @@ class ImportacionPostgresTest {
         ObjectNode primera = base.importador.importar(exportacion, false);
         assertEquals("IMPORTADO", primera.path("resultado").asText(), primera.toString());
         assertTrue(primera.path("verificacion").path("ok").asBoolean());
-        assertEquals(281, primera.path("tablas").path("ensayos").path("created").asInt());
+        assertEquals(8, primera.path("tablas").path("ensayos").path("created").asInt());
         assertEquals(2, primera.path("tablas").path("actividad").path("created").asInt());
         List<Long> versiones = base.bd.jdbc().queryForList("SELECT version FROM ensayo ORDER BY uid", Long.class);
 
@@ -132,7 +130,7 @@ class ImportacionPostgresTest {
         assertEquals(1, informe.path("tablas").path("ensayos").path("updated").asInt());
         assertEquals(1, informe.path("tablas").path("ensayos").path("deleted").asInt());
         assertEquals(f.texto(), base.almacenes.ensayos().leer().get(5).texto());
-        assertEquals(281, base.almacenes.ensayos().leer().size());
+        assertEquals(8, base.almacenes.ensayos().leer().size());
     }
 
     @Test
@@ -140,14 +138,14 @@ class ImportacionPostgresTest {
         ObjectNode informe = base.importador.importar(exportacion, true);
         assertEquals("SIMULADO", informe.path("resultado").asText(), informe.toString());
         assertTrue(informe.path("verificacion").path("ok").asBoolean());
-        assertEquals(281, informe.path("tablas").path("ensayos").path("created").asInt());
+        assertEquals(8, informe.path("tablas").path("ensayos").path("created").asInt());
         assertEquals(0, base.bd.jdbc().queryForObject("SELECT count(*) FROM ensayo", Integer.class));
     }
 
     @Test
     void unFicheroRetocadoNoSeImporta() throws IOException {
         Path planner = exportacion.resolve("planner.json");
-        Files.writeString(planner, Files.readString(planner).replaceFirst("PPQ5", "PPQ6"));
+        Files.writeString(planner, Files.readString(planner).replaceFirst("Ensayo de prueba", "Ensayo modificado"));
         assertThrows(IllegalArgumentException.class, () -> base.importador.importar(exportacion, false));
         assertEquals(0, base.bd.jdbc().queryForObject("SELECT count(*) FROM ensayo", Integer.class));
     }
@@ -166,8 +164,7 @@ class ImportacionPostgresTest {
                 new AlmacenesAuxiliaresLocales.Catalogos(datos, false),
                 new AlmacenesAuxiliaresLocales.Usuarios(datos, new AlmacenUsuarios.Identidad("", ""), false),
                 new AlmacenesAuxiliaresLocales.Recursos(datos, colaboracion, false), new AlmacenesAuxiliaresLocales.HistoricoKpi(datos),
-                new AlmacenesAuxiliaresLocales.Aprobaciones(datos), new AlmacenesAuxiliaresLocales.TiposEquipo(datos), colaboracion,
-                new EstadoConexion());
+                new AlmacenesAuxiliaresLocales.Aprobaciones(datos), new AlmacenesAuxiliaresLocales.TiposEquipo(datos), colaboracion);
         assertThrows(IllegalArgumentException.class, () -> exportador.exportar(exportacion, "local", "", 10));
     }
 
@@ -175,13 +172,13 @@ class ImportacionPostgresTest {
     void lasColumnasRelacionalesSalenDelDataJson() {
         base.importador.importar(exportacion, false);
         Map<String, Object> fila = base.bd.jdbc().queryForMap(
-                "SELECT banco, organizacion, cerrado, approval_id, disponible, fecha_cierre, version FROM ensayo WHERE uid = 'ramz6496'");
-        assertEquals("MD3", fila.get("banco"));
+                "SELECT banco, organizacion, cerrado, approval_id, disponible, fecha_cierre, version FROM ensayo WHERE uid = 'rtest003'");
+        assertEquals("MD2", fila.get("banco"));
         assertEquals("BW", fila.get("organizacion"));
         assertEquals(Boolean.TRUE, fila.get("cerrado"));
-        assertEquals("3264", fila.get("approval_id"));
-        assertEquals("2026-08-05", fila.get("disponible").toString());
-        assertEquals("2026-08-24", fila.get("fecha_cierre").toString());
+        assertEquals("101", fila.get("approval_id"));
+        assertEquals("2026-10-12", fila.get("disponible").toString());
+        assertEquals("2026-10-14", fila.get("fecha_cierre").toString());
         assertEquals(1L, ((Number) fila.get("version")).longValue());
         assertFalse(base.bd.jdbc().queryForList("SELECT clave FROM auditoria WHERE operacion = 'IMPORTACION'", String.class).isEmpty());
     }

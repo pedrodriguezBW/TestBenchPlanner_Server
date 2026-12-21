@@ -9,7 +9,7 @@ import java.util.Collection;
  *
  * Decisión D11. En la 4.9.4, si la lectura de una lista fallaba o llegaba
  * vacía, la interfaz podía enviar sus valores de serie (o una lista vacía) y el
- * backend borraba de SharePoint todo lo que no venía. Ahora:
+ * backend borraba del almacén todo lo que no venía. Ahora:
  *   1. Si la lista guardada está vacía (lectura vacía inesperada), no se escribe.
  *   2. Si lo que se quiere guardar está vacío y la lista no, no se escribe.
  * Las dos reglas se comprueban para TODAS las listas de una misma operación

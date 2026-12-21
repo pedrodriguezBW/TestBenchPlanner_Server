@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * Implementaciones locales de los almacenes auxiliares (catálogos, KPI,
  * usuarios, recursos, aprobaciones, presencia, registro y versión). Son
- * sencillas a propósito: sirven para desarrollar y probar sin SharePoint.
+ * sencillas a propósito: sirven para desarrollar y probar en modo local.
  */
 public final class AlmacenesAuxiliaresLocales {
 

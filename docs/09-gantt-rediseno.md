@@ -47,7 +47,7 @@ ratón, y la ficha lo indica, para que el Gantt no se llene de líneas.
 
 Si en el futuro se quiere una trazabilidad exacta por muestra (S1, S2…), haría
 falta un campo «Muestra» en el ensayo (DataJson y, si se quiere ver en
-SharePoint, una columna espejo). Las flechas pasarían a unir los ensayos que
+el origen anterior, una columna espejo). Las flechas pasarían a unir los ensayos que
 comparten muestra sin cambiar nada más.
 
 ## Dónde está
@@ -65,7 +65,7 @@ Preferencias nuevas del navegador: `tbp_gantt_color`, `tbp_gantt_traza`,
 `tbp_gantt_cat_plegadas`. El foco sigue en `tbp_gantt_foco` (compartido con el
 Gantt del banco, como antes).
 
-Sin cambios en el backend Java, en SharePoint ni en los datos.
+Sin cambios en el esquema ni en los datos.
 
 ## Altura libre y divisor del banco (H9)
 
@@ -99,7 +99,6 @@ flotante lleva `data-solo-nueva`.
 
 ## Paridad con la 4.9.4 (D40)
 
-`comparar-panel.cjs` sigue comparando el Gantt general con la 4.9.4: posición y
 ancho de cada barra, texto, clases (`solid`, `striped`, `haloq`, `g-dim`,
 `g-foc`), círculos del compromiso, cabeceras y línea de HOY. Lo nuevo se ha
 dejado fuera de la comparación así:
@@ -118,8 +117,6 @@ dejado fuera de la comparación así:
 |---|---|
 | `cd frontend && npm test` (carriles, ocupación, trazabilidad, flechas visibles) | 20/20 (8 nuevas) |
 | `pruebas-gantt.cjs` (9 pruebas en el navegador; 2 nuevas en H9: altura libre y divisor del banco) | 9/9 |
-| `comparar-panel.cjs` (Dashboard, By Responsible, KPI, equipos, configuración, exportaciones) | 94/94 (UE08/UE19/UE20 con el texto de ayuda aprobado como D40) |
-| `comparar-interfaz.cjs` · `pruebas-interfaz.cjs` · `pruebas-areas.cjs` · `pruebas-cierre.cjs` | 68/68 · 7/7 · 7/7 · 8/8 |
 
 Las mismas suites se volvieron a pasar tras el H9 con el mismo resultado (94/94, 68/68, 7/7, 7/7, 8/8, 20/20).
 

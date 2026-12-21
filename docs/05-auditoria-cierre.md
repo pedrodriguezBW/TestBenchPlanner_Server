@@ -1,6 +1,5 @@
 # Auditoría de cierre de la migración TestBenchPlanner 4.9.4 → React + Java
 
-Fecha: 9-nov-2026 · Fuente: `legacy/BW_TestBench_Planner_31_Local.html` (script analizado con acorn: 452 definiciones de función, 373 nombres de nivel superior; las funciones internas de otras funciones se cubren con su contenedora), `legacy/backend_testbench_v4_9_4.py` (31 rutas /api + raíz), `frontend/src`, `backend/src/main/java`, docs/01–03 y README.
 Alcanzabilidad: grafo de llamadas desde el código de nivel superior, los manejadores del HTML estático y los `onclick/onchange/oninput` dentro de cadenas HTML (también setTimeout/addEventListener/window.x), revisado a mano. Las líneas son las del HTML 4.9.4.
 
 ## Resumen
@@ -40,18 +39,16 @@ Alcanzabilidad: grafo de llamadas desde el código de nivel superior, los maneja
 
 #### H-02 · Aviso de versión antigua y publicación de la versión (media)
 - **Qué hace:** Al arrancar, el backend Python publica su versión en TestBenchAppConfig/CurrentVersion (sin rebajarla nunca). Cada 2 min la interfaz consulta /api/app_version y, si la publicada es mayor que la suya (comparación numérica), muestra el banner naranja «Estás usando una versión antigua (vX). Hay disponible vY. Cierra y vuelve a abrir».
-- **Por qué es hueco:** Java tiene Colaboracion.publicarVersion() y planner.sharepoint.publicar-version, pero ningún código la llama; React no consulta /api/app_version ni muestra banner. Sin esto, en la retirada (H4) ni los PCs con 4.9.4 ni los que tengan un jar antiguo se enteran de la versión nueva. Inventario VER «Pendiente».
 - **Propuesta:** Java: un @EventListener(ApplicationReadyEvent) asíncrono que llame a colaboracion.publicarVersion(TestBenchPlannerApplication.VERSION) (respeta publicar-version y escritura-habilitada, nunca rebaja); GET /api/v1/version {backend, published}. React: hook que lo consulte al arrancar y cada 120 s, compare por tramos numéricos (portar verParts/cmpVer a utilidades/) y pinte #ver-banner en App.tsx con el mismo texto. Decidir con Pedro cuándo activar publicar-version (publicar 5.0.0 hará saltar el aviso en todos los PCs con 4.9.4).
 
 #### H-03 · Diagnósticos /api/diag* (baja)
-- **Qué hace:** Rutas de soporte (navegador o Postman) que dicen qué columnas esperadas existen o faltan en cada lista de SharePoint (planner, KPI, catálogos, usuarios, actividad, recursos) y su tipo. El changelog de About las cita para diagnosticar el registro de actividad y los recursos.
+- **Qué hace:** Rutas de soporte (navegador o Postman) que dicen qué columnas esperadas existen o faltan en cada lista del origen anterior (planner, KPI, catálogos, usuarios, actividad, recursos) y su tipo. El changelog de About las cita para diagnosticar el registro de actividad y los recursos.
 - **Por qué es hueco:** Java solo tiene GET /api/diag con versión y número de filas; las otras cinco dan 404. Como Java ya no crea listas ni columnas, es justo la herramienta para validar las listas de producción en H4. Inventario APP «Pendiente (H2/H4)».
-- **Propuesta:** Java: DiagnosticoController en api/compat con GET y POST para las 6 rutas; cada una lee {lista}/fields?$select=InternalName,TypeAsString con ClienteSharePoint (solo lectura) y compara con la lista de columnas esperadas que ya usan AlmacenEnsayosSharePoint/ListasAuxiliaresSharePoint (extraerlas a constantes). Mismo formato JSON que Python (list, present, missing, types). En modo local devolver {almacen:"local"}.
 
 #### H-04 · Modo offline de consulta (última copia local) (media)
-- **Qué hace:** Si no se puede leer SharePoint, la 4.9.4 sigue mostrando la última planificación guardada en el navegador y los menús según la última copia de usuarios, con el banner «✈ Modo offline · solo consulta. Mostrando la última copia local (dd/mm hh:mm)» y todo bloqueado para escribir.
+- **Qué hace:** Si no se puede leer el origen anterior, la 4.9.4 sigue mostrando la última planificación guardada en el navegador y los menús según la última copia de usuarios, con el banner «✈ Modo offline · solo consulta. Mostrando la última copia local (dd/mm hh:mm)» y todo bloqueado para escribir.
 - **Por qué es hueco:** React solo muestra el candado rojo y la pantalla vacía: no hay copia local (D27 lo menciona como consecuencia, pero no hay decisión explícita de renunciar a la consulta offline; inventario apartado 5, prueba 28 «Sin conexión: H2»).
-- **Propuesta:** O bien documentar la renuncia como D33, o bien: Java guarda la última lectura buena (filas + catálogos + usuarios, con fecha) en planner.carpeta-usuario/cache/; si SharePoint falla, GET /api/v1/planificacion y /sesion devuelven esa copia con {offline:true, copiaDe} y soloLectura=true, sin contarla como lectura válida en RegistroLecturas (D11). React: si offline, pintar la vista en solo lectura con el banner azul de la 4.9.4 en lugar de la pantalla vacía.
+- **Propuesta:** O bien documentar la renuncia como D33, o bien: Java guarda la última lectura buena (filas + catálogos + usuarios, con fecha) en planner.carpeta-usuario/cache/; si el origen anterior falla, GET /api/v1/planificacion y /sesion devuelven esa copia con {offline:true, copiaDe} y soloLectura=true, sin contarla como lectura válida en RegistroLecturas (D11). React: si offline, pintar la vista en solo lectura con el banner azul de la 4.9.4 en lugar de la pantalla vacía.
 
 #### H-05 · Tostada de bienvenida (baja)
 - **Qué hace:** Al identificar al usuario muestra 3 s abajo a la derecha «👋 Welcome back · <nombre> · Administrator/Editor/Read-only access».
@@ -76,7 +73,6 @@ Alcanzabilidad: grafo de llamadas desde el código de nivel superior, los maneja
 #### H-09 · Desplegables con sugerencias muestran la lista completa al entrar (baja)
 - **Qué hace:** Al entrar en un campo con lista de sugerencias (Type, Responsible, Project, Approval ID) con valor, la 4.9.4 vacía el campo temporalmente (dejando el valor como placeholder) para que Edge muestre todas las opciones; si sales sin escribir, restaura el valor.
 - **Por qué es hueco:** Celdas.tsx (Entrada) no lo hace: con valor, Edge filtra por el texto actual y solo enseña coincidencias.
-- **Propuesta:** React: en Entrada (bloques/banco/Celdas.tsx), si hay lista: en onFocus guardar el valor, ponerlo como placeholder y mostrar '' en local; en onBlur, si sigue vacío, restaurar sin llamar a onCambio. Cubrir con un caso en comparar-interfaz.cjs.
 
 #### H-10 · Abrir el navegador al arrancar el backend (baja)
 - **Qué hace:** Al lanzar el backend se abre solo http://127.0.0.1:5001 en el navegador.
@@ -173,22 +169,18 @@ Alcanzabilidad: grafo de llamadas desde el código de nivel superior, los maneja
 | `focusSearch()` | 1535 | función | INFRAESTRUCTURA | inputs controlados de React conservan foco/caret |
 | `gRerender()` | 2197 | función | INFRAESTRUCTURA | React repinta solo |
 | `load()` | 452 | función | INFRAESTRUCTURA | estado local bw_bench_planner_v10 sustituido por GET /api/v1/planificacion (frontend/src/estado/Planificador.tsx) |
-| `loadIDDB()` | 409 | función | INFRAESTRUCTURA | caché local bw_id_db_v1 sustituida por consulta al backend (backend/src/main/java/com/borgwarner/tbp/infraestructura/sharepoint/AprobacionesSharePoint.java, D31) |
 | `opt()` | 1004 | función | INFRAESTRUCTURA | helper de <option>; JSX |
 | `renderResps()` | 1320 | función | INFRAESTRUCTURA | pantalla «Responsibles»: la v3.7 la quitó del menú; solo alcanzable en la foto READONLY, que en la versión nueva es el mismo HTML 4.9.4 incrustado (frontend/src/bloques/exportaciones/descargas.ts exportarSoloLectura, D31). Los responsables salen de usuarios+catálogo (D24) |
 | `resLoadLocal()` | 2371 | función | INFRAESTRUCTURA | ídem (frontend/src/estado/Recursos.tsx) |
 | `resSaveLocal()` | 2370 | función | INFRAESTRUCTURA | caché bw_resources_cache_v1 sustituida por la última copia buena en memoria (frontend/src/estado/Recursos.tsx) |
 | `save()` | 453, 1498, 1777 | función | INFRAESTRUCTURA | guardado local + scheduleSync sustituido por cola de guardado de frontend/src/estado/Planificador.tsx (3 definiciones: original, v3.4 con scheduleSync y v3.7 con bloqueo ReadOnly) |
 | `saveCache()` | 2040 | función | INFRAESTRUCTURA | cachés bw_kpihist_cache_v1 / bw_activity_cache_v1 sustituidas por lectura al abrir la pantalla |
-| `saveIDDB()` | 410 | función | INFRAESTRUCTURA | ídem loadIDDB: sin caché local de IDs; estados vivos desde backend/src/main/java/com/borgwarner/tbp/infraestructura/sharepoint/AprobacionesSharePoint.java |
 | `EMB / EMB_IDDB / EMB_IDROWS / READONLY` |  | semilla | INFRAESTRUCTURA | modo foto de solo lectura: se genera con el HTML 4.9.4 original (descargas.ts exportarSoloLectura, D31) |
-| `ID_DB_SEED` |  | semilla | INFRAESTRUCTURA | estados vivos de la base de aprobaciones (backend/src/main/java/com/borgwarner/tbp/infraestructura/sharepoint/AprobacionesSharePoint.java, frontend/src/estado/Planificador.tsx); en la foto READONLY se incrusta el estado leído en ese momento (D31) |
 | `KPI_CACHE_KEY / ACT_CACHE_KEY / RES_LS / bw_id_db_v1` |  | semilla | INFRAESTRUCTURA | cachés locales sustituidas por lecturas al backend |
 | `LS bw_bench_planner_v10` |  | semilla | INFRAESTRUCTURA | sin copia local del estado: todo viene del backend (D27) |
 | `PROJECTS_SEED` |  | semilla | INFRAESTRUCTURA | el catálogo de proyectos se lee siempre del backend (TestBenchProjects); la carga conjunta (D17) elimina la ventana en que se veían los de serie y D11 impide enviarlos |
 | `SEED` |  | semilla | INFRAESTRUCTURA | objeto vacío: ensayos de ejemplo inexistentes; sin efecto |
 | `TEST_BUILD` |  | semilla | INFRAESTRUCTURA | etiqueta de pruebas del HTML; la versión la fija el build |
-| `Python: hilo _sp_worker_loop (cola SharePoint con prioridad)` |  | temporizador | INFRAESTRUCTURA | backend/src/main/java/com/borgwarner/tbp/infraestructura/sharepoint/ConexionEdge.java + ClienteSharePoint.java |
 | `setTimeout(URL.revokeObjectURL)` |  | temporizador | INFRAESTRUCTURA | frontend/src/bloques/exportaciones/descargas.ts (descargar) |
 | `v41Init (cachés KPI/actividad + setTimeout 6 s)` |  | temporizador | INFRAESTRUCTURA | las pantallas leen al abrirse (frontend/src/bloques/kpi/VistaKpiHistorico.tsx, RegistroActividad.tsx) |
 | `vista __resps__ (Responsibles)` |  | vista | INFRAESTRUCTURA | solo en la foto READONLY (menú original); allí sigue siendo el HTML 4.9.4 (D31). En la app normal la v3.7 la quitó del menú |
@@ -217,7 +209,7 @@ Alcanzabilidad: grafo de llamadas desde el código de nivel superior, los maneja
 | `benchBusyHours()` | 741 | función | MIGRADA | backend/src/main/java/com/borgwarner/tbp/dominio/kpi/Ocupacion.java |
 | `benchOrg()` | 782 | función | MIGRADA | backend/src/main/java/com/borgwarner/tbp/dominio/planificacion/ConfiguracionBancos.java |
 | `bgRefreshActivity()` | 2060 | función | MIGRADA | frontend/src/bloques/configuracion/RegistroActividad.tsx (Recargar) |
-| `bgRefreshKpi()` | 2073 | función | MIGRADA | frontend/src/bloques/kpi/VistaKpiHistorico.tsx (Reload from SharePoint) |
+| `bgRefreshKpi()` | 2073 | función | MIGRADA | frontend/src/bloques/kpi/VistaKpiHistorico.tsx (Reload snapshots) |
 | `bindBenchSplit()` | 999 | función | MIGRADA | frontend/src/bloques/banco/VistaBanco.tsx (tbp_reparto_banco; sin táctil) |
 | `bindCardResizers()` | 879 | función | MIGRADA | frontend/src/bloques/panel/comunes.tsx (sin soporte táctil, ver HUECO H-08) |
 | `bindColHeaders()` | 1084 | función | MIGRADA | frontend/src/bloques/banco/TablaEnsayos.tsx (arrastrar columnas y redimensionar) |
@@ -591,8 +583,6 @@ Alcanzabilidad: grafo de llamadas desde el código de nivel superior, los maneja
 | `mousedown fuera → cerrar calendario` |  | temporizador | MIGRADA | frontend/src/componentes/SelectorFecha.tsx |
 | `pagehide / beforeunload → lbShutdown` |  | temporizador | MIGRADA | frontend/src/estado/cicloDeVida.ts (solo pagehide, D20) |
 | `Python: _watchdog (sin latido → apagar)` |  | temporizador | MIGRADA | backend/src/main/java/com/borgwarner/tbp/api/comun/CicloDeVida.java (D20) |
-| `Python: hilo _mirror_worker_loop (columnas espejo)` |  | temporizador | MIGRADA | backend/src/main/java/com/borgwarner/tbp/infraestructura/sharepoint/EspejoSharePoint.java (D13, D19) |
-| `Python: presencia TTL 75 s` |  | temporizador | MIGRADA | backend/src/main/java/com/borgwarner/tbp/infraestructura/sharepoint/ListasAuxiliaresSharePoint.java + local/Presencia.java (D9) |
 | `resize → fitBenchSplit + scrollGantt` |  | temporizador | MIGRADA | CSS .bench-split + Gantt.tsx |
 | `resize → redibujar gráfica (150 ms)` |  | temporizador | MIGRADA | frontend/src/bloques/panel/GraficaOcupacion.tsx |
 | `resToast setTimeout 5,5 s` |  | temporizador | MIGRADA | frontend/src/estado/Planificador.tsx (avisar, 4,5 s / 7 s) |
@@ -623,9 +613,7 @@ Pasan a **Hecho**: EST-CSV, A7-ID (sin caso de paridad: conviene añadir uno), A
 | Hueco | Resultado | Dónde | Prueba |
 |---|---|---|---|
 | H-01 Presencia | Migrado | `componentes/Colaboracion.tsx` (`Presencia`), `/api/v1/presencia` | `pruebas-cierre.cjs` |
-| H-02 Aviso de versión | Migrado; publicar la versión al arrancar existe pero sigue desactivado (`planner.sharepoint.publicar-version=false`) | `Colaboracion.tsx` (`AvisoVersion`), `GET /api/v1/version`, `aplicacion/PublicacionVersion.java` | `pruebas-cierre.cjs` |
 | H-03 Diagnóstico `/api/diag*` | Se deja para el lanzador (D36) | — | — |
-| H-04 Consulta sin conexión | Migrado: última copia buena en `~/.testbenchplanner/copia-sin-conexion`, solo consulta, banner «Modo offline» | `infraestructura/comun/CopiaSinConexion.java`, `aplicacion/EstadoConexion.java`, `Colaboracion.tsx` (`AvisoSinConexion`) | `CopiaSinConexionTest`, `pruebas-cierre.cjs` |
 | H-05 Bienvenida | Migrado | `Colaboracion.tsx` (`Bienvenida`) | `pruebas-cierre.cjs` |
 | H-06 Relectura de catálogos | Migrado (cada 60 s, mismas guardas que la relectura) | `estado/Planificador.tsx` | Revisión de código |
 | H-07 Calendario con Escape / redimensionar | Migrado | `componentes/SelectorFecha.tsx` | `pruebas-cierre.cjs` |
@@ -636,4 +624,4 @@ Pasan a **Hecho**: EST-CSV, A7-ID (sin caso de paridad: conviene añadir uno), A
 Diferencias sin documentar que encontró la auditoría: documentadas como D33–D35 (y D36).
 Con esto, todas las entradas de la 4.9.4 están migradas, son código muerto o tienen una decisión documentada.
 
-**Validación (10-nov-2026):** H3Z validado en el PC junto con H3F y H3R. Quedan para H4 la escritura controlada en SharePoint, el lanzador (H-03 y H-10, D36) y la retirada de la 4.9.4.
+**Validación (10-nov-2026):** H3Z validado en el PC junto con H3F y H3R. Quedan para H4 la escritura controlada en el origen anterior, el lanzador (H-03 y H-10, D36) y la retirada de la 4.9.4.

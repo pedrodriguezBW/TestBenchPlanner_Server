@@ -3,7 +3,7 @@ package com.borgwarner.tbp.dominio.planificacion;
 /**
  * Cambio a guardar en una fila.
  *
- * @param uid            id del ensayo (Title en SharePoint)
+ * @param uid            id del ensayo
  * @param textoNuevo     DataJson nuevo; null si la fila se borra
  * @param textoAnterior  DataJson del que se partió; null si la fila es nueva
  */

@@ -23,7 +23,7 @@ const json = async (ruta, cuerpo, metodo) => {
   const r = await fetch(BASE + ruta, cuerpo === undefined ? {} : { method: metodo || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   return { estado: r.status, cuerpo: await r.json().catch(() => null) };
 };
-const reiniciar = (email = 'usuario01@ejemplo.local') => json('/api/v1/local/reinicio', { escenario: 'sharepoint-2026-11-05', fecha: '2026-11-05', email });
+const reiniciar = (email = 'usuario01@ejemplo.local') => json('/api/v1/local/reinicio', { escenario: 'base-postgresql', fecha: '2026-11-05', email });
 
 async function abrir(navegador, hash = '') {
   const contexto = await navegador.newContext({ timezoneId: 'Europe/Madrid', viewport: { width: 1700, height: 1000 } });
@@ -49,7 +49,7 @@ async function moverPorApi(banco, area) {
 const PRUEBAS = {
   async 'Test Benches: una tarjeta por área y sin Org fuera de Thermal Benches'(nav) {
     await reiniciar();
-    await moverPorApi('Snakes dP', 'HVCH-CTAG');
+    await moverPorApi('MD2', 'HVCH-CTAG');
     const { contexto, p, errores } = await abrir(nav, '#/__benches__');
     const areas = p.locator('.bc-area-card');
     await areas.first().waitFor();
@@ -62,12 +62,12 @@ const PRUEBAS = {
     await p.locator('.bc-area-card[data-area="HVCH-STC"]').click();
     assert.strictEqual(await p.locator('.bc-empty').count(), 1, 'el área vacía se ve');
     await p.locator('.bc-area-card[data-area="HVCH-CTAG"]').click();
-    assert.strictEqual(await p.locator('tr[data-banco="Snakes dP"]').count(), 1);
+    assert.strictEqual(await p.locator('tr[data-banco="MD2"]').count(), 1);
     assert.ok(!(await p.locator('.bc-table thead').textContent()).includes('Org'), 'HVCH sin columna Org');
     await p.locator('.bc-area-card[data-area="THERMAL"]').click();
     assert.ok((await p.locator('.bc-table thead').textContent()).includes('Org'));
     const c = (await json('/api/v1/catalogos')).cuerpo;
-    assert.strictEqual(c.benches.find((b) => b.name === 'Snakes dP').org, 'CTAG');
+    assert.strictEqual(c.benches.find((b) => b.name === 'MD2').org, 'CTAG');
     await contexto.close();
     assert.deepStrictEqual(errores, []);
   },
@@ -169,8 +169,7 @@ const PRUEBAS = {
 
   async 'Renombrar un área'(nav) {
     await reiniciar();
-    const { contexto, p, errores } = await abrir(nav, '#/__benches__');
-    await p.locator('.bc-area-card[data-area="HVCH-STC"]').click();
+    const { contexto, p, errores } = await abrir(nav, '#/__areas__');
     const caja = p.locator('[data-nombre-area="HVCH-STC"]');
     await caja.fill('HVCH - STC Vigo');
     await caja.press('Enter');

@@ -6,7 +6,7 @@ import java.util.function.Supplier;
  * Cancelación de las CONSULTAS de una pestaña que ya no existe.
  *
  * Al recargar la página, el navegador abandona las peticiones de la página
- * anterior, pero el backend seguía haciendo su trabajo contra SharePoint (por
+ * anterior, pero el backend seguía haciendo su trabajo contra el almacén (por
  * ejemplo, el estado de todos los Approval ID) y la página nueva tenía que
  * esperar detrás. Ahora cada petición de solo lectura de la interfaz React
  * lleva el código de su pestaña; cuando esa pestaña avisa de que se cierra
@@ -15,7 +15,7 @@ import java.util.function.Supplier;
  * Nunca se cancela una escritura: un guardado ya enviado termina siempre.
  *
  * El testigo de la petición en curso viaja en el hilo (ThreadLocal) y la cola
- * de SharePoint lo copia a cada tarea que encola.
+ * del almacén lo copia a cada tarea que encola.
  */
 public final class Cancelacion {
 

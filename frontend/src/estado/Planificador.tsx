@@ -22,7 +22,7 @@ import type { UsuarioLista, FilaEnConflicto, FilaEnsayo, RespuestaOperacion, Ses
  *  - Sin conexión: los cambios se conservan y se reintenta cada 5 s.
  *  - Relectura cada 20 s, salvo si se está escribiendo o hay cambios pendientes.
  *  - Añadir y duplicar se ven AL MOMENTO (fila provisional con su id
- *    definitivo) mientras el backend guarda en SharePoint; lo que se escriba en
+ *    definitivo) mientras el backend guarda los cambios; lo que se escriba en
  *    esa fila espera a que el alta esté guardada y después sigue la regla de
  *    los 1,2 s. Las operaciones se envían de una en una y en orden.
  */
@@ -55,7 +55,6 @@ interface Contexto {
   sesion: Sesion | null;
   soloLectura: boolean;
   sincronizacion: EstadoSincronizacion;
-  copiaSinConexion: string | null;
   proyectos: string[];
   /** D70: catálogo oficial de proyectos (null = no hay; el proyecto de un ensayo se escribe como siempre). */
   catalogoOficial: CatalogoOficial<FichaProyecto> | null;
@@ -134,7 +133,6 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
   const [vistaServidor, setVistaServidor] = useState<Vista | null>(null);
   const [sesion, setSesion] = useState<Sesion | null>(null);
   // Sin conexión (H-04): fecha de la copia de este PC con la que se ha arrancado.
-  const [copiaSinConexion, setCopiaSinConexion] = useState<string | null>(null);
   const [sincronizacion, setSincronizacion] = useState<EstadoSincronizacion>('conectando');
   const [proyectos, setProyectos] = useState<string[]>([]);
   const [catalogoOficial, setCatalogoOficial] = useState<CatalogoOficial<FichaProyecto> | null>(null);
@@ -492,13 +490,7 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
         return;
       }
       recibirVista(vista);
-      // Con la copia de este PC se consulta en solo lectura (candado), como la 4.9.4.
-      if (vista.copiaSinConexion) {
-        setCopiaSinConexion(vista.copiaSinConexion);
-        setSincronizacion('bloqueado');
-      } else {
-        setSincronizacion('ok');
-      }
+      setSincronizacion('ok');
       void recargarListas();
     })();
     return () => { cancelado = true; };
@@ -586,7 +578,7 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
   useEffect(() => {
     colaConfiguracion.configurar({
       despues: async () => { await Promise.all([recargarSilencioso(), recargarListas()]); },
-      alFallar: (e) => setMensajeModal(`The configuration could not be saved in SharePoint; the screen shows what is really saved.\n\n${e instanceof Error ? e.message : String(e)}`),
+      alFallar: (e) => setMensajeModal(`The configuration could not be saved; the screen shows what is really saved.\n\n${e instanceof Error ? e.message : String(e)}`),
     });
   }, [recargarSilencioso, recargarListas]);
   useEffect(() => {
@@ -598,7 +590,7 @@ export function ProveedorPlanificador({ children }: { children: ReactNode }) {
   }, []);
 
   const valor: Contexto = {
-    vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, catalogoOficial, personas, personasFiltrables, estadosAprobacion, avisos, conflicto,
+    vista, sesion, soloLectura, sincronizacion, proyectos, catalogoOficial, personas, personasFiltrables, estadosAprobacion, avisos, conflicto,
     mensajeModal, cerrarMensajeModal: () => setMensajeModal(null),
     editarCampo, operar, cerrarEnsayo, avisar, mostrarMensaje: setMensajeModal, recargar: recargarSilencioso, recargarListas, refrescarAprobaciones, versionDe,
   };

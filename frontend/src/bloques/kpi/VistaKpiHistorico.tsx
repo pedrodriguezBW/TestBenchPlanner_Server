@@ -16,7 +16,7 @@ import { etiquetaFiltro } from '../../utilidades/areas';
  *  - abajo, la foto semanal guardada con 📊 Update Yearly Status, con el
  *    Export read-only y cada noche por la tarea automática (D64). La columna
  *    «Foto» dice cuándo se tomó la última y si la semana quedó cerrada.
- * El histórico se lee al abrir la pantalla y con «Reload from SharePoint».
+ * El histórico se lee al abrir la pantalla y con «Reload snapshots».
  */
 
 const DIAS = ['dom', 'lun', 'mar', 'mi\u00e9', 'jue', 'vie', 's\u00e1b'];
@@ -94,12 +94,12 @@ export function VistaKpiHistorico() {
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
       <h2 style={{ margin: 0 }}><Icono nombre="chart" /> KPI History</h2>
       <SelectorOrganizacion valor={kpiOrg} onCambiar={setKpiOrg} />
-      {!esFoto() && <button className="btn ghost sm" onClick={() => void leer()}><Icono nombre="undo" /> Reload from SharePoint</button>}
+      {!esFoto() && <button className="btn ghost sm" onClick={() => void leer()}><Icono nombre="undo" /> Reload snapshots</button>}
       <span id="kpi-fresh" className={`data-fresh ${leyendo ? 'updating' : leidoEn ? 'ok' : 'stale'}`}>
         <span className="rf-dot" />{leyendo ? 'Actualizando\u2026' : leidoEn ? `Actualizado ${sello(leidoEn)}` : 'Sin datos aún'}
       </span>
       <span className="hint" style={{ margin: 0 }}>
-        {historico && historico.filas ? `Source: SharePoint (${historico.filas} rows)` : 'No snapshots yet'}
+        {historico && historico.filas ? `${historico.filas} snapshots` : 'No snapshots yet'}
       </span>
     </div>
   );

@@ -1,0 +1,34 @@
+[
+  {
+    "uid": "rtest001",
+    "data": "{\"_bench\":\"MD2\",\"_seq\":1,\"_benchOrg\":\"BW\",\"id\":\"rtest001\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 01\",\"avail\":\"2026-11-02\",\"confirmedStart\":\"2026-11-02\",\"durMode\":\"manual\",\"durManual\":9,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"actualStart\":\"2026-11-02\",\"done\":false}"
+  },
+  {
+    "uid": "rtest002",
+    "data": "{\"_bench\":\"MD2\",\"_seq\":2,\"_benchOrg\":\"BW\",\"id\":\"rtest002\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 01\",\"avail\":\"2026-11-02\",\"confirmedStart\":\"2026-11-06\",\"durMode\":\"manual\",\"durManual\":3,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"done\":false}"
+  },
+  {
+    "uid": "rtest003",
+    "data": "{\"_bench\":\"MD2\",\"_seq\":3,\"_benchOrg\":\"BW\",\"id\":\"rtest003\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 01\",\"avail\":\"2026-10-12\",\"confirmedStart\":\"2026-10-12\",\"durMode\":\"manual\",\"durManual\":3,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"done\":true,\"actualStart\":\"2026-10-12\",\"trueEnd\":\"2026-10-14\",\"histStart\":\"2026-10-12\",\"histEnd\":\"2026-10-14\",\"histStatus\":\"On time\",\"doneDate\":\"2026-10-14\"}"
+  },
+  {
+    "uid": "rtest004",
+    "data": "{\"_bench\":\"MD3\",\"_seq\":1,\"_benchOrg\":\"BW\",\"id\":\"rtest004\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 02\",\"avail\":\"2026-11-02\",\"confirmedStart\":\"2026-11-02\",\"durMode\":\"manual\",\"durManual\":3,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"done\":false}"
+  },
+  {
+    "uid": "rtest005",
+    "data": "{\"_bench\":\"MD1\",\"_seq\":1,\"_benchOrg\":\"BW\",\"id\":\"rtest005\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 05\",\"avail\":\"2026-11-02\",\"confirmedStart\":\"2026-11-02\",\"durMode\":\"manual\",\"durManual\":3,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"done\":false}"
+  },
+  {
+    "uid": "rtest006",
+    "data": "{\"_bench\":\"Turismos\",\"_seq\":1,\"_benchOrg\":\"BW\",\"id\":\"rtest006\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 05\",\"avail\":\"2026-11-02\",\"confirmedStart\":\"2026-11-02\",\"durMode\":\"manual\",\"durManual\":3,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"done\":false}"
+  },
+  {
+    "uid": "rtest007",
+    "data": "{\"_bench\":\"Fatiga\",\"_seq\":1,\"_benchOrg\":\"CTAG\",\"id\":\"rtest007\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 02\",\"avail\":\"2026-11-02\",\"confirmedStart\":\"2026-11-02\",\"durMode\":\"manual\",\"durManual\":3,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"done\":false}"
+  },
+  {
+    "uid": "rtest008",
+    "data": "{\"_bench\":\"MD1\",\"_seq\":2,\"_benchOrg\":\"BW\",\"id\":\"rtest008\",\"type\":\"Functional\",\"project\":\"700100 - Proyecto del laboratorio\",\"resp\":\"Responsable 01\",\"avail\":\"2026-06-08\",\"confirmedStart\":\"2026-06-08\",\"durMode\":\"manual\",\"durManual\":3,\"manualUnit\":\"days\",\"approved\":true,\"inputs\":true,\"approvalId\":\"101\",\"comments\":\"Ensayo de prueba\",\"done\":true,\"actualStart\":\"2026-06-08\",\"trueEnd\":\"2026-06-10\",\"histStart\":\"2026-06-08\",\"histEnd\":\"2026-06-10\",\"doneDate\":\"2026-06-10\"}"
+  }
+]

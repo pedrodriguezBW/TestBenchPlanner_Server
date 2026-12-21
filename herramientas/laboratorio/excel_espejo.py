@@ -1,6 +1,4 @@
-# Copia en Python de ExcelGantt.java. Sirve para comprobar, sin JDK, que el Excel
-# que escribe la versión nueva es igual al de la 4.9.4 (ver comparar_excel.py).
-# Si cambia ExcelGantt.java hay que cambiar esto igual y regenerar referencias-excel/.
+# Genera un libro de Gantt a partir de una matriz de prueba.
 import json, re, zipfile, io, sys, datetime
 BORDE='D9D9D9'; CAB='0C1D2C'
 AL={'N':'','C':'<alignment horizontal="center" vertical="center" wrapText="1"/>','I':'<alignment horizontal="left" vertical="center"/>','IS':'<alignment horizontal="left" vertical="center" wrapText="0"/>'}

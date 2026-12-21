@@ -166,6 +166,6 @@ public final class PostgresPruebas {
 
     /** Escenario anonimizado de las pruebas. */
     public static Path escenario() {
-        return Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05");
+        return Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql");
     }
 }

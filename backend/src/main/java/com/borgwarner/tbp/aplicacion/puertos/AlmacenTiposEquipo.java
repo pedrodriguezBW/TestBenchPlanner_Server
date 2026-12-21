@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Equipment Types de facturación: una fila por Equipment Type y año (lista
- * TestBenchEquipmentTypes de SharePoint; en modo local, tipos-equipo.json).
+ * tipo_equipo en PostgreSQL; en modo local, tipos-equipo.json).
  */
 public interface AlmacenTiposEquipo {
 

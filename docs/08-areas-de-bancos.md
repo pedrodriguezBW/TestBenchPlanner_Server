@@ -16,7 +16,7 @@ Se añade un nivel **por encima de las categorías** de bancos:
 - De serie son estas tres y en ese orden. Con **PostgreSQL**, un Admin o un
   **Lab User** puede crear áreas nuevas (organización *bench by bench* o fija,
   elegida al crearla), renombrarlas, ordenarlas y borrar las que no tengan bancos
-  (D55, D56). Con SharePoint y en local son siempre estas tres.
+  (D55, D56). Con en modo local son siempre estas tres.
 - **Configuration › Test Benches** (bancos, categorías y el área de cada categoría)
   la cambian un Admin o un **Lab User** (D58); Editor y Read only no la ven.
 - El área es de la **categoría**: todos los bancos de una categoría están en la
@@ -110,11 +110,9 @@ vienen (una copia antigua conserva las áreas guardadas). El «Export read-only�
   `AreasIntegracionTest` (mover categoría a HVCH, Org fija, nombres de área,
   KPI que cuadran ALL = THERMAL + HVCH y THERMAL = BW + CTAG, la clásica conserva
   el área, foto semanal con 6 filas).
-- `ParidadLaboratorioTest` compara solo las fotos ALL/BW/CTAG con la 4.9.4 (D39).
 - `herramientas/laboratorio/pruebas-areas.cjs`: 7 pruebas de interfaz (Test
   Benches por áreas, mover categoría, menú, Dashboard, KPI History, renombrar
   área, filtro de equipos).
-- `comparar-panel.cjs`: con todos los bancos térmicos la versión nueva debe verse
   igual que la 4.9.4; el selector de área se trata como el Org de la 4.9.4 (D39).
 
 ## Respuestas de Pedro al análisis (16-nov-2026)

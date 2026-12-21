@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Testigo de cancelación de cada pestaña React (por su código de pestaña).
  *
  * Cuando una pestaña avisa de que se cierra o se recarga (/api/shutdown), su
- * testigo se cancela: las consultas que aún esperan turno para SharePoint se
+ * testigo se cancela: las consultas que aún esperan turno para el almacén se
  * descartan y la página nueva no tiene que esperar detrás de ellas. Si la
  * misma pestaña vuelve (caché del navegador), su siguiente petición recibe un
  * testigo nuevo.

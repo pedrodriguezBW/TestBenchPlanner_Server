@@ -7,8 +7,7 @@
   escribir `ExcelGantt.java` para esa matriz. `ExcelGanttTest` los compara
   carácter a carácter.
 
-Cómo se han obtenido: `excel_espejo.py` es una copia en Python de
-`ExcelGantt.java`; `comparar_excel.py` abre con openpyxl el Excel de la 4.9.4
-(`do_export_gantt` del backend Python original) y el del espejo y comprueba
-que son iguales celda a celda (valor, relleno, fuente, alineación, bordes,
-combinaciones, anchos, inmovilización). Resultado: iguales en las 5 vistas.
+Para generar un libro a partir de una de las matrices, ejecuta
+`python excel_espejo.py referencias-excel/banco.json banco.xlsx` desde
+`herramientas/laboratorio`. El libro contiene `xl/worksheets/sheet1.xml` y
+`xl/styles.xml`.

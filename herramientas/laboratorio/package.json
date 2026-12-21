@@ -1,10 +1,7 @@
 {
-  "name": "tbp-laboratorio-paridad",
+  "name": "tbp-pruebas-de-interfaz",
   "private": true,
-  "description": "Laboratorio de paridad con TestBenchPlanner 4.9.4",
-  "scripts": {
-    "referencias": "node generar-referencias.cjs"
-  },
+  "description": "Pruebas de navegador de TestBenchPlanner",
   "devDependencies": {
     "playwright": "1.58.2"
   }

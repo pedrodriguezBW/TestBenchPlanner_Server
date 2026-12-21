@@ -12,7 +12,7 @@ import java.util.Map;
  * Hours, D59) y primer mes con facturación por horas (D60).
  *
  * Solo existe con PostgreSQL (tabla «horario_ensayo», migración V4, y la clave
- * «FacturacionHorasDesde» de «configuracion_app»). Con SharePoint y en local no
+ * «FacturacionHorasDesde» de «configuracion_app»). En modo local no
  * hay horarios: las lecturas salen vacías, no hay facturación por horas y los
  * cambios se rechazan (422).
  */
@@ -76,7 +76,7 @@ public interface AlmacenHorarios {
         throw new ReglaNoCumplida(NO_EDITABLE);
     }
 
-    /** Almacén sin horarios (SharePoint y local). */
+    /** Almacén sin horarios (local). */
     final class SinHorarios implements AlmacenHorarios {
     }
 }

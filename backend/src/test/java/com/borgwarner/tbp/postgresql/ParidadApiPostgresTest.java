@@ -30,12 +30,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Paridad de punta a punta: la MISMA aplicación arrancada dos veces sobre los
- * mismos datos, una con el almacén local (= lo que había en SharePoint al
+ * mismos datos, una con el almacén local (= lo que había en el almacén al
  * exportar) y otra con PostgreSQL (= lo importado). Todas las lecturas de la
  * API deben dar lo mismo, antes y después de la misma serie de escrituras.
  *
  * Los datos son el escenario anonimizado con la forma exacta de una
- * exportación de SharePoint (configuracion.json con projectOrders, areaNames,
+ * exportación del almacén (configuracion.json con projectOrders, areaNames,
  * equipmentType y area). Las marcas de tiempo (aaaa-mm-ddThh:mm…) se comparan
  * enmascaradas: las dos aplicaciones no escriben en el mismo segundo. El área
  * «THERMAL» guardada cuenta como vacía (ver sinInstantes).
@@ -79,7 +79,7 @@ class ParidadApiPostgresTest {
     @BeforeAll
     static void arrancar() throws IOException {
         Path tmp = Files.createTempDirectory("tbp-paridad");
-        Path escenario = prepararEscenario(tmp.resolve("escenarios").resolve("exportacion-sharepoint"));
+        Path escenario = prepararEscenario(tmp.resolve("escenarios").resolve("exportacion-base-postgresql"));
         Map<String, Object> comunes = new HashMap<>();
         comunes.put("server.port", "0");
         comunes.put("server.address", "127.0.0.1");
@@ -122,7 +122,7 @@ class ParidadApiPostgresTest {
         }
     }
 
-    /** Copia del escenario con la forma de una exportación de SharePoint. */
+    /** Copia del escenario con la forma de una exportación del almacén. */
     private static Path prepararEscenario(Path destino) throws IOException {
         Files.createDirectories(destino);
         Path origen = PostgresPruebas.escenario();
@@ -192,7 +192,7 @@ class ParidadApiPostgresTest {
             ObjectNode o = JsonJs.objetoVacio();
             n.fields().forEachRemaining(e -> {
                 // Área de un banco guardada como Thermal: el modo local guarda el código «THERMAL» y
-                // SharePoint y PostgreSQL la dejan vacía (columna Area vacía = Thermal Benches). Es lo mismo.
+                // el almacén y PostgreSQL la dejan vacía (columna Area vacía = Thermal Benches). Es lo mismo.
                 boolean termico = e.getKey().equals("area") && e.getValue().isTextual() && e.getValue().textValue().equals("THERMAL");
                 o.set(e.getKey(), termico ? TextNode.valueOf("") : sinInstantes(e.getValue()));
             });
@@ -224,7 +224,7 @@ class ParidadApiPostgresTest {
 
     /**
      * Igual que enLasDos pero comparando solo el estado y «ok»: al guardar listas, el
-     * almacén local responde {ok:true} y SharePoint/PostgreSQL añaden recuentos.
+     * almacén local responde {ok:true} y PostgreSQL añaden recuentos.
      */
     private static Respuesta enLasDosEstado(String metodo, String ruta, JsonNode cuerpo) {
         Respuesta a = pedir(urlLocal, metodo, ruta, cuerpo);
@@ -257,7 +257,7 @@ class ParidadApiPostgresTest {
         cambio.putArray("cambios").addObject().put("campo", "comments").put("valor", "Paridad PostgreSQL");
         assertEquals(200, enLasDos("POST", "/api/v1/bancos/MD2/ensayos/" + id + "/campos", cambio).estado());
         // … y el conflicto: otro valor con la versión antigua (repetir el mismo valor
-        // no cambia nada y, como en SharePoint, no se comprueba la versión).
+        // no cambia nada y, como en el almacén, no se comprueba la versión).
         ObjectNode antiguo = JsonJs.objetoVacio().put("version", md2.get(1).path("version").asText());
         antiguo.putArray("cambios").addObject().put("campo", "comments").put("valor", "Paridad PostgreSQL (otra persona)");
         assertEquals(409, enLasDos("POST", "/api/v1/bancos/MD2/ensayos/" + id + "/campos", antiguo).estado());

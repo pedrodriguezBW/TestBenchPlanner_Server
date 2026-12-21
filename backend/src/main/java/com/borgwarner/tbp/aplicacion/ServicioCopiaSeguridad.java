@@ -145,7 +145,7 @@ public class ServicioCopiaSeguridad {
             List<ObjectNode> lista = new ArrayList<>();
             for (JsonNode r : d.path("benches").path(banco)) {
                 if (!r.isObject() || r.path("id").asText("").isEmpty()) {
-                    continue; // sin id no hay fila de SharePoint a la que corresponda
+                    continue; // sin id no hay fila del almacén a la que corresponda
                 }
                 ObjectNode datos = ((ObjectNode) r).deepCopy();
                 CAMPOS_DE_CALCULO.forEach(datos::remove);

@@ -6,7 +6,7 @@ import com.borgwarner.tbp.dominio.calendario.Calendario;
 import java.time.LocalDate;
 
 /**
- * Calendario de festivos. Con los almacenes local y SharePoint es DEL USUARIO
+ * Calendario de festivos. En modo local es del usuario
  * (de este PC), como en la 4.9.4, donde se guardaba en el navegador (D6). Con
  * PostgreSQL la aplicación es compartida y el calendario es COMÚN: lo ven
  * todos y solo lo cambia un Admin (D46).

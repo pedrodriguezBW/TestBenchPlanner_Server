@@ -21,7 +21,7 @@ import java.util.Map;
  *     uid para que dos guardados a la vez no se esperen mutuamente.
  *  2. Con comprobación de versión (interfaz nueva), si el DataJson actual de
  *     alguna fila no es el que vio el usuario, se lanza ConflictoEdicion y no se
- *     escribe NADA (mismo aviso que con SharePoint: 409). Dos altas simultáneas
+ *     escribe NADA (409). Dos altas simultáneas
  *     del mismo uid también se detectan (INSERT … ON CONFLICT DO NOTHING).
  *  3. Cada escritura suma 1 a version y deja antes/después en la auditoría.
  * Sin comprobación (interfaz clásica): «el último que guarda gana», como la 4.9.4.

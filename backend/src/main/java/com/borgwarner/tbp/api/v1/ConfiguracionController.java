@@ -174,7 +174,7 @@ public class ConfiguracionController {
 
     /**
      * Áreas y si se gestionan desde la aplicación (PostgreSQL: sí, Admin o Lab
-     * User; SharePoint y local: no, son las tres de serie):
+     * User; local: no, son las tres de serie):
      * {editable, areas: [{code, name, organization (null = banco a banco), order, benches}]}.
      */
     @GetMapping("/areas/gestion")
@@ -363,7 +363,7 @@ public class ConfiguracionController {
         return aprobaciones.todas();
     }
 
-    /** Capacidad del almacén (PostgreSQL: sí; SharePoint y local: no). */
+    /** Capacidad del almacén (PostgreSQL: sí; local: no). */
     @GetMapping("/aprobaciones/gestion")
     public ObjectNode gestionAprobaciones() {
         return JsonJs.objetoVacio().put("editable", aprobaciones.editable());

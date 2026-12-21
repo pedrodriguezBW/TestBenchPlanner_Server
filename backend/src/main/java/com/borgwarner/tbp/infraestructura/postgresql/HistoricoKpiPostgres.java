@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Histórico semanal de KPI: una fila por semana y organización. Año, semana y
  * organización van en columnas (para consultar); la fila completa, con los
- * nombres de columna de la lista de SharePoint, en fila_json.
+ * nombres de columna de la lista del almacén, en fila_json.
  */
 public class HistoricoKpiPostgres implements AlmacenHistoricoKpi {
 

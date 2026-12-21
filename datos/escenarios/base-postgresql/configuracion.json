@@ -1,0 +1,53 @@
+{
+  "responsibles": [
+    "Responsable 01",
+    "Responsable 02",
+    "Responsable 05"
+  ],
+  "projects": [
+    "700100 - Proyecto del laboratorio",
+    "700101 - Proyecto de verificación"
+  ],
+  "benches": [
+    {
+      "name": "MD1",
+      "groupKey": "duration",
+      "groupName": "Durability",
+      "dot": "#208577",
+      "org": "BW",
+      "seq": 1
+    },
+    {
+      "name": "MD2",
+      "groupKey": "functional",
+      "groupName": "Functional",
+      "dot": "#208577",
+      "org": "BW",
+      "seq": 2
+    },
+    {
+      "name": "MD3",
+      "groupKey": "functional",
+      "groupName": "Functional",
+      "dot": "#208577",
+      "org": "BW",
+      "seq": 3
+    },
+    {
+      "name": "Fatiga",
+      "groupKey": "corrosion",
+      "groupName": "Corrosion",
+      "dot": "#208577",
+      "org": "CTAG",
+      "seq": 4
+    },
+    {
+      "name": "Turismos",
+      "groupKey": "corrosion",
+      "groupName": "Corrosion",
+      "dot": "#208577",
+      "org": "BW",
+      "seq": 5
+    }
+  ]
+}

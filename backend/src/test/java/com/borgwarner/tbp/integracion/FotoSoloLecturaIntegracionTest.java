@@ -40,7 +40,7 @@ class FotoSoloLecturaIntegracionTest {
     private static Path carpeta;
 
     private static Path escenario() {
-        return Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05");
+        return Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql");
     }
 
     @DynamicPropertySource
@@ -71,7 +71,7 @@ class FotoSoloLecturaIntegracionTest {
         Assumptions.assumeTrue(Files.isDirectory(escenario()), "falta el escenario " + escenario());
         HttpHeaders cabeceras = new HttpHeaders();
         cabeceras.setContentType(MediaType.APPLICATION_JSON);
-        ObjectNode cuerpo = JsonJs.objetoVacio().put("escenario", "sharepoint-2026-11-05")
+        ObjectNode cuerpo = JsonJs.objetoVacio().put("escenario", "base-postgresql")
                 .put("fecha", "2026-11-05").put("email", "usuario01@ejemplo.local");
         http.exchange("http://127.0.0.1:" + puerto + "/api/v1/local/reinicio", HttpMethod.POST,
                 new HttpEntity<>(JsonJs.escribir(cuerpo), cabeceras), JsonNode.class);

@@ -40,8 +40,7 @@ import java.util.stream.Stream;
 /**
  * Paridad exportación ↔ base de datos, en la frontera de los almacenes: lo que
  * devuelven los adaptadores de PostgreSQL tiene que ser lo mismo que devuelve
- * el modo local leyendo la carpeta exportada (= lo que había en SharePoint al
- * exportar). Todo lo que la aplicación hace por encima de los almacenes es el
+ * el modo local leyendo la carpeta exportada. Todo lo que la aplicación hace por encima de los almacenes es el
  * mismo código en los tres modos, así que si los almacenes devuelven lo mismo,
  * la aplicación también.
  *
@@ -235,7 +234,7 @@ public class VerificacionParidad {
 
     /**
      * D70: «projects» solo con los históricos, en su orden (los oficiales no
-     * tienen posición en SharePoint); los oficiales cuentan aparte, como conjunto,
+     * tienen posición en el conjunto de datos); los oficiales cuentan aparte, como conjunto,
      * y solo los que están en la carpeta (los demás solo existen en el servidor).
      * Las órdenes de facturación se comparan para todos los que se comparan.
      */
@@ -376,7 +375,7 @@ public class VerificacionParidad {
                 y.set(campo, texto(x.get(campo)));
             }
         }
-        // La base las devuelve de la más reciente a la más antigua (Id descendente), como SharePoint.
+        // La base las devuelve de la más reciente a la más antigua (Id descendente).
         List<JsonNode> orden = new ArrayList<>();
         a.forEach(orden::add);
         orden.sort(Comparator.comparingInt((JsonNode x) -> x.path("id").asInt()).reversed());

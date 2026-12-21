@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.node.TextNode;
 
 /**
  * Conversión de una foto semanal a la fila de TestBenchKPIHistory (_kpi_body
- * del backend 4.9.4). La comparten el almacén local y el de SharePoint.
+ * del backend 4.9.4). La usan los almacenes local y PostgreSQL.
  */
 public final class FilaKpi {
 
@@ -74,8 +74,7 @@ public final class FilaKpi {
     /**
      * Almacenes local y PostgreSQL (D64): guardan además quién tomó la foto
      * (manual, auto, export) y el instante exacto, para saber en KPI History si
-     * la semana quedó cerrada el domingo o es provisional. SharePoint no tiene
-     * esas columnas y no las recibe.
+     * la semana quedó cerrada el domingo o es provisional.
      */
     public static void anadirOrigen(ObjectNode fila, JsonNode foto) {
         if (foto.hasNonNull(ORIGEN)) {

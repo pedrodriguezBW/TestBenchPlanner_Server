@@ -46,16 +46,14 @@ public class ServicioHorarios {
     private final ServicioListas listas;
     private final AlmacenHorarios horarios;
     private final AlmacenTiposEquipo tipos;
-    private final EstadoConexion conexion;
 
     public ServicioHorarios(ServicioPlanificacion planificacion, ServicioSesion sesion, ServicioListas listas, AlmacenHorarios horarios,
-                            AlmacenTiposEquipo tipos, EstadoConexion conexion) {
+                            AlmacenTiposEquipo tipos) {
         this.planificacion = planificacion;
         this.sesion = sesion;
         this.listas = listas;
         this.horarios = horarios;
         this.tipos = tipos;
-        this.conexion = conexion;
     }
 
     /** Un ensayo con su banco y sus fechas (inicio y fin, inclusive; null si aún no tiene). */
@@ -166,7 +164,7 @@ public class ServicioHorarios {
     // ---- lectura ----------------------------------------------------------------------------
 
     private boolean puedeEditar(Usuario u) {
-        return horarios.editable() && !u.soloLectura() && u.esAdminOLabUser() && !conexion.sinConexion();
+        return horarios.editable() && !u.soloLectura() && u.esAdminOLabUser();
     }
 
     /** {editable, puedeEditar, facturacionHorasDesde, jornadas}. */
@@ -373,9 +371,6 @@ public class ServicioHorarios {
         Usuario u = sesion.usuarioActual();
         sesion.exigirEscritura(u);
         sesion.exigirAdminOLabUser(u);
-        if (conexion.sinConexion()) {
-            throw new SinPermiso("Modo sin conexión: el horario de los ensayos solo se puede consultar.");
-        }
         if (!horarios.editable()) {
             throw new ReglaNoCumplida(AlmacenHorarios.NO_EDITABLE);
         }

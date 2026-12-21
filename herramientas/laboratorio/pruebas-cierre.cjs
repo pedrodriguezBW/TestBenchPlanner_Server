@@ -8,7 +8,6 @@
  *   4. Sin conexión: se ve la última copia, en solo lectura y con su aviso (H-04).
  *   5. Calendario: se cierra con Escape y al cambiar el tamaño de la ventana.
  *   6. Sugerencias: al entrar en Project se ve la lista entera y al salir vuelve el valor.
- *   7. Tirador de etiquetas del Gantt de banco: arrastrar y doble clic para restablecer.
  *   8. Users: los Admin salen los primeros (D29 corregido).
  *
  *   TZ=Europe/Madrid node pruebas-cierre.cjs [--url http://127.0.0.1:5001]
@@ -25,14 +24,17 @@ const json = async (ruta, cuerpo) => {
   const r = await fetch(BASE + ruta, cuerpo === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   return { estado: r.status, cuerpo: await r.json().catch(() => null) };
 };
-const reiniciar = (email = 'usuario01@ejemplo.local') => json('/api/v1/local/reinicio', { escenario: 'sharepoint-2026-11-05', fecha: '2026-11-05', email });
-const laboratorio = (cambios) => json('/api/v1/local/laboratorio', cambios);
+const reiniciar = (email = 'usuario01@ejemplo.local') => json('/api/v1/local/reinicio', { escenario: 'base-postgresql', fecha: '2026-11-05', email });
+const version = require('../../frontend/package.json').version;
 
-async function abrir(navegador, hash = '') {
+async function abrir(navegador, hash = '', respuestas = {}) {
   const contexto = await navegador.newContext({ timezoneId: 'Europe/Madrid', viewport: { width: 1700, height: 1000 } });
   const p = await contexto.newPage();
   const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
+  for (const [ruta, datos] of Object.entries(respuestas)) {
+    await p.route(BASE + ruta, (peticion) => peticion.fulfill({ json: datos }));
+  }
   await p.goto(BASE + '/' + hash);
   await p.waitForFunction(() => /Synced|Solo lectura/.test(document.getElementById('sp-status')?.textContent || ''), null, { timeout: 15000 });
   return { contexto, p, errores };
@@ -42,8 +44,7 @@ const PRUEBAS = {
   async 'Presencia: burbujas, +N y «N en línea»'(nav) {
     await reiniciar();
     const gente = Array.from({ length: 8 }, (_, i) => ({ email: `p${i}@x`, name: `Persona ${i}`, initials: `p${i}`, color: '#123456', me: i === 0 }));
-    await laboratorio({ conectados: gente });
-    const { contexto, p, errores } = await abrir(nav);
+    const { contexto, p, errores } = await abrir(nav, '', { '/api/v1/presencia': { online: gente } });
     await p.locator('#presence .pres-lbl').waitFor({ timeout: 6000 });
     assert.strictEqual(await p.locator('#presence .pres-av').count(), 6);
     assert.strictEqual(await p.locator('#presence .pres-av.me').getAttribute('title'), 'Persona 0 (tú)');
@@ -56,16 +57,15 @@ const PRUEBAS = {
   },
 
   async 'Aviso de versión antigua solo con una versión publicada mayor'(nav) {
-    for (const [publicada, aviso] of [['5.0.0', false], ['4.9.4', false], ['5.0.1', true], ['v5.1', true]]) {
+    for (const [publicada, aviso] of [[version, false], ['4.9.4', false], ['9.0.0', true], ['v10.1', true]]) {
       await reiniciar();
-      await laboratorio({ publicada });
-      const { contexto, p, errores } = await abrir(nav);
+      const { contexto, p, errores } = await abrir(nav, '', { '/api/v1/version': { published: publicada } });
       await p.waitForTimeout(800);
       const hay = await p.locator('#ver-banner').count();
       assert.strictEqual(hay > 0, aviso, `publicada ${publicada}`);
       if (aviso) {
         const t = (await p.locator('#ver-banner').textContent()).replace(/\s+/g, ' ').trim();
-        assert.strictEqual(t, `\u26A0\uFE0F Estás usando una versión antigua (v5.0.0). Hay disponible v${publicada}. Cierra y vuelve a abrir la aplicación.`);
+        assert.strictEqual(t, `\u26A0\uFE0F Estás usando una versión antigua (v${version}). Hay disponible v${publicada}. Cierra y vuelve a abrir la aplicación.`);
       }
       await contexto.close();
       assert.deepStrictEqual(errores, []);
@@ -80,25 +80,9 @@ const PRUEBAS = {
     p.on('pageerror', (e) => errores.push(e.message));
     await p.goto(BASE + '/');
     await p.locator('#welcome-toast.show').waitFor({ state: 'attached', timeout: 8000 });
-    assert.strictEqual(await p.locator('#wt-name').textContent(), 'Laboratorio');
+    assert.strictEqual(await p.locator('#wt-name').textContent(), 'Persona 01');
     assert.strictEqual(await p.locator('#wt-role').textContent(), 'Administrator access');
     await p.waitForFunction(() => !document.querySelector('#welcome-toast.show'), null, { timeout: 5000 });
-    await contexto.close();
-    assert.deepStrictEqual(errores, []);
-  },
-
-  async 'Sin conexión: última copia en solo consulta'(nav) {
-    await reiniciar();
-    await laboratorio({ copiaSinConexion: '2026-11-04T16:05:00Z' });
-    const { contexto, p, errores } = await abrir(nav, '#/' + BANCO);
-    const aviso = (await p.locator('#ro-banner').textContent()).replace(/\s+/g, ' ').trim();
-    // 16:05 UTC = 17:05 en Madrid (hora local del PC).
-    assert.strictEqual(aviso, '\u2708\uFE0F Modo offline \u00B7 solo consulta. Mostrando la última copia local (04/11 17:05). No se guardará nada; al recuperar conexión manda SharePoint.');
-    assert.ok(await p.locator('#lock-banner').isVisible(), 'debe verse el candado');
-    assert.ok(/Solo lectura/.test(await p.locator('#sp-status').textContent()));
-    assert.ok(await p.locator('#tb tr[data-id]').count() > 0, 'la planificación se ve');
-    assert.ok(await p.locator('#tb tr[data-id] [data-f="comments"]').first().isDisabled(), 'no se puede editar');
-    assert.strictEqual(await p.locator('#presence .pres-av').count(), 0, 'sin presencia sin conexión');
     await contexto.close();
     assert.deepStrictEqual(errores, []);
   },
@@ -140,24 +124,6 @@ const PRUEBAS = {
     assert.deepStrictEqual(errores, []);
   },
 
-  async 'Gantt de banco: arrastrar el tirador y doble clic para restablecer'(nav) {
-    await reiniciar();
-    const { contexto, p, errores } = await abrir(nav, '#/' + BANCO);
-    const tirador = p.locator('#ganttbox .g-lwgrip');
-    const ancho = () => p.locator('#ganttbox').evaluate((e) => getComputedStyle(e).getPropertyValue('--lw').trim());
-    const inicial = await ancho();
-    const caja = await tirador.boundingBox();
-    await p.mouse.move(caja.x + 4, caja.y + 20);
-    await p.mouse.down();
-    await p.mouse.move(caja.x + 84, caja.y + 20, { steps: 5 });
-    await p.mouse.up();
-    assert.notStrictEqual(await ancho(), inicial, 'el arrastre cambia el ancho');
-    await tirador.dblclick();
-    assert.strictEqual(await ancho(), inicial, 'doble clic vuelve al ancho por defecto');
-    await contexto.close();
-    assert.deepStrictEqual(errores, []);
-  },
-
   async 'Users: los Admin salen los primeros (D29)'(nav) {
     await reiniciar();
     const { contexto, p, errores } = await abrir(nav, '#/__users__');
@@ -188,7 +154,6 @@ const PRUEBAS = {
       }
     }
   } finally {
-    await laboratorio({ publicada: null, conectados: null, copiaSinConexion: null }).catch(() => undefined);
     await navegador.close();
   }
   console.log(`\n${bien}/${nombres.length} correctas`);

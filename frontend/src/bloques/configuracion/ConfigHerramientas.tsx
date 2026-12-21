@@ -21,7 +21,7 @@ export function ConfigHerramientas() {
       window.location.reload();
       return;
     }
-    if (!window.confirm('Reset all LOCAL data to seed? (SharePoint no se toca)')) return;
+    if (!window.confirm('Reset local data to the initial dataset?')) return;
     // Lo local de la versión nueva: preferencias de pantalla de este navegador y
     // calendario de este PC (año actual, festivos de Vigo, saltar festivos).
     const anio = (dia(vista?.hoy) ?? new Date()).getFullYear();

@@ -9,7 +9,7 @@
 
 En el **modo servidor** cada persona entra con su **email** y una **contraseña de
 TestBenchPlanner** (no la de Windows). Fuera del modo servidor (cada PC con su
-backend: local, SharePoint o PostgreSQL de pruebas) **no cambia nada**: no hay
+backend: local o PostgreSQL de pruebas) **no cambia nada**: no hay
 formulario y la identidad es la de siempre.
 
 ## 1. Qué hay
@@ -56,7 +56,7 @@ planner:
 | `creada_en`, `cambiada_en`, `ultimo_acceso` | Fechas |
 
 - **Sin clave foránea a `usuario` a propósito**: repetir la importación desde
-  SharePoint durante el piloto no borra las contraseñas. Quien desaparece de la
+  el origen anterior durante el piloto no borra las contraseñas. Quien desaparece de la
   lista no puede entrar (se comprueba en cada petición) y, si lo quita un Admin
   desde la aplicación, su cuenta se borra.
 - **`tbp_consulta` (pgAdmin / DBeaver) no puede leerla** (`REVOKE ALL`): ni los
@@ -147,7 +147,7 @@ bloqueo e inactividad probados».
 | `EstructuraYPermisosPostgresTest` | + V3 aplicada; `tbp_app` escribe en `credencial`; `tbp_consulta` no la puede leer. |
 | `ModoServidorPostgresTest` | Las de S2, ahora entrando con cuenta. |
 
-Todas las demás pruebas (modo local, SharePoint, PostgreSQL fuera del servidor)
+Todas las demás pruebas (modo local y PostgreSQL fuera del servidor)
 siguen igual: sin modo servidor la seguridad no se aplica a ninguna petición.
 
 ## 8. Ficheros

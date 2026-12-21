@@ -61,7 +61,7 @@ export function ConfigUsuarios() {
     setEstado('Guardando...');
     try {
       await api.guardarUsuarios(lista.map((u) => ({ title: u.title, email: u.email, role: rolGuardado(u.role), responsibleName: u.responsibleName })));
-      setEstado(modoServidor ? 'Guardado.' : 'Guardado en SharePoint.');
+      setEstado('Guardado.');
       await recargarListas();
       leerCuentas();
     } catch (e) {
@@ -133,8 +133,8 @@ export function ConfigUsuarios() {
         </div>
       ) : (
         <div className="hint">
-          El acceso se identifica por el <b>email corporativo</b> (SSO). La app muestra el <b>ResponsibleName</b> en vez del email. Cualquiera que no
-          este en esta lista entra como <b>Read only</b>. Estos nombres alimentan tambien el desplegable de Responsible.
+          El modo local identifica a la persona por el <b>email configurado</b>. Si ese correo no figura en el catálogo, el acceso es de solo lectura.
+          El campo <b>ResponsibleName</b> alimenta el selector de responsables.
         </div>
       )}
       {temporal && (

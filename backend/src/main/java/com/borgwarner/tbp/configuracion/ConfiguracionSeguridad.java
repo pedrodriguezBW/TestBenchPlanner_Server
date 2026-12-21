@@ -24,7 +24,7 @@ import java.time.Clock;
 /**
  * Inicio de sesión (hito S3).
  *
- *   - Fuera del modo servidor (cada PC con su backend, local / SharePoint /
+ *   - Fuera del modo servidor (cada PC con su backend, local /
  *     PostgreSQL de pruebas) NO hay inicio de sesión: la cadena de seguridad no
  *     se aplica a ninguna petición y todo funciona como antes.
  *   - En el modo servidor (planner.servidor.activo=true) todo exige sesión

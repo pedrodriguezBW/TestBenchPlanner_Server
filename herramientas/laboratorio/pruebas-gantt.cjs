@@ -4,8 +4,8 @@
  *
  *   TZ=Europe/Madrid node pruebas-gantt.cjs [--url http://127.0.0.1:5001]
  *
- * Contra el backend en modo local (Java o el simulado) con el escenario de
- * SharePoint del 5-nov. Comprueba en el Dashboard: carriles sin solapes,
+ * Contra un backend de pruebas con el conjunto de datos de
+ * el servidor del 5-nov. Comprueba en el Dashboard: carriles sin solapes,
  * aviso «N en paralelo», ocupación, color por proyecto y modo «Color: Estado»,
  * categorías plegables (y recordadas), foco con ficha, bancos resaltados y
  * categorías plegadas solas, flechas de trazabilidad, tarjeta al pasar el
@@ -20,12 +20,50 @@ const args = process.argv.slice(2);
 const iUrl = args.indexOf('--url');
 const BASE = iUrl >= 0 ? args[iUrl + 1] : 'http://127.0.0.1:5001';
 
-async function abrir(navegador, fecha = '2026-11-16') {
-  const r = await fetch(BASE + '/api/v1/local/reinicio', {
+async function prepararGantt(fecha) {
+  const reinicio = await fetch(BASE + '/api/v1/local/reinicio', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ escenario: 'sharepoint-2026-11-05', fecha, email: 'usuario01@ejemplo.local' }),
+    body: JSON.stringify({ escenario: 'base-postgresql', fecha, email: 'usuario01@ejemplo.local' }),
   });
-  if (!r.ok) throw new Error('El backend no está en modo local');
+  assert.ok(reinicio.ok, 'el backend debe admitir el reinicio de la base de pruebas');
+
+  const catalogos = await fetch(BASE + '/api/v1/catalogos');
+  assert.ok(catalogos.ok, 'se pueden leer los catálogos antes de importar');
+  const respuesta = await fetch(BASE + '/api/v1/exportaciones/copia');
+  assert.ok(respuesta.ok, 'se puede leer el escenario base');
+  const datos = await respuesta.json();
+  const bancos = Array.from({ length: 32 }, (_, i) => `Banco Gantt ${i + 1}`);
+  datos.groups.push({ key: 'gantt', name: 'Gantt', dot: '#208577', area: 'THERMAL', benches: bancos });
+  for (const banco of bancos) {
+    datos.benches[banco] = [];
+    datos.benchOrg[banco] = 'BW';
+  }
+
+  const [principal, ...secundarios] = datos.projects;
+  const proyectos = [...secundarios, '700102 - Proyecto de calibración', '700103 - Proyecto de carga'];
+  datos.projects = [principal, ...proyectos];
+  const ensayo = (id, project, campos) => ({
+    id, project, resp: 'Responsable 01', type: 'Functional', done: false,
+    avail: '2026-11-14', durManual: 8, durMode: 'manual', manualUnit: 'days',
+    inputs: true, approved: true, approvalId: '101', ...campos,
+  });
+  datos.benches[bancos[0]].push(
+    ensayo('rgantt01', principal, { actualStart: '2026-11-14', confirmedStart: '2026-11-14' }),
+    ensayo('rgantt02', proyectos[0], { actualStart: '2026-11-15', confirmedStart: '2026-11-15' }),
+    ensayo('rgantt03', proyectos[1], { type: 'Calibration' }),
+    ensayo('rgantt04', proyectos[2], {}),
+  );
+  datos.benches[bancos[1]] = Array.from({ length: 16 }, (_, i) =>
+    ensayo(`rtabla${String(i + 1).padStart(2, '0')}`, proyectos[2], { durManual: 1 }));
+
+  const importacion = await fetch(BASE + '/api/v1/importaciones/copia', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos),
+  });
+  assert.ok(importacion.ok, await importacion.text());
+}
+
+async function abrir(navegador, fecha = '2026-11-16') {
+  await prepararGantt(fecha);
   const contexto = await navegador.newContext({ timezoneId: 'Europe/Madrid', locale: 'es-ES', viewport: { width: 1600, height: 1000 } });
   const p = await contexto.newPage();
   p.errores = [];
@@ -123,16 +161,17 @@ const PRUEBAS = [
     // Flechas: todas si son pocas; si son muchas, las del ensayo bajo el ratón.
     const pasos = parseInt((r.ficha.match(/(\d+) pasos? entre bancos/) || [0, 0])[1], 10);
     assert.ok(pasos > 0, 'el proyecto tiene recorrido entre bancos');
-    if (pasos <= 12) assert.strictEqual(await p.locator('.gm-trazas path').count(), pasos);
+    const flechas = p.locator('.gm-trazas > path[marker-end]');
+    if (pasos <= 12) assert.strictEqual(await flechas.count(), pasos);
     else {
-      assert.strictEqual(await p.locator('.gm-trazas path').count(), 0);
+      assert.strictEqual(await flechas.count(), 0);
       const conOrigen = p.locator('#ganttbox .g-bar.g-foc:not(.gm-esp)');
       let dibujadas = 0;
       for (let i = 0; i < Math.min(15, await conOrigen.count()) && !dibujadas; i++) {
         await conOrigen.nth(i).scrollIntoViewIfNeeded();
         await conOrigen.nth(i).hover();
         await p.waitForTimeout(120);
-        dibujadas = await p.locator('.gm-trazas path').count();
+        dibujadas = await flechas.count();
       }
       assert.ok(dibujadas > 0, 'al pasar el ratón se dibuja el recorrido');
       assert.ok((await p.locator('.gm-tarjeta').textContent()).includes('Viene de'));
@@ -177,7 +216,7 @@ const PRUEBAS = [
     assert.strictEqual(await p.evaluate(() => document.querySelector('#ganttbox .g-months').style.transform), '', 'arriba del todo la cabecera vuelve a su sitio');
   }],
   ['V10 · banco sin divisor, con navegación semanal, anual y planificación completa', async (p) => {
-    await p.evaluate(() => { location.hash = '#/' + encodeURIComponent('1500 WC'); });
+    await p.evaluate(() => { location.hash = '#/' + encodeURIComponent('Banco Gantt 1'); });
     await p.waitForSelector('#benchsplit .bench-time');
     assert.strictEqual(await p.locator('#bsdiv').count(), 0);
     const cabecera = p.locator('.bench-time > .periods > div');

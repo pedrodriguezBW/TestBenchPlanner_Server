@@ -38,7 +38,7 @@ import java.util.Map;
  * el alta o la copia antes de que termine de guardarse, así que el usuario
  * puede encadenar varias): dos operaciones propias nunca se pisan entre sí.
  * La lectura de cada operación es autoritativa y, al terminar, la respuesta
- * lleva la vista calculada sin volver a leer SharePoint.
+ * lleva la vista calculada sin volver a leer el almacén.
  */
 @Service
 public class ServicioPlanificacion {

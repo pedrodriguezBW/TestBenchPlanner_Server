@@ -82,7 +82,7 @@ export function VistaConfiguracionFacturacion() {
     <div>
       <div className="fac-head">
         <h2><Icono nombre="billing" /> Billing &middot; Configuration</h2>
-        <span className="sub">Equipment Types por año (lista TestBenchEquipmentTypes de SharePoint)</span>
+        <span className="sub">Equipment Types por año</span>
         <div className="fac-acciones">
           <button className="btn ghost" disabled={!cambiado || guardando} onClick={cargar}>Descartar</button>
           <button className="btn" id="fac-guardar-tipos" disabled={!cambiado || guardando || !!datos.error} onClick={() => void guardar()}>

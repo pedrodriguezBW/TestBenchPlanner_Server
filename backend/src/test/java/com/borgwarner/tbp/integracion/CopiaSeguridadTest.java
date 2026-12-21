@@ -43,7 +43,7 @@ class CopiaSeguridadTest {
         registro.add("planner.carpeta-usuario", () -> carpeta.toString());
         registro.add("planner.local.carpeta-datos", () -> carpeta.resolve("datos").toString());
         registro.add("planner.local.escenario-inicial",
-                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05").toString());
+                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql").toString());
         registro.add("planner.local.reiniciar-al-arrancar", () -> "true");
         registro.add("planner.local.usuario-email", () -> "usuario01@ejemplo.local");
     }
@@ -67,7 +67,7 @@ class CopiaSeguridadTest {
 
     private void empezar(String email) {
         enviar(HttpMethod.POST, "/api/v1/local/reinicio",
-                JsonJs.objetoVacio().put("escenario", "sharepoint-2026-11-05").put("fecha", "2026-11-05").put("email", email));
+                JsonJs.objetoVacio().put("escenario", "base-postgresql").put("fecha", "2026-11-05").put("email", email));
         get("/api/v1/catalogos"); // lectura previa exigida por la protección de listas (D11)
     }
 

@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /** Identidad de quien usa la aplicación y lista de usuarios y roles (TestBenchUsers). */
 public interface AlmacenUsuarios {
 
-    /** Identidad SSO: email y nombre visible. */
+    /** Identidad: email y nombre visible. */
     Identidad identidadActual();
 
     /**

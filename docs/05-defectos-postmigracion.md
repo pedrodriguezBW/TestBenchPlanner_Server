@@ -38,9 +38,9 @@
 ### H2 / H2b
 
 - **D7:** se decidió que Java y React cambien de fecha a medianoche.
-- **D11:** se añadió protección para evitar escrituras o reconciliaciones tras lecturas incompletas, fallidas o vacías de SharePoint.
+- **D11:** se añadió protección para evitar escrituras o reconciliaciones tras lecturas incompletas, fallidas o vacías del origen anterior.
 - **D12:** se documentó que la protección mediante ETag y `409 Conflict` solo está completa en `/api/v1`.
-- Validación completada con 92 pruebas y SharePoint en modo solo lectura.
+- Validación completada con 92 pruebas y el origen anterior en modo solo lectura.
 
 ### H3A
 
@@ -48,13 +48,13 @@
 - Validación Maven completada con 94 pruebas.
 - Edición, guardado automático, movimiento, duplicado, borrado, cierre, restauración y conflicto entre pestañas probados.
 - **D22**, **D23** y el retraso de validación de **Fin real** registrados como no bloqueantes.
-- Comparación con SharePoint en solo lectura correcta respecto a `/clasico`.
+- Comparación con el origen anterior en solo lectura correcta respecto a `/clasico`.
 
 ### H3B
 
 - Dashboard y By Responsible validados contra el backend Java.
 - Foto semanal validada en almacenamiento local.
-- Comparación con SharePoint en solo lectura correcta respecto a `/clasico`.
+- Comparación con el origen anterior en solo lectura correcta respecto a `/clasico`.
 - Registrados los riesgos de consulta silenciosamente fallida y doble pulsación en **Update Yearly Status**.
 
 ### H3C a H3F
@@ -69,8 +69,6 @@
 
 ### H3R
 
-- Retrasos con SharePoint corregidos sin cambiar reglas, roles, solo lectura, D11, ETag, conflictos ni guardado de 1,2 s (`06-rendimiento-sharepoint.md`).
-- Validado en el PC el 10-nov-2026, tras corregir un error de compilación de tipos genéricos en `ListasAuxiliaresSharePoint`.
 
 ## Plantilla para nuevos hallazgos
 
@@ -85,4 +83,4 @@ Añadir una fila a la tabla principal con estos datos:
 
 ## Regla de cierre
 
-Un defecto de la 4.9.4 reproducido por la aplicación migrada se registra aquí y **no bloquea el hito actual**, salvo que implique pérdida de datos, escritura insegura en SharePoint o un riesgo nuevo introducido por Java o React. Los defectos nuevos de la migración sí deben corregirse antes de cerrar el hito correspondiente.
+Un defecto de la 4.9.4 reproducido por la aplicación migrada se registra aquí y **no bloquea el hito actual**, salvo que implique pérdida de datos, escritura insegura en el origen anterior o un riesgo nuevo introducido por Java o React. Los defectos nuevos de la migración sí deben corregirse antes de cerrar el hito correspondiente.

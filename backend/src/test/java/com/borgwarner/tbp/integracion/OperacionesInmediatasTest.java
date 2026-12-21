@@ -45,7 +45,7 @@ class OperacionesInmediatasTest {
         registro.add("planner.carpeta-usuario", () -> carpeta.toString());
         registro.add("planner.local.carpeta-datos", () -> carpeta.resolve("datos").toString());
         registro.add("planner.local.escenario-inicial",
-                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05").toString());
+                () -> Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql").toString());
         registro.add("planner.local.reiniciar-al-arrancar", () -> "true");
         registro.add("planner.local.usuario-email", () -> "usuario01@ejemplo.local");
     }
@@ -58,7 +58,7 @@ class OperacionesInmediatasTest {
 
     @BeforeEach
     void reiniciar() throws IOException {
-        Path escenario = Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "sharepoint-2026-11-05");
+        Path escenario = Path.of(System.getProperty("escenarios.dir", "../datos/escenarios"), "base-postgresql");
         Files.copy(escenario.resolve("planner.json"), carpeta.resolve("datos").resolve("planner.json"),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }

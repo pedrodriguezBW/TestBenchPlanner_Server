@@ -26,7 +26,7 @@ import { VistaHojaMensual } from './bloques/facturacion/VistaHojaMensual';
 import { VistaRegistroFacturacion } from './bloques/facturacion/VistaRegistroFacturacion';
 import { VistaConfiguracionFacturacion } from './bloques/facturacion/VistaConfiguracionFacturacion';
 import { Avisos, DialogoConflicto } from './componentes/Avisos';
-import { AvisoSinConexion, AvisoVersion, Bienvenida, Presencia } from './componentes/Colaboracion';
+import { AvisoVersion, Bienvenida, Presencia } from './componentes/Colaboracion';
 import { usePlanificador, type EstadoSincronizacion } from './estado/Planificador';
 import { useColaConfiguracion } from './estado/useColaConfiguracion';
 import { TIPOS_DE_ENSAYO } from './utilidades/textos';
@@ -68,7 +68,7 @@ const PANTALLAS = ['__dash__', '__resp__', '__kpihist__', '__resources__', '__re
 const PANTALLAS_CONFIGURACION = ['__benches__', '__areas__', '__horario__', '__rescfg__', '__projects__', '__users__', '__approvals__', '__calendar__', '__billing_config__'];
 
 export function App() {
-  const { vista, sesion, soloLectura, sincronizacion, copiaSinConexion, proyectos, catalogoOficial, personas } = usePlanificador();
+  const { vista, sesion, soloLectura, sincronizacion, proyectos, catalogoOficial, personas } = usePlanificador();
   // 📤 Foto de solo lectura: solo Dashboard, By Responsible, KPI History y los bancos de Thermal Benches.
   const foto = fotoActiva();
   const [tema, cambiarTema] = usePreferencia<'light' | 'dark'>('tbp_theme', 'light');
@@ -142,7 +142,7 @@ export function App() {
           <Icono nombre="settings" /> {tema === 'light' ? 'Dark' : 'Light'}
         </button>
         {!foto && !sesion?.modoServidor && <a className="btn ghost sm no-print" href="/clasico" title="Interfaz 4.9.4 (respaldo)">Versión clásica</a>}
-        {!foto && <Presencia activa={!!sesion && !copiaSinConexion} />}
+        {!foto && <Presencia activa={!!sesion} />}
         {esAdmin && vista && !foto && (
           <button onClick={() => void exportarFotoSoloLectura()} title="Exportar una foto HTML de solo lectura para el proveedor"><Icono nombre="export" /> Export read-only</button>
         )}
@@ -164,10 +164,9 @@ export function App() {
           {' '}{foto.generada.slice(11, 16)} (CW{semanaIso(dia(foto.generada) ?? new Date())}) &middot; data is embedded and cannot be changed</div>
       )}
       {sincronizacion === 'bloqueado' && (
-        <div id="lock-banner" style={{ display: 'block' }}><Icono nombre="lock" /> <b>SIN CONEXI&Oacute;N CON SHAREPOINT</b> &middot; no se ha podido leer el servidor,
-          as&iacute; que la app est&aacute; en <b>solo lectura</b> para proteger los datos. <b>No se guardar&aacute; nada.</b> Cierra y vuelve a abrir cuando tengas sesi&oacute;n.</div>
+        <div id="lock-banner" style={{ display: 'block' }}><Icono nombre="lock" /> <b>SIN CONEXI&Oacute;N CON EL SERVIDOR</b> &middot; no se ha podido leer el servidor,
+          as&iacute; que la app est&aacute; en <b>solo lectura</b> para proteger los datos. <b>No se guardar&aacute; nada.</b> Recarga cuando el servidor vuelva a estar disponible.</div>
       )}
-      <AvisoSinConexion copia={copiaSinConexion} />
       {!foto && <Bienvenida sesion={sesion} />}
       <div className="layout">
         <nav className="side" id="side">

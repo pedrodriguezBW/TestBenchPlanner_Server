@@ -7,8 +7,6 @@ import com.borgwarner.tbp.aplicacion.puertos.ConflictoEdicion;
 import com.borgwarner.tbp.dominio.comun.JsonJs;
 import com.borgwarner.tbp.dominio.listas.ReconciliacionBloqueada;
 import com.borgwarner.tbp.dominio.operaciones.ReglaNoCumplida;
-import com.borgwarner.tbp.aplicacion.puertos.EscrituraDesactivada;
-import com.borgwarner.tbp.aplicacion.puertos.SinSesionAlmacen;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
@@ -21,9 +19,8 @@ import org.springframework.web.context.request.async.AsyncRequestNotUsableExcept
 
 /**
  * Traduce las excepciones a respuestas HTTP con un cuerpo JSON uniforme:
- *   401 sin sesión con SharePoint ({"error":"no-session"}, igual que la 4.9.4)
  *   403 sin permiso · 409 conflicto de edición · 422 regla de negocio
- *   412 lista compartida protegida (D11) · 503 escritura desactivada · 500 otro error
+ *   412 lista compartida protegida (D11) · 500 otro error
  *
  * Y dos casos que NO son errores y no se contestan: el navegador abandonó la
  * petición al recargar o cerrar la página (la conexión ya está cerrada; antes
@@ -48,11 +45,6 @@ public class ManejadorErrores {
     @ExceptionHandler(PeticionCancelada.class)
     public void consultaDescartada(PeticionCancelada e) {
         LOG.debug("Consulta descartada: su pestaña ya no existe");
-    }
-
-    @ExceptionHandler(SinSesionAlmacen.class)
-    public ResponseEntity<ObjectNode> sinSesion(SinSesionAlmacen e) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(JsonJs.objetoVacio().put("error", "no-session"));
     }
 
     @ExceptionHandler(SinPermiso.class)
@@ -84,12 +76,6 @@ public class ManejadorErrores {
     public ResponseEntity<ObjectNode> listaProtegida(ReconciliacionBloqueada e) {
         return ResponseEntity.status(HttpStatus.PRECONDITION_FAILED)
                 .body(JsonJs.objetoVacio().put("error", "lista-protegida").put("mensaje", e.getMessage()));
-    }
-
-    @ExceptionHandler(EscrituraDesactivada.class)
-    public ResponseEntity<ObjectNode> escrituraDesactivada(EscrituraDesactivada e) {
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(JsonJs.objetoVacio().put("error", "escritura-desactivada").put("mensaje", e.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

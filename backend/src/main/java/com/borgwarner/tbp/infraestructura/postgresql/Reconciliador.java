@@ -13,7 +13,7 @@ import java.util.Objects;
 
 /**
  * Deja una tabla con exactamente las filas recibidas, identificadas por una
- * columna clave (equivale a la reconciliación de las listas de SharePoint):
+ * columna clave:
  * crea las que faltan, actualiza SOLO los campos que cambian y borra las que
  * sobran. Cada cambio queda en la auditoría.
  *
@@ -23,7 +23,7 @@ import java.util.Objects;
  * siempre constantes del código, nunca datos de la petición.
  *
  * Las filas existentes conservan su id (y con él su posición en las lecturas
- * que ordenan por id, como el Id de SharePoint); las nuevas van al final.
+ * que ordenan por id); las nuevas van al final.
  */
 public final class Reconciliador {
 

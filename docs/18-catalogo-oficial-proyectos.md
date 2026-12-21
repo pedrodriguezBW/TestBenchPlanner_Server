@@ -110,7 +110,7 @@ principio del nombre o de la etiqueta («80001755 - …», «80001755-…», «A
   solo guarda su Billing order (Admin). Con catálogo oficial, las etiquetas nuevas que
   lleguen en la lista se ignoran (`ignoredNew`): los proyectos nuevos solo llegan del
   Excel. Los históricos se guardan, renombran y borran como siempre.
-- Importación de SharePoint y fusión de tres vías: los oficiales solo existen en el
+- Importación del origen anterior y fusión de tres vías: los oficiales solo existen en el
   servidor; la importación nunca los crea, renombra ni borra (de lo fusionado solo toma
   su Billing order), la fusión no puede borrarlos (están protegidos como los usuarios
   con cuenta) y la verificación de paridad compara los históricos en su orden y los

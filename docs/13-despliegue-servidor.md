@@ -75,8 +75,8 @@ Todo como **Administrador**. Es lo mismo que se hizo en el PC de pruebas para S1
    `frontend\dist` ya compilado y usa `.\mvnw.cmd clean verify`. El instalador se
    niega a instalar un programa sin interfaz.
 5. **Base creada y datos importados**: `scripts\servidor\crear-base-de-datos.cmd`,
-   `backend\config\application-postgresql.yml` con las claves, importación de la
-   última exportación de SharePoint (`docs/10`, apartado 5).
+   `backend\config\application-postgresql.yml` con las claves, restauración de una
+   copia de PostgreSQL si se recuperan datos existentes (apartado 6).
 6. **Primer Admin**: `scripts\servidor\crear-admin.cmd TU_EMAIL` (o, ya instalado,
    `herramientas\crear-admin.cmd`).
 

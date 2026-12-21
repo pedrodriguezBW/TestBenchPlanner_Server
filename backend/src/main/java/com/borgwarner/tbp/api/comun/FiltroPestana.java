@@ -14,7 +14,7 @@ import java.util.Set;
 /**
  * Asocia cada CONSULTA de la interfaz React al testigo de su pestaña
  * (cabecera X-TBP-Pestana), para poder descartarla si la pestaña se cierra o
- * se recarga antes de que SharePoint la atienda.
+ * se recarga antes de que el almacén la atienda.
  *
  * Solo las lecturas: GET y los POST que solo consultan. Una escritura enviada
  * no se cancela nunca. La interfaz clásica no envía la cabecera: nada cambia.

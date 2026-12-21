@@ -109,7 +109,7 @@ class ModoServidorPostgresTest {
         // Sin controlador: 404 o 405 según cómo lo resuelva Spring; nunca se atiende.
         int estado = admin.json("POST", "/api/v1/local/reinicio", null).statusCode();
         assertTrue(estado >= 400 && estado < 500, "estado " + estado);
-        assertEquals(281, bd.jdbc().queryForObject("SELECT count(*) FROM ensayo", Integer.class));
+        assertEquals(8, bd.jdbc().queryForObject("SELECT count(*) FROM ensayo", Integer.class));
     }
 
     @Test

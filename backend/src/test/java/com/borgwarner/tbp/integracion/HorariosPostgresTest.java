@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * (D60) con PostgreSQL en modo servidor: un Lab User (o un Admin) guarda y
  * restablece el horario de un ensayo, con comprobación de cambios concurrentes
  * y auditoría; un Editor y un Read only lo ven pero no lo cambian (403); volver
- * a importar desde SharePoint no borra los horarios; el primer mes de
+ * a importar desdel almacén no borra los horarios; el primer mes de
  * facturación por horas solo lo cambia un Admin.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
