@@ -1,3 +1,4 @@
+import { usePaginacion } from './Paginacion';
 import { Icono } from '../../componentes/Icono';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type FichaProyecto, type ImportacionOficial, type InformeCatalogoOficial } from '../../api/cliente';
@@ -31,12 +32,8 @@ import { etiquetaProyecto, nombreConNumero, numeroLargo, separarNuevo, tieneForm
  * Solo bloquea una etiqueta que quedaría repetida con un histórico. Los proyectos oficiales
  * no se editan ni se borran a mano (solo su Billing order); los históricos
  * siguen como antes. Con catálogo oficial ya no se añaden proyectos a mano. La
- * búsqueda es por número y nombre, sin mayúsculas ni acentos, y la tabla
- * enseña como mucho MAX_FILAS filas (hay que afinar la búsqueda).
+ * búsqueda es por número y nombre, sin mayúsculas ni acentos,. La tabla pagina los resultados filtrados.
  */
-
-/** Filas como máximo en la tabla del servidor (el catálogo oficial tiene miles). */
-const MAX_FILAS = 300;
 
 type TipoFiltro = 'todos' | 'oficiales' | 'ausentes' | 'historicos' | 'mismoNumero';
 
@@ -259,19 +256,20 @@ export function ConfigProyectos() {
     }
   };
 
-  if (proyectos === null) return <div className="sec"><h2><Icono nombre="folder" /> Projects</h2><div className="hint">Loading&hellip;</div></div>;
   const q = busqueda.toLowerCase();
   const porEtiqueta = new Map((fichas ?? []).map((f) => [f.label, f] as const));
-  const conNumeroEnNombre = fichas ? proyectos.filter((p) => !porEtiqueta.get(p)?.official && nombreConNumero(porEtiqueta.get(p)?.name ?? p)).length : 0;
+  const conNumeroEnNombre = fichas && proyectos ? proyectos.filter((p) => !porEtiqueta.get(p)?.official && nombreConNumero(porEtiqueta.get(p)?.name ?? p)).length : 0;
   // D70: en el servidor se busca por número y nombre sin mayúsculas ni acentos; fuera de él, como siempre.
   const pasaTipo = (f: FichaProyecto | undefined) => tipo === 'todos'
     || (tipo === 'oficiales' && !!f?.official) || (tipo === 'ausentes' && !!f?.official && !f.inLastCatalog)
     || (tipo === 'historicos' && !f?.official) || (tipo === 'mismoNumero' && !!f?.sameNumberAsOfficial);
-  const visibles = proyectos.filter((p) => {
+  const visibles = (proyectos ?? []).filter((p) => {
     const f = porEtiqueta.get(p);
     if (fichas ? !coincideBusqueda(busqueda, f?.number ?? '', f?.name ?? '', p) : q && !p.toLowerCase().includes(q)) return false;
     return (!soloConNumero || (!f?.official && nombreConNumero(f?.name ?? p))) && (!fichas || pasaTipo(f));
   });
+  const { inicio, fin, controles } = usePaginacion(visibles.length, JSON.stringify([q, tipo, soloConNumero]));
+  if (proyectos === null) return <div className="sec"><h2><Icono nombre="folder" /> Projects</h2><div className="hint">Loading&hellip;</div></div>;
   const numOficiales = fichas ? fichas.filter((f) => f.official).length : 0;
   const numAusentes = fichas ? fichas.filter((f) => f.official && !f.inLastCatalog).length : 0;
   const numMismoNumero = fichas ? fichas.filter((f) => f.sameNumberAsOfficial).length : 0;
@@ -292,17 +290,17 @@ export function ConfigProyectos() {
   // Servidor: # · Project Number · Name · (Type) · Billing order. Una fila recién añadida (aún sin id) no se edita hasta guardarse.
   // D70: los oficiales no se editan ni se borran (solo su Billing order); la columna Type aparece con catálogo oficial.
   const tablaServidor = () => (
-    <div className="card" style={{ maxHeight: '52vh', overflow: 'auto', padding: 0 }}>
+    <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
       <table className="lst" id="proj-tabla">
         <thead><tr><th>#</th><th>Project Number</th><th>Name</th>{oficial && <th>Type</th>}<th>Billing order</th><th /></tr></thead>
         <tbody>
-          {visibles.length ? visibles.slice(0, MAX_FILAS).map((p, i) => {
+          {visibles.length ? visibles.slice(inicio, fin).map((p, i) => {
             const f: FichaProyecto = porEtiqueta.get(p) ?? { id: 0, label: p, ...(() => { const x = separarNuevo(p); return { name: x.nombre, number: x.numero }; })() };
             const editable = puedeEditar && f.id > 0 && !f.official;
             const aviso = !f.official && nombreConNumero(f.name);
             return (
               <tr key={p} data-proyecto={f.id || undefined} data-oficial={f.official ? '' : undefined}>
-                <td style={{ color: 'var(--muted)' }}>{i + 1}</td>
+                <td style={{ color: 'var(--muted)' }}>{inicio + i + 1}</td>
                 <td>{editable ? <input className="f" aria-label={'Project Number: ' + p} style={{ width: 130 }} inputMode="numeric"
                   key={`n|${f.id}|${f.number}|${revision}`} defaultValue={f.number}
                   onBlur={(e) => editar(f, { number: e.target.value })}
@@ -327,9 +325,6 @@ export function ConfigProyectos() {
               </tr>
             );
           }) : <tr><td colSpan={oficial ? 6 : 5} className="empty">No projects.</td></tr>}
-          {visibles.length > MAX_FILAS && (
-            <tr><td colSpan={oficial ? 6 : 5} className="empty" id="proj-mas">Showing {MAX_FILAS} of {visibles.length}: search by number or name to find the rest.</td></tr>
-          )}
         </tbody>
       </table>
     </div>
@@ -433,13 +428,14 @@ export function ConfigProyectos() {
       )}
       {informe && <InformeOficial informe={informe} fichero={excel?.nombre ?? informe.fichero} trabajando={trabajando}
         onImportar={() => void importar()} onCerrar={() => { setInforme(null); setExcel(null); }} />}
-      {fichas ? tablaServidor() : <div className="card" style={{ maxHeight: '52vh', overflow: 'auto', padding: 0 }}>
+      {controles()}
+      {fichas ? tablaServidor() : <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
         <table className="lst">
           <thead><tr><th>#</th><th>Project</th><th data-solo-nueva="">Billing order</th><th /></tr></thead>
           <tbody>
-            {visibles.length ? visibles.map((p, i) => (
+            {visibles.length ? visibles.slice(inicio, fin).map((p, i) => (
               <tr key={p}>
-                <td style={{ color: 'var(--muted)' }}>{i + 1}</td><td>{p}</td>
+                <td style={{ color: 'var(--muted)' }}>{inicio + i + 1}</td><td>{p}</td>
                 {celdaOrden(p)}
                 <td style={{ textAlign: 'right' }}>
                   {puedeEditar && <button className="icbtn del" title="Delete" onClick={() => void guardar(proyectos.filter((x) => x !== p))}><Icono nombre="trash" titulo="trash" /></button>}
@@ -449,6 +445,7 @@ export function ConfigProyectos() {
           </tbody>
         </table>
       </div>}
+      {controles(true)}
     </div>
   );
 }

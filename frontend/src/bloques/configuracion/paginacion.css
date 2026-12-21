@@ -1,0 +1,5 @@
+.lista-paginas { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:12px 0; font-size:13px; font-variant-numeric:tabular-nums }
+.lista-paginas label { margin-right:auto }
+.lista-paginas select.f { width:auto; margin-left:6px }
+.lista-paginas span, .lista-paginas strong { margin-inline:6px }
+.lista-paginas button { min-width:30px }

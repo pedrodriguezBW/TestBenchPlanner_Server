@@ -25,6 +25,20 @@
 .hh-inactiva > .hh-trabajo { position:absolute; top:0; bottom:0 }
 .ee-aviso { grid-column:1/-1; margin:8px 0; overflow-wrap:anywhere }
 .hh-inactiva > .hh-trabajo { pointer-events:none }
-.ee-catalogo .ee-list { max-height:55vh }
 .ha-texto .ee-aviso { color:var(--warn); font-weight:600; font-size:13px; margin:4px 0 0 }
 .ee-bancos { gap:6px; flex-wrap:wrap }
+.sec.ee-pagina { max-width:1340px }
+.ee-catalogo .ee-list { max-height:none; overflow-x:auto }
+.ee-catalogo td:first-child { width:52%; white-space:normal; overflow-wrap:anywhere }
+.ee-catalogo .ee-list th { white-space:nowrap }
+.ee-catalogo .card { margin:0 0 18px; border-top:3px solid var(--accent) }
+.ee-catalogo .ee-precios { border-top-color:var(--blue) }
+.ee-catalogo h3 { margin:0; font-size:16px }
+.ee-tarifas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr)); gap:10px; margin:14px 0 10px }
+.ee-tarifas label { display:grid; align-content:space-between; gap:9px; font-size:13px; font-weight:600; padding:12px; border:1px solid var(--line); border-radius:7px; background:var(--surface2); overflow-wrap:anywhere }
+.ee-tarifas label:first-child { border-color:var(--blue); background:color-mix(in srgb,var(--blue) 10%,var(--surface)) }
+.ee-tarifas input[type=number] { width:100%; background:var(--surface); font-weight:700; font-size:15px }
+.ee-titulo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px }
+.ee-titulo .tools { margin:0 }
+.ee-catalogo .ee-bancos { padding:12px 0; border-block:1px solid var(--line); margin:14px 0 }
+.ee-catalogo .ee-bancos button { min-height:34px }

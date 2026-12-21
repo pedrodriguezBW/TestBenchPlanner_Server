@@ -1,3 +1,4 @@
+import { usePaginacion } from './Paginacion';
 import { useEffect, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
 import type { AjusteEE, CatalogoEE, GestionHorarios, PasoEE, TipoEE } from '../../api/tipos';
@@ -25,7 +26,7 @@ export function PantallaCatalogoEE({ soloLectura }: { soloLectura: boolean }) {
   useEffect(() => {
     apiHorarios.gestion().then(cargar).catch(e => indicar(String(e)));
   }, []);
-  return <section className="sec">
+  return <section className="sec ee-pagina">
     <h2>Electrical Test Catalogue</h2>
     <p className="hint">Defaults for new electrical tests only. Edit individual reservations in Working Hours.</p>
     {mensaje && <p role="status">{mensaje}</p>}
@@ -50,6 +51,8 @@ function DuracionBanco({ tipo, ajuste, cambiar, disponible }: {
 function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE; soloLectura: boolean; guardar: (g: GestionHorarios) => void }) {
   const [ee, editar] = useState(datos);
   const [nombreBanco, seleccionar] = useState('');
+  const { inicio, fin, controles, ir } = usePaginacion(ee.tipos.length);
+  const filas = ee.tipos.slice(inicio, fin).map((t, j) => ({ t, i: inicio + j }));
   const banco = ee.bancos[nombreBanco];
   const [error, mensaje] = useState('');
   const [ocupado, esperar] = useState(false);
@@ -73,11 +76,12 @@ function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE;
     } catch (e) { mensaje(String(e)); }
     finally { esperar(false); }
   }
-  return <section className="card ee ee-catalogo">
-    <h3>Hourly rates</h3>
+  return <section className="ee ee-catalogo">
     <form onSubmit={e => { e.preventDefault(); void enviar(); }}>
       <fieldset disabled={ocupado || soloLectura}>
-        <div className="tools">
+        <section className="card ee-precios">
+        <h3>Hourly rates</h3>
+        <div className="ee-tarifas">
           <label>Default €/h <input required min="0" step="any" type="number" value={ee.tarifa}
             onChange={e => editar({ ...ee, tarifa: Number(e.target.value) })} /></label>
           {Object.entries(ee.bancos).map(([nombre, b]) => <label key={b.id}>{nombre} €/h <input type="number"
@@ -85,17 +89,31 @@ function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE;
             onChange={e => editar({ ...ee, bancos: { ...ee.bancos, [nombre]: { ...b, tarifa: e.target.value === '' ? null : Number(e.target.value) } } })} /></label>)}
         </div>
         <p className="hint">Leave a bench rate blank to use the default hourly rate.</p>
-        <h3>Test types · {ee.tipos.length}</h3>
+        </section>
+      </fieldset>
+      <section className="card ee-tipos">
+      <fieldset disabled={ocupado || soloLectura}>
+        <div className="ee-titulo">
+          <h3>Test types · {ee.tipos.length}</h3>
+        <div className="tools">
+          {!banco && <button type="button" className="btn sm" onClick={() => { ir(1); editar({ ...ee, tipos: [personalizado, ...ee.tipos] }); }}>+ Test type</button>}
+          <button className="btn primary" disabled={ee === datos}>Save catalogue</button>
+          {error && <span role="alert">{error}</span>}
+        </div>
+        </div>
         <div className="tools ee-bancos" role="group" aria-label="Catalogue scope">
           {['', ...Object.keys(ee.bancos)].map(nombre =>
             <button type="button" className={'btn sm' + (nombreBanco === nombre ? '' : ' ghost')} key={nombre}
               aria-pressed={nombreBanco === nombre} onClick={() => seleccionar(nombre)}>{nombre || 'Shared defaults'}</button>)}
         </div>
+      </fieldset>
+      {controles()}
+      <fieldset disabled={ocupado || soloLectura}>
         {banco ? <>
           <p className="hint">Only {nombreBanco} · Clear a field to inherit the value shown in grey. Uncheck Compatible to hide a test on this bench.</p>
           <div className="ee-list" key={banco.id}><table className="lst">
             <thead><tr><th>Test</th><th>Compatible</th><th>Duration (h)</th><th>Fixed €/h</th><th>Estimate €</th><th>Settings</th></tr></thead>
-            <tbody>{ee.tipos.map((t, i) => {
+            <tbody>{filas.map(({ t, i }) => {
               const ajuste = t.porBanco?.[banco.id];
               const efectivo = tipoEnBanco(t, banco.id);
               const tarifa = banco.tarifa ?? ee.tarifa;
@@ -117,7 +135,7 @@ function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE;
         <p className="hint">Fixed €/h overrides the bench rate. Leave it blank for automatic pricing. The estimate uses the default rate when no override is set.</p>
         <div className="ee-list"><table className="lst">
           <thead><tr><th>Test</th><th>Duration (h)</th><th>Fixed €/h</th><th>Estimate €</th><th>Active</th></tr></thead>
-          <tbody>{ee.tipos.map((t, i) => <tr key={ee.tipos.length-i}>
+          <tbody>{filas.map(({ t, i }) => <tr key={ee.tipos.length-i}>
             <td><input required maxLength={200} aria-label="Test name" value={t.nombre} onChange={e => tipo(i, { nombre: e.target.value })} /></td>
             <td><input required type="number" min=".0002777" step="any" aria-label="Duration in hours" defaultValue={horas(t.segundos)}
               onChange={e => tipo(i, { segundos: Math.round(Number(e.target.value) * 3600) })} /></td>
@@ -128,12 +146,9 @@ function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE;
           </tr>)}</tbody>
         </table></div>
         </>}
-        <div className="tools">
-          {!banco && <button type="button" className="btn sm" onClick={() => editar({ ...ee, tipos: [personalizado, ...ee.tipos] })}>+ Test type</button>}
-          <button className="btn primary" disabled={ee === datos}>Save catalogue</button>
-          {error && <span role="alert">{error}</span>}
-        </div>
       </fieldset>
+      {controles(true)}
+        </section>
     </form>
   </section>;
 }
