@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent 
 import type { FilaEnsayo } from '../../api/tipos';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
-import { dia, diasEntre, fmt, iso, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
+import { dia, diasEntre, fmt, iso, horizonteGantt, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
 import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
 import { FilaDias, TramadoDescanso } from '../../utilidades/diasGantt';
@@ -97,14 +97,10 @@ export function GanttGeneral({ responsable, enResponsable = false }: Props) {
   const hoy = dia(vista?.hoy)!;
   const festivos = useMemo(() => new Set((vista?.calendario.festivos ?? []).map((f) => f.fecha)), [vista]);
 
-  let min: Date, max: Date;
-  if (zoom) {
-    min = semana;
-    max = sumarDias(semana, 6);
-  } else {
-    min = lunesDe(new Date(vista!.calendario.anio, 0, 4));
-    max = sumarDias(min, 53 * 7 - 1);
-  }
+  const anual = useMemo(() => horizonteGantt(dia(vista?.hoy) ?? semana, semana,
+    Object.values(vista?.bancos ?? {}).flatMap(filas => filas.map(f =>
+      f.cerrado ? f.datos.histEnd : f.calculo.fin))), [vista, semana]);
+  const { min, max } = zoom ? { min: semana, max: sumarDias(semana, 6) } : anual;
   const n = diasEntre(min, max) + 1;
   const dias = Array.from({ length: n }, (_, i) => sumarDias(min, i));
   const desplazamientoHoy = hoy >= min && hoy <= max ? diasEntre(min, hoy) * W : -9999;
@@ -260,7 +256,7 @@ export function GanttGeneral({ responsable, enResponsable = false }: Props) {
           {traza ? '\u2611' : '\u2610'} Trazabilidad
         </button>
       </span>
-      <button className="xbtn" onClick={() => void exportarGanttExcel(vista ? matrizGantt(vista, { tipo: 'general', responsable: enResponsable, organizacion }, foco) : null)} title="Exportar este Gantt a un Excel editable"><Icono nombre="chart" /> Excel</button>
+      <button className="xbtn" onClick={() => void exportarGanttExcel(vista ? matrizGantt(vista, { tipo: 'general', responsable: enResponsable, organizacion, anual }, foco) : null)} title="Exportar este Gantt a un Excel editable"><Icono nombre="chart" /> Excel</button>
       <span className="hint" style={{ margin: '0 0 0 8px' }}>
         Pasa el rat&oacute;n por una barra para ver el detalle. Arrastra el borde de la 1&ordf; columna para ensancharla.
       </span>

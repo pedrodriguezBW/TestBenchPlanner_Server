@@ -64,7 +64,7 @@ export function VistaDashboard() {
         <div className="hint">
           {zoom
             ? `Daily resolution for CW${semanaIso(semana)} (${fmt(semana)} \u2192 ${fmt(sumarDias(semana, 6))}). Use Prev/Next above to move; press \u201CFull year\u201D to zoom out.`
-            : `Weekly resolution across ${vista.calendario.anio}. Use Prev/Next above (or \u201CZoom to week\u201D) to see a natural week at daily resolution.`}
+            : `Weekly resolution including planned tests into the following year. Use Prev/Next above (or \u201CZoom to week\u201D) to see a natural week at daily resolution.`}
           {organizacion !== 'ALL' && <>{' \u00b7 Filtered by '}<b>{etiquetaFiltro(organizacion, vista)}</b>.</>}
         </div>
         <GanttGeneral responsable={null} />

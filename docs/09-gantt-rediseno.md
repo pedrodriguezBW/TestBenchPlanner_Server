@@ -127,3 +127,16 @@ una barra para abrir el banco; plegar una categoría y recargar; probar «Color:
 Estado»; Zoom to week (círculos del compromiso en su carril). H9: bajar por el
 Dashboard con zoom (cabecera arriba y barra horizontal abajo); en un banco con
 muchos ensayos, desplegar una fila y verificar que el Gantt conserva su alto.
+
+## Cambio de año desde 6.1.1
+
+Dashboard y By Responsible comparten el intervalo anual. Incluye la semana del
+1 de enero y termina el domingo de la última semana de diciembre. Si hay ensayos
+posteriores, se amplía hasta el domingo de su finalización, como máximo hasta la
+semana que cierra el año siguiente. La ocupación del periodo visible usa ese
+intervalo. Los KPI anuales mantienen su calendario independiente.
+
+En la semana actual se toma el año de la fecha del servidor. Al navegar a otra
+semana y volver a Full year se toma el año del jueves de esa semana. El zoom
+semanal conserva siete días. Excel usa el horizonte anual y omite los ensayos
+que quedan enteramente fuera de él.

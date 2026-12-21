@@ -44,7 +44,7 @@ export interface MatrizGantt {
 
 export type VistaGantt =
   | { tipo: 'banco'; banco: string; filas: FilaEnsayo[] }
-  | { tipo: 'general'; responsable: boolean; organizacion: string }
+  | { tipo: 'general'; responsable: boolean; organizacion: string; anual: { min: Date; max: Date; anio: number } }
   | { tipo: 'recursos'; recursos: Recurso[]; bloqueos: Bloqueo[] };
 
 /** La matriz diaria del Gantt que se ve, con el foco de proyecto aplicado. */
@@ -102,9 +102,8 @@ export function matrizGantt(vista: Vista, que: VistaGantt, foco: string): Matriz
       filas.push({ label: eq.name + (eq.code ? ` [${eq.code}]` : ''), cells: celdas });
     }));
   } else {
-    min = lunesDe(new Date(anio, 0, 4));
-    max = sumarDias(min, 53 * 7 - 1);
-    titulo = `${que.responsable ? 'Team plan' : 'Annual plan'} ${anio}`;
+    ({ min, max } = que.anual);
+    titulo = `${que.responsable ? 'Team plan' : 'Annual plan'} ${que.anual.anio}`;
     // Como en la 4.9.4: todos los ensayos activos de los bancos de la organización elegida.
     // Con bancos de más de un área, una fila de título por área (vacía) antes de sus bancos.
     const nombres = nombresArea(vista);
@@ -117,7 +116,9 @@ export function matrizGantt(vista: Vista, que: VistaGantt, foco: string): Matriz
         filas.push({ label: `\u25B8 ${nombres[b.area] ?? b.area}`, cells: [] });
         areaAnterior = b.area;
       }
-      const celdas = (vista.bancos[b.nombre] ?? []).filter(conFechas).map((f) => celdaDe(f, String(f.datos.project || f.datos.type || '')));
+      const celdas = (vista.bancos[b.nombre] ?? []).filter(conFechas)
+        .filter(f => dia(f.calculo.inicio)! <= max && dia(f.calculo.fin)! >= min)
+        .map(f => celdaDe(f, String(f.datos.project || f.datos.type || '')));
       filas.push({ label: b.nombre, cells: celdas });
     });
   }

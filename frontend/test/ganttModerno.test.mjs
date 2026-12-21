@@ -65,3 +65,29 @@ describe('Gantt general: trazabilidad del proyecto en foco', () => {
     assert.deepEqual(flechasVisibles(muchas, 'e3'), [{ de: 'e2', a: 'e3' }, { de: 'e3', a: 'e4' }]);
   });
 });
+
+import { dia, diasEntre, horizonteGantt, iso, lunesDe } from '../target-test/utilidades/fechas.js';
+
+describe('Gantt general al cambiar de año', () => {
+  it('incluye febrero siguiente y conserva las semanas completas', () => {
+    const hoy = dia('2026-12-21');
+    const { min, max } = horizonteGantt(hoy, lunesDe(hoy), [null, '2027-02-19', '2026-12-30']);
+    assert.equal(iso(min), '2025-12-29');
+    assert.equal(iso(max), '2027-02-21');
+    const n = diasEntre(min, max) + 1;
+    assert.equal(n % 7, 0);
+    assert.ok(tramoVisible(dia('2027-02-15'), dia('2027-02-19'), min, n));
+  });
+  it('el 1 de enero puede pertenecer a la semana ISO anterior', () => {
+    const hoy = dia('2027-01-01');
+    const { anio, min, max } = horizonteGantt(hoy, lunesDe(hoy), []);
+    assert.equal(anio, 2027);
+    assert.equal(iso(min), '2026-12-28');
+    assert.equal(iso(max), '2028-01-02');
+  });
+  it('al salir del zoom usa la semana seleccionada y admite febrero bisiesto', () => {
+    const { anio, max } = horizonteGantt(dia('2026-12-21'), dia('2027-02-08'), ['2028-02-29']);
+    assert.equal(anio, 2027);
+    assert.equal(iso(max), '2028-03-05');
+  });
+});

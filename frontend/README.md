@@ -1,6 +1,6 @@
 # Interfaz React de TestBenchPlanner
 
-La [interfaz 6.1.0](../docs/20-interfaz-v10.md) usa los estilos comunes de
+La [interfaz 6.1.1](../docs/20-interfaz-v10.md) usa los estilos comunes de
 `src/estilos/v10.css` y los componentes SVG de `src/componentes/Icono.tsx`.
 El prototipo está en `docs/design/planner_design_lab_v10.html`.
 La lógica de negocio vive en el backend Java; aquí solo se pinta lo que

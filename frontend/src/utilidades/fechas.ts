@@ -48,3 +48,19 @@ export function semanaIso(fecha: Date): number {
   const primeroEnero = new Date(jueves.getFullYear(), 0, 4);
   return 1 + Math.round((diasEntre(primeroEnero, jueves) - 3 + ((primeroEnero.getDay() + 6) % 7)) / 7);
 }
+
+/** Horizonte anual del panel. Semanas completas y como máximo dos años naturales
+ * para que una reserva muy larga no genere miles de columnas. */
+export function horizonteGantt(hoy: Date, lunes: Date, finales: Iterable<string | null | undefined>) {
+  const referencia = lunesDe(hoy).getTime() === lunes.getTime() ? hoy : sumarDias(lunes, 3);
+  const anio = referencia.getFullYear();
+  const min = lunesDe(new Date(anio, 0, 1));
+  let ultimo = new Date(anio, 11, 31);
+  const limite = new Date(anio + 1, 11, 31);
+  for (const valor of finales) {
+    const fin = dia(valor);
+    if (fin && fin > ultimo) ultimo = fin > limite ? limite : fin;
+  }
+  const max = sumarDias(lunesDe(ultimo), 6);
+  return { min, max, anio };
+}

@@ -30,6 +30,10 @@ export function AcercaDe({ version }: { version: string }) {
       </section>
       <section className="card chg v9-changelog" lang="es">
         <h3>Changelog</h3>
+        <h4>v6.1.1</h4>
+        <ul className="chg">
+          <li><strong>Gantt.</strong> Dashboard y By Responsible muestran los ensayos del año siguiente en el Gantt anual, incluidos los de febrero. La exportación Excel usa el mismo intervalo anual.</li>
+        </ul>
         <h4>v6.1.0</h4>
         <ul className="chg">
           <li><strong>Electrical Test Catalogue.</strong> Los administradores pueden definir valores comunes y ajustar la compatibilidad, la duración y la tarifa por hora de cada ensayo en cada banco EE. Las secuencias guardadas conservan sus valores.</li>

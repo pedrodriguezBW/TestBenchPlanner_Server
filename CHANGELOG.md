@@ -1,6 +1,11 @@
 # Changelog
 
-## 6.1.0 · En validación
+## 6.1.1 · En validación
+
+- Dashboard y By Responsible muestran los ensayos del año siguiente en el Gantt anual, incluidos los de febrero. La exportación Excel usa el mismo intervalo anual.
+- El año de referencia sigue la semana seleccionada y cubre desde el 1 de enero, incluso cuando cae en la última semana ISO del año anterior.
+
+## 6.1.0
 
 ### Ensayos eléctricos y facturación
 
