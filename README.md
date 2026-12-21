@@ -1,4 +1,4 @@
-# TestBenchPlanner 6.0.0
+# TestBenchPlanner 6.1.0
 
 Versión de desarrollo para validación. La interfaz React utiliza la [referencia V10](docs/design/planner_design_lab_v10.html).
 El tema claro u oscuro se elige en la cabecera y se recuerda en el navegador.

@@ -13,7 +13,7 @@
 
     <groupId>com.borgwarner.tbp</groupId>
     <artifactId>testbenchplanner-backend</artifactId>
-    <version>6.0.0</version>
+    <version>6.1.0</version>
     <name>TestBenchPlanner · backend</name>
     <description>Backend Java de TestBenchPlanner (migración de la 4.9.4)</description>
 

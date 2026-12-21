@@ -4,10 +4,11 @@ const destacados = [
   ['shield', 'Shared PostgreSQL server and role-based access'],
   ['equipment', 'Bench plans, editable test records and overall Gantt'],
   ['chart', 'Automatic weekly KPI snapshots'],
-  ['billing', 'Hourly billing, Working Hours and Tests by person'],
+  ['billing', 'Working Hours, proportional electrical billing and Tests by person'],
+  ['clock', 'Electrical test sequences with automatic rescheduling after stops'],
   ['check', 'Shared Approval ID catalogue'],
   ['export', 'Export read-only snapshots'],
-  ['folder', 'Official project import and reconciliation'],
+  ['folder', 'Official project import, reconciliation and paginated search'],
   ['raven', 'Link tests to Raven tasks'],
 ] as const;
 
@@ -29,10 +30,15 @@ export function AcercaDe({ version }: { version: string }) {
       </section>
       <section className="card chg v9-changelog" lang="es">
         <h3>Changelog</h3>
-        <h4>Sin publicar</h4>
+        <h4>v6.1.0</h4>
         <ul className="chg">
-          <li><strong>Working Hours.</strong> Catálogo eléctrico, tarifas por banco y secuencias EE con facturación proporcional al tiempo transcurrido.</li>
-          <li><strong>Retirada de SharePoint.</strong> El servidor trabaja con PostgreSQL y las pruebas usan datos sintéticos versionados.</li>
+          <li><strong>Electrical Test Catalogue.</strong> Los administradores pueden definir valores comunes y ajustar la compatibilidad, la duración y la tarifa por hora de cada ensayo en cada banco EE. Las secuencias guardadas conservan sus valores.</li>
+          <li><strong>Working Hours.</strong> Cada reserva admite ensayos del catálogo o personalizados. Se pueden repetir, ordenar y ajustar individualmente. La cuadrícula distingue los intervalos de trabajo y los huecos, incluso por debajo de media hora. Si una parada interrumpe un ensayo, se avisa y se reprograma completo en el siguiente hueco disponible.</li>
+          <li><strong>Facturación eléctrica.</strong> Con una secuencia registrada se factura solo el tiempo de ensayo transcurrido. Las horas y el importe se reparten entre periodos. Sin secuencia se mantiene el cálculo habitual.</li>
+          <li><strong>Projects y catálogo eléctrico.</strong> Desplazamiento único y páginas de 25, 50 o 100 filas.</li>
+          <li><strong>Planificación.</strong> Acciones visibles en la fila compacta, columnas reordenables con ratón o teclado y orden guardado por vista. Mejoran el contraste del tema claro, la ficha de ensayos en retraso y la coherencia entre las vistas del Gantt.</li>
+          <li><strong>Raven.</strong> La integración identifica al responsable a partir de su nombre visible en Planner.</li>
+          <li><strong>Servidor.</strong> PostgreSQL concentra la operación tras la retirada de SharePoint.</li>
         </ul>
         <h4>v6.0.0</h4>
         <ul className="chg">

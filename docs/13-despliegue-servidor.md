@@ -234,7 +234,7 @@ actualización delegada:
 | `resultado.txt` dice | Qué ha pasado |
 |---|---|
 | `OK: actualizado de la versión X a la Y` | Hecho. Los usuarios vuelven a entrar |
-| `Version: 6.0.0` (línea debajo del `OK`) | La versión del JAR instalado coincide con la que devuelve `/api/v1/salud` en estado `ok` |
+| `Version: 6.1.0` (línea debajo del `OK`) | La versión del JAR instalado coincide con la que devuelve `/api/v1/salud` en estado `ok` |
 | `Nada que actualizar` | Era el mismo programa; no se añade una línea `Version:` |
 | `RECHAZADO` | No era un `.jar` de TestBenchPlanner con interfaz. No se ha tocado nada |
 | `FALLO: la copia de seguridad previa ha fallado` | No se ha tocado nada. Mirar `logs\scripts.log` |
@@ -270,7 +270,7 @@ ideal a largo plazo es que IT dé permisos estables a quien mantenga el servidor
 `https://NOMBRE-DEL-PC:5001/api/v1/salud` responde sin iniciar sesión:
 
 ```json
-{"estado":"ok","version":"6.0.0","almacen":"postgresql","modoServidor":true,
+{"estado":"ok","version":"6.1.0","almacen":"postgresql","modoServidor":true,
  "baseDatos":"ok","arrancadaDesde":"2026-11-18T07:02:11Z","segundosEnMarcha":3600}
 ```
 
