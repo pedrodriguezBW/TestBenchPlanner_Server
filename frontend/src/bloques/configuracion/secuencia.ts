@@ -46,3 +46,14 @@ export function valoresIniciales(tipo: TipoEE, tarifaBanco: number) {
   const tarifa = tipo.tarifaFija ?? tarifaBanco;
   return { tarifa, precio: precio(tipo.segundos, tarifa) };
 }
+
+// La configuración específica se aplica únicamente al crear una copia para la reserva.
+export function tipoEnBanco(tipo: TipoEE, id: string): TipoEE {
+  const ajuste = tipo.porBanco?.[id];
+  return {
+    ...tipo,
+    activo: tipo.activo && ajuste?.compatible !== false,
+    segundos: ajuste?.segundos ?? tipo.segundos,
+    tarifaFija: ajuste?.tarifaFija ?? tipo.tarifaFija,
+  };
+}

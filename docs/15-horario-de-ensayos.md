@@ -207,6 +207,24 @@ los tipos y las tarifas. La copia JSON incluye `electricalTests` cuando hay
 bancos EE o una configuración guardada. Al restaurar se asocian tarifas por
 nombre en el área y la categoría correspondientes.
 
+En **Configuration → Electrical Test Catalogue**, **Shared defaults** define
+los valores comunes. Desactivar **Active** retira el ensayo de todos los bancos.
+Selecciona un banco para ajustar cada ensayo de forma independiente. Desmarca
+**Compatible** para ocultarlo solo en ese banco. Deja **Duration (h)** o
+**Fixed €/h** vacío para heredar el valor mostrado en gris. **Reset** elimina
+los ajustes de esa fila para el banco seleccionado.
+
+La tarifa se busca en este orden, usando el primer valor definido, incluido cero.
+
+1. Tarifa del ensayo en el banco seleccionado.
+2. Tarifa común del ensayo.
+3. Tarifa del banco.
+4. Tarifa general.
+
+**Estimate €** muestra la duración por la tarifa efectiva. Working Hours copia
+los valores al añadir el ensayo. Los cambios posteriores del catálogo no
+modifican las secuencias ya registradas.
+
 ### Registro y cálculo
 
 1. Admin o Lab User elige una reserva con fechas y añade tipos activos o

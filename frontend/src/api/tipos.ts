@@ -548,7 +548,8 @@ export interface VistaPreviaHorario {
 }
 
 export interface PasoEE { nombre: string; inicio: string; segundos: number; precio: number; tarifa: number }
-export interface TipoEE { nombre: string; segundos: number; tarifaFija?: number | null; activo: boolean }
+export interface AjusteEE { compatible?: boolean; segundos?: number; tarifaFija?: number }
+export interface TipoEE { porBanco?: Record<string, AjusteEE>; nombre: string; segundos: number; tarifaFija?: number | null; activo: boolean }
 export interface CatalogoEE {
   version: number;
   tarifa: number;

@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- El catálogo eléctrico permite configurar compatibilidad, duración y tarifa por ensayo y banco. Working Hours ofrece solo los tipos activos compatibles y conserva los valores de las secuencias existentes.
 - Configuration incorpora Electrical Test Catalogue con tarifas fijas por hora. Working Hours permite ajustar cada secuencia por reserva y reinicia los ensayos completos tras paradas, con aviso antes de guardar.
 - Half-hour grid muestra los intervalos eléctricos y sus huecos con precisión de segundos, incluidos ensayos de menos de media hora.
 - V16 reconoce la categoría EE aunque Test Benches genere otra clave al crearla y recupera las tarifas iniciales de los tres modelos omitidos por V15.

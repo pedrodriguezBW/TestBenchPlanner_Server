@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
-import type { CatalogoEE, GestionHorarios, PasoEE, TipoEE } from '../../api/tipos';
-import { valoresIniciales, fecha, fin, instante, ordenar, pausa, precio } from './secuencia';
+import type { AjusteEE, CatalogoEE, GestionHorarios, PasoEE, TipoEE } from '../../api/tipos';
+import { tipoEnBanco, valoresIniciales, fecha, fin, instante, ordenar, pausa, precio } from './secuencia';
 import './electrico.css';
 
 const euros = (n: number) => Number(n.toFixed(2));
@@ -34,12 +34,38 @@ export function PantallaCatalogoEE({ soloLectura }: { soloLectura: boolean }) {
   </section>;
 }
 
+function DuracionBanco({ tipo, ajuste, cambiar, disponible }: {
+  tipo: TipoEE; ajuste?: AjusteEE; cambiar: (v?: number) => void; disponible: boolean;
+}) {
+  const [texto, escribir] = useState<string | null>(null);
+  return <input aria-label={'Hours · ' + tipo.nombre} disabled={!disponible} type="number" step="any"
+    min=".0002777" max="87840" placeholder={String(horas(tipo.segundos))}
+    value={texto ?? (ajuste?.segundos === undefined ? '' : horas(ajuste.segundos))}
+    onBlur={() => escribir(null)} onChange={e => {
+      escribir(e.target.value);
+      cambiar(e.target.value === '' ? undefined : Math.round(Number(e.target.value) * 3600));
+    }} />;
+}
+
 function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE; soloLectura: boolean; guardar: (g: GestionHorarios) => void }) {
   const [ee, editar] = useState(datos);
+  const [nombreBanco, seleccionar] = useState('');
+  const banco = ee.bancos[nombreBanco];
   const [error, mensaje] = useState('');
   const [ocupado, esperar] = useState(false);
   const tipo = (i: number, cambio: Partial<TipoEE>) =>
     editar({ ...ee, tipos: ee.tipos.map((t, j) => i === j ? { ...t, ...cambio } : t) });
+  function ajustar(i: number, cambio?: AjusteEE) {
+    const porBanco = { ...ee.tipos[i].porBanco };
+    const ajuste = cambio ? { ...porBanco[banco.id], ...cambio } : {};
+    if (ajuste.compatible !== false) delete ajuste.compatible;
+    if (ajuste.segundos === undefined) delete ajuste.segundos;
+    if (ajuste.tarifaFija === undefined) delete ajuste.tarifaFija;
+    if (Object.keys(ajuste).length) porBanco[banco.id] = ajuste;
+    else delete porBanco[banco.id];
+    tipo(i, { porBanco });
+  }
+
   async function enviar() {
     esperar(true);
     try {
@@ -60,6 +86,34 @@ function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE;
         </div>
         <p className="hint">Leave a bench rate blank to use the default hourly rate.</p>
         <h3>Test types · {ee.tipos.length}</h3>
+        <div className="tools ee-bancos" role="group" aria-label="Catalogue scope">
+          {['', ...Object.keys(ee.bancos)].map(nombre =>
+            <button type="button" className={'btn sm' + (nombreBanco === nombre ? '' : ' ghost')} key={nombre}
+              aria-pressed={nombreBanco === nombre} onClick={() => seleccionar(nombre)}>{nombre || 'Shared defaults'}</button>)}
+        </div>
+        {banco ? <>
+          <p className="hint">Only {nombreBanco} · Clear a field to inherit the value shown in grey. Uncheck Compatible to hide a test on this bench.</p>
+          <div className="ee-list" key={banco.id}><table className="lst">
+            <thead><tr><th>Test</th><th>Compatible</th><th>Duration (h)</th><th>Fixed €/h</th><th>Estimate €</th><th>Settings</th></tr></thead>
+            <tbody>{ee.tipos.map((t, i) => {
+              const ajuste = t.porBanco?.[banco.id];
+              const efectivo = tipoEnBanco(t, banco.id);
+              const tarifa = banco.tarifa ?? ee.tarifa;
+              return <tr key={i}>
+                <td>{t.nombre}</td>
+                <td>{t.activo ? <input type="checkbox" aria-label={'Compatible · ' + t.nombre}
+                  checked={efectivo.activo} onChange={e => ajustar(i, { compatible: e.target.checked })} /> : 'Inactive globally'}</td>
+                <td><DuracionBanco tipo={t} ajuste={ajuste} disponible={efectivo.activo}
+                  cambiar={segundos => ajustar(i, { segundos })} /></td>
+                <td><input aria-label={'Rate · ' + t.nombre} disabled={!efectivo.activo} type="number" step="any" min="0"
+                  placeholder={String(t.tarifaFija ?? tarifa)} value={ajuste?.tarifaFija ?? ''}
+                  onChange={e => ajustar(i, { tarifaFija: e.target.value === '' ? undefined : Number(e.target.value) })} /></td>
+                <td>{efectivo.activo ? valoresIniciales(efectivo, tarifa).precio.toFixed(2) : '—'}</td>
+                <td>{ajuste ? <button className="btn ghost sm" type="button" onClick={() => ajustar(i)}>Reset</button> : 'Inherited'}</td>
+              </tr>;
+            })}</tbody>
+          </table></div>
+        </> : <>
         <p className="hint">Fixed €/h overrides the bench rate. Leave it blank for automatic pricing. The estimate uses the default rate when no override is set.</p>
         <div className="ee-list"><table className="lst">
           <thead><tr><th>Test</th><th>Duration (h)</th><th>Fixed €/h</th><th>Estimate €</th><th>Active</th></tr></thead>
@@ -73,8 +127,9 @@ function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE;
             <td><input type="checkbox" aria-label="Active" checked={t.activo} onChange={e => tipo(i, { activo: e.target.checked })} /></td>
           </tr>)}</tbody>
         </table></div>
+        </>}
         <div className="tools">
-          <button type="button" className="btn sm" onClick={() => editar({ ...ee, tipos: [personalizado, ...ee.tipos] })}>+ Test type</button>
+          {!banco && <button type="button" className="btn sm" onClick={() => editar({ ...ee, tipos: [personalizado, ...ee.tipos] })}>+ Test type</button>}
           <button className="btn primary" disabled={ee === datos}>Save catalogue</button>
           {error && <span role="alert">{error}</span>}
         </div>
@@ -87,6 +142,7 @@ export function SecuenciaElectrica({ ee, banco, inicio, lista, editable, cambiar
   ee: CatalogoEE; banco: string; inicio: string; lista: PasoEE[]; editable: boolean; cambiar: (p: PasoEE[]) => void;
 }) {
   const tarifa = ee.bancos[banco].tarifa ?? ee.tarifa;
+  const tipos = ee.tipos.map(t => tipoEnBanco(t, ee.bancos[banco].id)).filter(t => t.activo);
   const [indice, elegir] = useState(-1);
   const agregar = (tipo: TipoEE | PasoEE) => {
     const siguiente = lista.length ? fecha(fin(lista[lista.length - 1])) : inicio;
@@ -101,9 +157,9 @@ export function SecuenciaElectrica({ ee, banco, inicio, lista, editable, cambiar
       <div className="tools">
         <select aria-label="Electrical test" value={indice} onChange={e => elegir(Number(e.target.value))}>
           <option value={-1}>Custom test</option>
-          {ee.tipos.map((t,i) => t.activo && <option key={i} value={i}>{t.nombre} · {euros(precio(t.segundos, t.tarifaFija ?? tarifa))} €</option>)}
+          {tipos.map((t,i) => <option key={i} value={i}>{t.nombre} · {horas(t.segundos)} h · {euros(precio(t.segundos, t.tarifaFija ?? tarifa))} €</option>)}
         </select>
-        <button className="btn primary" onClick={() => agregar(ee.tipos[indice] ?? personalizado)}>+ Add test</button>
+        <button className="btn primary" onClick={() => agregar(tipos[indice] ?? personalizado)}>+ Add test</button>
       </div>
       {!!lista.length && <>
         <p className="hint">Changes apply only to this reservation. Use ↑ ↓ to reorder. Editing hours or €/h recalculates the total. Gaps are free.</p>

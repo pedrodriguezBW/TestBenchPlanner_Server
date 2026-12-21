@@ -221,7 +221,35 @@ public class HorariosPostgres implements AlmacenHorarios {
                     .put("tarifa", rs.getBigDecimal("tarifa_ee"));
             return null;
         });
+        var ids = new java.util.HashSet<String>();
+        bancos.forEach(b -> ids.add(b.path("id").asText()));
+        for (var tipo : datos.path("tipos")) {
+            if (tipo.get("porBanco") instanceof ObjectNode ajustes) ajustes.retain(ids);
+        }
         return datos;
+    }
+
+    // Los identificadores son estables al renombrar. Una copia restaurada en otra
+    // instalación puede tener otros identificadores para los mismos nombres.
+    private static void ajustesBanco(ObjectNode tipo, Map<String, String> destino, boolean restaurando) {
+        JsonNode ajustes = tipo.get("porBanco");
+        if (ajustes == null) return;
+        if (!ajustes.isObject()) throw new ReglaNoCumplida("Se esperaban ajustes por banco.");
+        ObjectNode resultado = tipo.putObject("porBanco");
+        ajustes.fields().forEachRemaining(e -> {
+            String id = destino.get(e.getKey());
+            if (id == null && restaurando) return;
+            var valor = e.getValue();
+            var segundos = valor.path("segundos");
+            if (id == null || !valor.isObject()
+                    || valor.has("compatible") && !valor.get("compatible").isBoolean()
+                    || valor.has("segundos") && (!segundos.isIntegralNumber() || !segundos.canConvertToInt()
+                            || segundos.asInt() < 1 || segundos.asInt() > 316224000)
+                    || valor.has("tarifaFija") && !importe(valor.get("tarifaFija")))
+                throw new ReglaNoCumplida("Revisa compatibilidad, duración y tarifa del banco para " + tipo.path("nombre").asText());
+            ObjectNode limpio = ((ObjectNode) valor).retain("compatible", "segundos", "tarifaFija");
+            if (!limpio.isEmpty()) resultado.set(id, limpio);
+        });
     }
 
     @Override
@@ -233,13 +261,20 @@ public class HorariosPostgres implements AlmacenHorarios {
                 throw new ReglaNoCumplida("Se ha modificado el catálogo eléctrico. Vuelve a cargarlo.");
             if (!importe(datos.get("tarifa")) || !datos.path("tipos").isArray() || !datos.path("bancos").isObject())
                 throw new ReglaNoCumplida("Catálogo eléctrico incorrecto");
-            for (var t : datos.get("tipos")) {
+            Map<String, String> destino = new LinkedHashMap<>();
+            datos.get("bancos").fields().forEachRemaining(e -> {
+                var actual = previo.path("bancos").get(e.getKey());
+                if (actual != null) destino.put(e.getValue().path("id").asText(), actual.get("id").asText());
+            });
+            JsonNode tipos = datos.get("tipos").deepCopy();
+            for (var t : tipos) {
                 if (t.path("nombre").asText("").isBlank() || t.path("nombre").asText().length() > 200
                         || !t.path("activo").isBoolean() || !t.path("segundos").isIntegralNumber()
                         || t.path("segundos").asLong() < 1 || t.path("segundos").asLong() > 316224000
                         || t.hasNonNull("tarifaFija") && !importe(t.get("tarifaFija"))
                         || t.hasNonNull("precio") && !importe(t.get("precio")))
                     throw new ReglaNoCumplida("Revisa nombre, duración, precio y estado del catálogo eléctrico");
+                ajustesBanco((ObjectNode) t, destino, restaurando);
             }
             datos.get("bancos").fields().forEachRemaining(e -> {
                 var banco = e.getValue();
@@ -254,7 +289,7 @@ public class HorariosPostgres implements AlmacenHorarios {
             });
             ObjectNode nuevo = JsonJs.objetoVacio().put("version", previo.path("version").asLong()+1);
             nuevo.set("tarifa", datos.get("tarifa"));
-            nuevo.set("tipos", datos.get("tipos"));
+            nuevo.set("tipos", tipos);
             bd.jdbc().update("INSERT INTO configuracion_app (clave,valor) VALUES ('ElectricalTests',?) ON CONFLICT (clave) DO UPDATE SET valor=EXCLUDED.valor", JsonJs.escribir(nuevo));
             Auditoria.anotar(bd, bd.actor(), "configuracion_app", "ElectricalTests", Auditoria.MODIFICACION,
                     JsonJs.escribir(previo), JsonJs.escribir(electricos()));

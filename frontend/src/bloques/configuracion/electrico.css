@@ -27,3 +27,4 @@
 .hh-inactiva > .hh-trabajo { pointer-events:none }
 .ee-catalogo .ee-list { max-height:55vh }
 .ha-texto .ee-aviso { color:var(--warn); font-weight:600; font-size:13px; margin:4px 0 0 }
+.ee-bancos { gap:6px; flex-wrap:wrap }

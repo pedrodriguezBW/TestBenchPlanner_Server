@@ -304,12 +304,18 @@ class HorariosPostgresTest {
         assertTrue(encontrado, "Falta el importe eléctrico en Excel");
         ObjectNode edicion = admin.leer("/api/v1/horarios/gestion").get("ee").deepCopy();
         edicion.put("tarifa", 82);
+        String idBanco = edicion.at("/bancos/MD2/id").asText();
+        var ajustes = ((ObjectNode) edicion.at("/tipos/1")).putObject("porBanco").putObject(idBanco);
+        ajustes.put("segundos", 0);
+        assertEquals(422, admin.json("PUT", ruta, edicion).statusCode());
+        ajustes.put("segundos", 5400).put("tarifaFija", 55).put("compatible", false);
         ((ObjectNode) edicion.at("/tipos/0")).put("activo", false).put("precio", 900);
         assertEquals(200, admin.json("PUT", ruta, edicion).statusCode());
         var tipos = admin.leer("/api/v1/horarios/gestion").at("/ee/tipos");
         assertEquals(900d / 16, tipos.get(0).get("tarifaFija").asDouble());
         assertFalse(tipos.get(0).has("precio"));
         var copia = admin.leer("/api/v1/exportaciones/copia");
+        assertEquals(ajustes, copia.at("/electricalTests/tipos/1/porBanco/" + idBanco));
         assertEquals(44,copia.at("/electricalTests/bancos/MD2/tarifa").asInt());
         assertEquals(10.72, copia.path("workingHours").path(e.path("id").asText()).at("/secuencia/0/precio").asDouble());
         assertEquals(603,copia.path("workingHours").path(e.path("id").asText()).at("/secuencia/0/segundos").asInt());
@@ -332,6 +338,7 @@ class HorariosPostgresTest {
         var cambio = lab.json("PUT","/api/v1/configuracion/bancos",cat);
         assertEquals(200,cambio.statusCode(),cambio.body());
         var tras = lab.leer("/api/v1/horarios/gestion").at("/ee/bancos/MD2-EE");
+        assertEquals(ajustes, lab.leer("/api/v1/horarios/gestion").at("/ee/tipos/1/porBanco/" + idBanco));
         assertEquals(44,tras.path("tarifa").asInt());
         assertEquals(ee.at("/bancos/MD2/id"),tras.path("id"));
     }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { valoresIniciales, franjasElectricas, ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
+import { tipoEnBanco, valoresIniciales, franjasElectricas, ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
 
 const a = { inicio: '2026-11-20T23:55', nombre:'A', segundos:603, precio:10.72, tarifa:64 };
 const b = { ...a, inicio:'2026-11-21T00:10:03', nombre:'B', segundos:3600, precio:48 };
@@ -45,4 +45,24 @@ test('la tarifa fija sustituye a la del banco por hora y solo al añadir el paso
   assert.equal(valoresIniciales(tipo,44).precio,88);
   assert.equal(registro.precio,140);
   assert.equal(valoresIniciales({...tipo,tarifaFija:0},44).precio,0);
+});
+
+test('compatibilidad, horas y tarifas independientes por banco sin modificar el tipo ni reservas', () => {
+  const tipo = {nombre:'E-01', activo:true, segundos:7200, tarifaFija:60, porBanco:{
+    '1': { segundos:5400, tarifaFija:70 },
+    '2': { segundos:10800, tarifaFija:50 },
+    '3': { compatible:false }
+  }};
+  const a = tipoEnBanco(tipo,'1');
+  const b = tipoEnBanco(tipo,'2');
+  const valores = valoresIniciales(a,44);
+  assert.equal(valores.precio,105);
+  assert.equal(valoresIniciales(b,74).precio,150);
+  assert.equal(tipoEnBanco(tipo,'3').activo,false);
+  assert.equal(valoresIniciales(tipoEnBanco(tipo,'4'),64).precio,120);
+  assert.equal(tipoEnBanco({...tipo,activo:false},'1').activo,false);
+  tipo.porBanco['1'].tarifaFija = 0;
+  assert.equal(valoresIniciales(tipoEnBanco(tipo,'1'),44).precio,0);
+  assert.equal(valores.precio,105);
+  assert.equal(tipo.segundos,7200);
 });
