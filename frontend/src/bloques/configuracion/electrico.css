@@ -1,0 +1,23 @@
+.ee { grid-column:1/-1; min-width:0; margin:10px 0 }
+.ee summary { cursor:pointer; font-weight:700; color:var(--ink) }
+.ee fieldset { border:0; padding:0; margin:0; min-width:0 }
+.ee .tools { margin:10px 0; flex-wrap:wrap }
+.ee input[type=number] { width:92px }
+.ee input:not([type]) { width:100%; min-width:158px }
+.ee select { max-width:100% }
+.ee-list { max-height:350px; overflow:auto; margin:8px 0 }
+.ee-list th { position:sticky; top:0; background:var(--surface); z-index:1 }
+.ee-list td { white-space:nowrap; padding:4px; font-variant-numeric:tabular-nums }
+.ee-track { position:relative; height:15px; background:var(--line); border-radius:4px; overflow:hidden }
+.ee-track span { position:absolute; height:100%; background:#16867f; box-shadow:inset -1px 0 var(--surface) }
+.ee-track span:nth-child(even) { background:#467fc2 }
+.horario-editor:has(.ee) { min-width:0 }
+.ee input:not([type=checkbox]), .ee select {
+  font:inherit; font-size:13px; padding:6px; border:1px solid var(--line); border-radius:5px;
+  color:var(--ink); background:var(--surface2); box-sizing:border-box;
+}
+.ee input:focus-visible, .ee select:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+.ee summary:focus-visible { outline:2px solid var(--accent) }
+.ee td .btn { min-width:28px; min-height:30px; margin-right:3px }
+.ee td .btn:disabled { opacity:.5 }
+.ee .ee-list table { width:100% }

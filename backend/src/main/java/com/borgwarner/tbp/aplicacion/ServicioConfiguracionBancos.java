@@ -66,7 +66,9 @@ public class ServicioConfiguracionBancos {
         ConfiguracionBancos nueva = ServicioPlanificacion.configuracionDe(catalogo.path("benches"));
         Planificacion reconfigurada = vista.planificacion().reconfigurar(nueva, renombrados);
         List<CambioFila> cambios = reconfigurada.cambiosPendientes();
-        listas.guardarCatalogos(catalogo);
+        var datos = (com.fasterxml.jackson.databind.node.ObjectNode) catalogo.deepCopy();
+        datos.set("renombradosEE", com.borgwarner.tbp.dominio.comun.JsonJs.mapper().valueToTree(renombrados));
+        listas.guardarCatalogos(datos);
         if (!cambios.isEmpty()) {
             ensayos.guardar(cambios, true, ServicioPlanificacion.actor(usuario));
         }

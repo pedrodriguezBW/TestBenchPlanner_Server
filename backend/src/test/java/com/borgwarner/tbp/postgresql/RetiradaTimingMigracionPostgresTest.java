@@ -233,8 +233,8 @@ class RetiradaTimingMigracionPostgresTest {
         var nueva = PostgresPruebas.nuevaBase();
         MigracionesBaseDatos.preparar(BaseDePruebas.propiedades(nueva, true));
         try (Connection c = PostgresPruebas.conectar(nueva, "tbp_owner")) {
-            assertEquals(14, contar(c, "SELECT count(*) FROM tbp.flyway_schema_history WHERE success AND version IS NOT NULL"),
-                    "V1 a V14 (vínculos Raven)");
+            assertEquals(15, contar(c, "SELECT count(*) FROM tbp.flyway_schema_history WHERE success AND version IS NOT NULL"),
+                    "V1 a V15 (secuencia eléctrica)");
             assertEquals(0, contar(c, "SELECT count(*) FROM tbp.flyway_schema_history WHERE NOT success"));
             assertEquals(0, restosDeTiming(c));
             for (String tabla : TABLAS_PLANNER) {

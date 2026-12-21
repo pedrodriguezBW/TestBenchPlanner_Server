@@ -1,0 +1,21 @@
+import type { PasoEE } from '../../api/tipos';
+
+// Fechas civiles de la planificación. UTC solo evita conversiones a la zona del navegador.
+export const instante = (inicio: string) => Date.parse(inicio + 'Z') / 1000;
+export const fecha = (s: number) => Number.isFinite(s) && Math.abs(s) < 253402300800 ? new Date(s * 1000).toISOString().slice(0, 19) : '';
+export const fin = (p: PasoEE) => instante(p.inicio) + p.segundos;
+export const precio = (s: number, tarifa: number) => s * tarifa / 3600;
+export const pausa = (lista: PasoEE[], i: number) => i ? instante(lista[i].inicio) - fin(lista[i - 1]) : 0;
+
+// Mantiene los huecos entre posiciones al mover, cambiar duración o editar un inicio.
+export function ordenar(lista: PasoEE[], desde: number, cambio: Partial<PasoEE>, mover = desde) {
+  const copia = lista.slice();
+  copia[desde] = { ...lista[desde], ...cambio };
+  [copia[desde], copia[mover]] = [copia[mover], copia[desde]];
+  const base = Math.min(desde, mover);
+  copia[base] = { ...copia[base], inicio: cambio.inicio ?? lista[base].inicio };
+  for (let i = base + 1; i < lista.length; i++) {
+    copia[i] = { ...copia[i], inicio: fecha(fin(copia[i - 1]) + Math.max(0, pausa(lista, i))) };
+  }
+  return copia;
+}

@@ -41,6 +41,7 @@ public class ServicioHorarios {
     /** Días como máximo en la rejilla de medias horas de la vista previa. */
     static final int DIAS_REJILLA = 1000;
 
+    private final com.borgwarner.tbp.aplicacion.puertos.Reloj reloj;
     private final ServicioPlanificacion planificacion;
     private final ServicioSesion sesion;
     private final ServicioListas listas;
@@ -48,7 +49,8 @@ public class ServicioHorarios {
     private final AlmacenTiposEquipo tipos;
 
     public ServicioHorarios(ServicioPlanificacion planificacion, ServicioSesion sesion, ServicioListas listas, AlmacenHorarios horarios,
-                            AlmacenTiposEquipo tipos) {
+                            AlmacenTiposEquipo tipos, com.borgwarner.tbp.aplicacion.puertos.Reloj reloj) {
+        this.reloj = reloj;
         this.planificacion = planificacion;
         this.sesion = sesion;
         this.listas = listas;
@@ -167,11 +169,21 @@ public class ServicioHorarios {
         return horarios.editable() && !u.soloLectura() && u.esAdminOLabUser();
     }
 
+    public ObjectNode cambiarElectricos(JsonNode datos) {
+        sesion.exigirAdmin(exigirGestion());
+        horarios.guardarElectricos(datos, false);
+        return gestion();
+    }
+
     /** {editable, puedeEditar, facturacionHorasDesde, jornadas}. */
     public ObjectNode gestion() {
         exigirConsulta();
         ObjectNode salida = JsonJs.objetoVacio();
         salida.put("editable", horarios.editable());
+        if (horarios.editable()) {
+            salida.set("ee", horarios.electricos());
+            salida.put("adminEE", sesion.usuarioActual().esAdmin());
+        }
         salida.put("puedeEditar", puedeEditar(sesion.usuarioActual()));
         YearMonth desde = horarios.facturacionHorasDesde();
         if (desde == null) {
@@ -344,6 +356,32 @@ public class ServicioHorarios {
                     .put("horasFacturables", facturables)
                     .put("horasNetas", Math.round(netas * 100) / 100.0);
         }
+        if (!h.secuencia().isEmpty() && horarios.electricos().path("bancos").has(t.banco())) {
+            var ahora = reloj.ahora().atZone(Fechas.ZONA).toLocalDateTime();
+            YearMonth desde = horarios.facturacionHorasDesde();
+            var reglas = new HojaMensual.ReglasHoras(desde, v.contexto().calendario()::esLaborable, ahora);
+            var entrada = HojaMensual.entrada(t.banco(), t.ensayo(), v.plan().de(t.ensayo()), v.contexto().hoy());
+            Map<String, TipoEquipo> porClave = new HashMap<>();
+            tipos.leer().forEach(tipo -> porClave.put(tipo.clave(), tipo));
+            String equipo = "";
+            for (var banco : listas.leerCatalogos().path("benches")) {
+                if (banco.path("name").asText().equals(t.banco())) equipo = banco.path("equipmentType").asText("");
+            }
+            if (h.secuencia().stream().anyMatch(ht::fueraDeJornada))
+                avisos.add("Electrical test outside working hours. The sequence runs continuously.");
+            double acumulado = 0;
+            for (var fila : periodos) {
+                YearMonth mes = YearMonth.parse(fila.path("mes").asText());
+                if (!reglas.aplica(mes)) continue;
+                var linea = entrada == null ? null : HojaMensual.linea(entrada.conHorario(h), mes, equipo, porClave, Map.of(), reglas);
+                double horas = linea == null ? 0 : linea.horasNetas();
+                ((ObjectNode) fila).put("horas", horas).put("horasNetas", horas)
+                        .put("horasFacturables", horas).put("coste", linea == null ? 0d : linea.coste());
+                acumulado += horas;
+            }
+            salida.put("horasFacturables", acumulado).put("paradaDiasIgnorada", true)
+                    .put("inicioFacturable", h.secuencia().get(0).inicio());
+        }
         ArrayNode paradas = salida.putArray("paradas");
         for (HorasTrabajo.Tramo tramo : ht.paradas()) {
             paradas.addObject().put("inicio", HorarioEnsayo.fechaHora(tramo.inicio())).put("fin", HorarioEnsayo.fechaHora(tramo.fin()))
@@ -387,6 +425,8 @@ public class ServicioHorarios {
             throw new ReglaNoCumplida("Falta el horario.");
         }
         HorarioEnsayo h = HorarioEnsayo.desdeJson(datos).validar(t.inicio(), t.fin());
+        if (!h.secuencia().isEmpty() && !horarios.electricos().path("bancos").has(t.banco()))
+            throw new ReglaNoCumplida("La secuencia solo está disponible en bancos EE de EMC-EE-STC");
         AlmacenHorarios.Guardado g = horarios.guardar(id, h, cuerpo.get("anterior"));
         return json(t, g, bancosPorPiezas().contains(t.banco()));
     }

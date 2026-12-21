@@ -48,6 +48,7 @@ import java.util.Set;
 @Service
 public class ServicioFacturacion {
 
+    private final com.borgwarner.tbp.aplicacion.puertos.Reloj reloj;
     private final ServicioPlanificacion planificacion;
     private final ServicioSesion sesion;
     private final ServicioListas listas;
@@ -55,7 +56,8 @@ public class ServicioFacturacion {
     private final AlmacenHorarios horarios;
 
     public ServicioFacturacion(ServicioPlanificacion planificacion, ServicioSesion sesion, ServicioListas listas,
-                               AlmacenTiposEquipo almacen, AlmacenHorarios horarios) {
+                               AlmacenTiposEquipo almacen, AlmacenHorarios horarios, com.borgwarner.tbp.aplicacion.puertos.Reloj reloj) {
+        this.reloj = reloj;
         this.planificacion = planificacion;
         this.sesion = sesion;
         this.listas = listas;
@@ -267,6 +269,7 @@ public class ServicioFacturacion {
         HojaMensual.ReglasHoras reglas = reglasHoras(v);
         // Horarios guardados (Working Hours), solo si este mes se factura por horas (D60).
         Map<String, AlmacenHorarios.Guardado> guardados = reglas != null && reglas.aplica(mes) ? horarios.todos() : Map.of();
+        var electricos = guardados.isEmpty() ? null : horarios.electricos().path("bancos");
         List<HojaMensual.Entrada> entradas = new ArrayList<>();
         for (String banco : v.planificacion().bancos()) {
             if (area != null && !area.equals(v.planificacion().configuracion().area(banco))) {
@@ -276,7 +279,7 @@ public class ServicioFacturacion {
                 HojaMensual.Entrada en = HojaMensual.entrada(banco, e, v.plan().de(e), v.contexto().hoy());
                 if (en != null) {
                     AlmacenHorarios.Guardado g = guardados.get(e.id());
-                    entradas.add(g == null ? en : en.conHorario(g.horario()));
+                    entradas.add(g == null ? en : en.conHorario(electricos.has(banco) ? g.horario() : g.horario().sinSecuencia()));
                 }
             }
         }
@@ -289,7 +292,7 @@ public class ServicioFacturacion {
             return null;
         }
         YearMonth desde = horarios.facturacionHorasDesde();
-        return desde == null ? null : new HojaMensual.ReglasHoras(desde, v.contexto().calendario()::esLaborable);
+        return desde == null ? null : new HojaMensual.ReglasHoras(desde, v.contexto().calendario()::esLaborable, reloj.ahora().atZone(com.borgwarner.tbp.dominio.calendario.Fechas.ZONA).toLocalDateTime());
     }
 
     /** Primer mes de facturación por horas (null = ninguno o no es PostgreSQL). */

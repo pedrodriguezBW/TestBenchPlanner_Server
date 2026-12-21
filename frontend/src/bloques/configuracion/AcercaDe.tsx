@@ -31,6 +31,7 @@ export function AcercaDe({ version }: { version: string }) {
         <h3>Changelog</h3>
         <h4>Sin publicar</h4>
         <ul className="chg">
+          <li><strong>Working Hours.</strong> Catálogo eléctrico, tarifas por banco y secuencias EE con facturación proporcional al tiempo transcurrido.</li>
           <li><strong>Retirada de SharePoint.</strong> El servidor trabaja con PostgreSQL y las pruebas usan datos sintéticos versionados.</li>
         </ul>
         <h4>v6.0.0</h4>

@@ -105,3 +105,11 @@ y `GET /hoja/exportar?mes=…&formato=excel|html&niveles=…`. `niveles` es opci
 ## Tests by person (D61)
 
 Billing › 👥 Tests by person: registro del año con el formato de la hoja INPUTS_2026 del Excel (una fila por tarea y mes de facturación), solo consulta. Cada persona se filtra por su Requester y ve los ensayos, proyectos, horas, orden y coste. La hoja mensual tiene además el campo de fila **Requester** entre Billing Order y Planta.
+
+### Ensayos eléctricos con secuencia
+
+En los bancos EE de EMC-EE-STC, desde el primer periodo por horas, una secuencia
+registrada sustituye el cómputo convencional. Monthly Sheet, Tests by person y
+las exportaciones usan la misma línea por reserva y periodo. El coste por hora
+mostrado es el cociente entre el importe devengado y sus horas, que puede incluir
+precios manuales. Véase [Working Hours](15-horario-de-ensayos.md#secuencias-eléctricas-de-ee).

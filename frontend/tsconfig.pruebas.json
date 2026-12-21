@@ -17,6 +17,7 @@
     "src/bloques/configuracion/nombresProyecto.ts",
     "src/utilidades/buscarProyectos.ts",
     "src/bloques/configuracion/filtrosHorarios.ts",
+    "src/bloques/configuracion/secuencia.ts",
     "src/api/tipos.ts"
   ]
 }

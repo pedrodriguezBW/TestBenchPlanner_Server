@@ -13,11 +13,12 @@ const enc = encodeURIComponent;
 export function horarioParaGuardar(h: Horario): Horario {
   return {
     jornada: h.jornada, turno: h.jornada === 8 && h.turno === 'tarde' ? 'tarde' : null, horaInicio: h.horaInicio, horaFin: h.horaFin, finDeSemana: h.finDeSemana,
-    setupHoras: h.setupHoras, paradas: h.paradas, nota: h.nota,
+    secuencia: h.secuencia, setupHoras: h.setupHoras, paradas: h.paradas, nota: h.nota,
   };
 }
 
 export const apiHorarios = {
+  guardarEE: (datos: import("./tipos").CatalogoEE) => peticion<GestionHorarios>("PUT", "/api/v1/horarios/catalogo/electrico", datos),
   gestion: () => peticion<GestionHorarios>('GET', '/api/v1/horarios/gestion'),
   banco: (banco: string) => peticion<{ banco: string; editable: boolean; porPiezas: boolean; ensayos: EnsayoHorario[] }>(
     'GET', `/api/v1/horarios?banco=${enc(banco)}`),

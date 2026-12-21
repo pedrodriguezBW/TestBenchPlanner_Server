@@ -99,7 +99,7 @@ búsquedas, navegación y consultas siguen disponibles en todas las pantallas.
 
 - Facturación (sección «Billing», H6): Monthly sheet y Configuration (Admin); columnas
 Pieces (antes Setup (h); D60), HV y Product Line en cada banco; horario por ensayo y facturación por horas
-con PostgreSQL en `docs/15-horario-de-ensayos.md`; «Equipment Type» en Test Benches y «Billing order»
+con PostgreSQL, incluido el catálogo y las secuencias eléctricas de EE, en [Working Hours](docs/15-horario-de-ensayos.md); «Equipment Type» en Test Benches y «Billing order»
 en Projects. Ver `docs/07-facturacion.md`. (Texto anterior, H5:) columna «Billing» y ficha «Billing Data» en cada banco y en
 los cerrados; sección opcional en la ventana de cierre (el cierre no depende de
 los datos económicos); eliminar periodos; columnas «Billing order» en Projects y

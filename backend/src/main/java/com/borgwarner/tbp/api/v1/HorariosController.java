@@ -32,6 +32,11 @@ public class HorariosController {
         this.servicio = servicio;
     }
 
+    @PutMapping("/catalogo/electrico")
+    public ObjectNode cambiarElectricos(@RequestBody JsonNode datos) {
+        return servicio.cambiarElectricos(datos);
+    }
+
     @GetMapping("/gestion")
     public ObjectNode gestion() {
         return servicio.gestion();

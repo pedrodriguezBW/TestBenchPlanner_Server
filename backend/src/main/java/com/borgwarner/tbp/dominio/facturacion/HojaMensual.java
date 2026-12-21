@@ -110,7 +110,10 @@ public final class HojaMensual {
      * Facturación por horas (D60): se aplica a los meses desde «desde» (incluido),
      * con el calendario común (laborable = ni fin de semana ni festivo).
      */
-    public record ReglasHoras(YearMonth desde, java.util.function.Predicate<LocalDate> laborable) {
+    public record ReglasHoras(YearMonth desde, java.util.function.Predicate<LocalDate> laborable, java.time.LocalDateTime ahora) {
+        public ReglasHoras(YearMonth desde, java.util.function.Predicate<LocalDate> laborable) {
+            this(desde, laborable, java.time.LocalDateTime.MAX);
+        }
         public boolean aplica(YearMonth mes) {
             return desde != null && !mes.isBefore(desde);
         }
@@ -322,7 +325,17 @@ public final class HojaMensual {
         double netas;
         double setup;
         java.time.LocalDateTime inicioFacturable = null;
-        if (porHoras) {
+        boolean electrico = reglas != null && reglas.aplica(mes) && !en.horarioEfectivo().secuencia().isEmpty();
+        Secuencia.Total totalEE = null;
+        if (electrico) {
+            piezas = false;
+            porHoras = true;
+            totalEE = Secuencia.total(en.horarioEfectivo().secuencia(), mes, reglas.ahora(),
+                    PLANTA_SIN_COSTE.equals(en.productLine()) || proyectoCero(en.proyecto()));
+            netas = totalEE.horas();
+            setup = 0;
+            inicioFacturable = totalEE.primero();
+        } else if (porHoras) {
             HorarioEnsayo horario = en.horarioEfectivo();
             HorasTrabajo ht = new HorasTrabajo(horario, en.inicio(), en.fin(), en.finDeSemana(), reglas.laborable());
             double horasMes = ht.horasFacturables(HorasTrabajo.inicioPeriodo(mes), HorasTrabajo.finPeriodo(mes));
@@ -350,7 +363,9 @@ public final class HojaMensual {
             boolean empiezaEnElPeriodo = periodoDe(en.inicio()).equals(mes);
             setup = empiezaEnElPeriodo && en.setup() != null ? en.setup() : 0;
         }
-        if (et.isEmpty()) {
+        if (electrico) {
+            if (et.isEmpty()) et = "Electrical";
+        } else if (et.isEmpty()) {
             faltas.add("El banco " + en.banco() + " no tiene Equipment Type");
         } else if (tipo == null) {
             faltas.add("El Equipment Type «" + et + "» no está configurado para " + mes.getYear());
@@ -358,13 +373,15 @@ public final class HojaMensual {
         if (tipo != null && tipo.regla() == Regla.NOT_BILLABLE) {
             return null;
         }
-        double cantidad = piezas ? setup : r2(netas + setup);
+        double cantidad = electrico ? netas : piezas ? setup : r2(netas + setup);
         if (cantidad == 0) {
             return null;
         }
         boolean stc = PLANTA_SIN_COSTE.equals(en.productLine());
         Double tarifa = null;
-        if (stc) {
+        if (electrico) {
+            tarifa = totalEE.coste() / cantidad;
+        } else if (stc) {
             tarifa = 0.0;
         } else if (en.hv().isEmpty()) {
             faltas.add("Falta indicar HV en la tarea");
@@ -385,11 +402,13 @@ public final class HojaMensual {
             avisos.add("Sin Responsible");
         }
         Double coste = null;
-        if (faltas.isEmpty() && tipo != null && tarifa != null) {
+        if (electrico) {
+            coste = totalEE.coste();
+        } else if (faltas.isEmpty() && tipo != null && tarifa != null) {
             coste = proyectoCero(en.proyecto()) ? 0.0 : tipo.regla().coste(cantidad, tarifa);
         }
         return new Linea(en, a, b.minusDays(1), orden, tipo != null ? tipo.titulo() : et, tipo != null && !tipo.grupo().isEmpty() ? tipo.grupo() : SIN_TIPO,
-                tipo != null ? tipo.unidad() : TipoEquipo.HORAS, tipo != null ? tipo.regla().name() : "",
+                !electrico && tipo != null ? tipo.unidad() : TipoEquipo.HORAS, electrico ? "ELECTRICAL" : tipo != null ? tipo.regla().name() : "",
                 netas, setup, cantidad, tarifa, coste, List.copyOf(faltas), List.copyOf(avisos), porHoras ? POR_HORAS : POR_DIAS,
                 inicioFacturable);
     }

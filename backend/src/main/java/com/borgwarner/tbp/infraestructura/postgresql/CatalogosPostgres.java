@@ -502,6 +502,15 @@ public class CatalogosPostgres implements AlmacenCatalogos {
                 }
                 bancos.add(f);
             }
+            // La reconciliación por nombre borraría la fila y la tarifa del banco renombrado.
+            catalogos.path("renombradosEE").fields().forEachRemaining(e -> {
+                String nuevo = e.getValue().asText();
+                if (bancos.stream().anyMatch(b -> nuevo.equals(b.get("nombre")))
+                        && bd.jdbc().update("UPDATE banco SET nombre=? WHERE nombre=? AND area='EMC-EE-STC' AND group_key='ee_xrl'",
+                        nuevo, e.getKey()) > 0) {
+                    Auditoria.anotar(bd, actor, "banco", nuevo, Auditoria.MODIFICACION, e.getKey(), nuevo);
+                }
+            });
             resultado.set("benches", Reconciliador.reconciliar(bd, "banco", "nombre",
                     List.of("group_key", "group_name", "dot", "org", "seq", "tipo_equipo", "area"), bancos, true, "banco", actor, null).json());
 

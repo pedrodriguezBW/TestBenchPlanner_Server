@@ -306,6 +306,15 @@ public final class HorasTrabajo {
     }
 
     /** Estado de cada media hora de un día ({@link #FRANJAS_DIA} caracteres). */
+    public boolean fueraDeJornada(Secuencia p) {
+        long a = java.time.Duration.between(primerDia.atStartOfDay(), p.desde()).getSeconds();
+        if (a < 0) return true;
+        for (long i = a / 1800; i * 1800 < a + p.segundos(); i++) {
+            if (i < primera || i >= ultima || !enTurno[(int) i]) return true;
+        }
+        return false;
+    }
+
     public String franjasDelDia(LocalDate dia) {
         StringBuilder sb = new StringBuilder(FRANJAS_DIA);
         long base = ChronoUnit.DAYS.between(primerDia, dia) * FRANJAS_DIA;

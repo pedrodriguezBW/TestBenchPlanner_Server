@@ -1,3 +1,4 @@
+import { CatalogoElectrico, SecuenciaElectrica } from './Electrico';
 import { Icono } from '../../componentes/Icono';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
@@ -80,7 +81,7 @@ const numero = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en-GB'
 
 /** Horario sin los campos calculados de la respuesta. */
 const limpio = (h: Horario): Horario => ({ jornada: h.jornada, turno: deTarde(h) ? 'tarde' : null, horaInicio: h.horaInicio, horaFin: h.horaFin, finDeSemana: h.finDeSemana,
-  setupHoras: h.setupHoras, paradas: h.paradas, nota: h.nota });
+  secuencia: h.secuencia, setupHoras: h.setupHoras, paradas: h.paradas, nota: h.nota });
 
 export function HorarioEnsayos() {
   const { vista, soloLectura, mostrarMensaje } = usePlanificador();
@@ -198,7 +199,7 @@ export function HorarioEnsayos() {
   const guardar = () => { if (actual && borrador) void aplicar(() => apiHorarios.guardar(actual.id, borrador, actual.version)); };
   const restablecer = () => {
     if (!actual) return;
-    if (!window.confirm('Reset this test and discard any unsaved changes? The default is 24 h, weekends as the test, and no stops.')) return;
+    if (!window.confirm(actual.horario.secuencia?.length ? 'Reset all working hours, delete the electrical sequence and restore conventional billing?' : 'Reset this test and discard any unsaved changes? The default is 24 h, weekends as the test, and no stops.')) return;
     void aplicar(() => apiHorarios.restablecer(actual.id, actual.version));
   };
   const descartar = () => setEdicion(null);
@@ -206,6 +207,7 @@ export function HorarioEnsayos() {
   // Qué partes del horario tienen cambios sin guardar (para la barra de acciones).
   const partes: string[] = [];
   if (edicion && borrador && guardadoLimpio) {
+    if (JSON.stringify(borrador.secuencia ?? []) !== JSON.stringify(guardadoLimpio.secuencia ?? [])) partes.push('electrical sequence');
     const ajustes = (h: Horario) => JSON.stringify([h.jornada, deTarde(h), h.horaInicio, h.horaFin, h.finDeSemana, h.setupHoras, h.nota]);
     if (ajustes(borrador) !== ajustes(guardadoLimpio)) partes.push('settings');
     const conFranjas = (h: Horario) => h.paradas.some((p) => p.metodo === 'franjas');
@@ -225,6 +227,7 @@ export function HorarioEnsayos() {
         {puedeEditar ? '' : ' Only an Admin or a Lab User can change the working hours.'}
         {gestion.facturacionHorasDesde ? <> Billing uses these hours from <b>{gestion.facturacionHorasDesde}</b>.</> : ' Hour-based billing is not enabled yet (Billing \u203a Configuration).'}
       </div>
+      {gestion.adminEE && gestion.ee && puedeEditar && <CatalogoElectrico key={gestion.ee.version} datos={gestion.ee} guardar={setGestion} />}
       <div className="tools" style={{ marginBottom: 10 }}>
         <label htmlFor="horario-area">Area</label>
         <select id="horario-area" style={estiloSelect} value={seleccion.area} disabled={ocupado || !catalogo.length}
@@ -290,6 +293,10 @@ export function HorarioEnsayos() {
           {!actual || !borrador
             ? <div className="card"><div className="empty">Choose a test.</div></div>
             : <>
+                {gestion.ee?.bancos[banco] && actual.inicio && actual.fin &&
+                  <SecuenciaElectrica key={actual.id + '-' + gestion.ee.version} ee={gestion.ee} banco={banco}
+                    inicio={actual.inicio + 'T' + (borrador.horaInicio ?? (deTarde(borrador) ? '14:00' : borrador.jornada === 24 ? '00:00' : '06:00'))}
+                    lista={borrador.secuencia ?? []} editable={puedeEditar && !ocupado} cambiar={secuencia => cambiar({ secuencia })} />}
                 <Editor ensayo={actual} horario={borrador} previa={previa} errorPrevia={errorPrevia} editable={puedeEditar && !ocupado}
                   cambiadoAjustes={partes.includes('settings')} cambiadoParadas={partes.includes('stops')} onCambio={cambiar} />
               </>}
@@ -334,7 +341,7 @@ function BarraAcciones({ ensayo, editable, ocupado, partes, bloqueado, onGuardar
       {editable || pendiente ? (
         <div className="ha-botones">
           <button className="btn" id="horario-guardar" disabled={!editable || !pendiente || bloqueado} onClick={onGuardar}
-            title="Saves the settings, the stops and the half-hour grid of this test"><Icono nombre="check" /> Save all changes</button>
+            title="Save the full schedule, including any electrical sequence"><Icono nombre="check" /> Save all changes</button>
           <button className="btn ghost" disabled={ocupado || !pendiente} onClick={onDescartar}
             title="Undo every unsaved change of this test (settings, stops and grid)">Discard all changes</button>
           <button className="btn ghost" id="horario-restablecer" disabled={!editable || !ensayo.guardado} onClick={onRestablecer}
@@ -422,6 +429,7 @@ function Editor({ ensayo, horario, previa, errorPrevia, editable, cambiadoAjuste
 }
 
 function PrevisionHoras({ previa, error, sinFechas }: { previa: VistaPreviaHorario | null; error: string | null; sinFechas: boolean }) {
+  const electrico = previa?.periodos.some(fila => fila.coste !== undefined);
   return (
     <div className="card" id="horario-previa">
       <h3 style={{ marginTop: 0 }}>Billing preview</h3>
@@ -433,22 +441,22 @@ function PrevisionHoras({ previa, error, sinFechas }: { previa: VistaPreviaHorar
           <div className="horario-resumen">
             <span>Test: <b>{textoFecha(previa.inicio)}</b> &rarr; <b>{textoFecha(previa.fin)}</b></span>
             <span>Billable from: <b>{textoFecha(previa.inicioFacturable)}</b></span>
-            {previa.horasTurno !== undefined && <span>Working hours: <b>{numero(previa.horasTurno)}</b></span>}
+            {!electrico && previa.horasTurno !== undefined && <span>Working hours: <b>{numero(previa.horasTurno)}</b></span>}
             <span>Billable hours: <b>{numero(previa.horasFacturables)}</b></span>
-            <span>Setup: <b>{numero(previa.horasSetup)} h</b></span>
-            <span>Stopped (in shift): <b>{numero(previa.horasParadas)} h</b></span>
+            {!electrico && <span>Setup: <b>{numero(previa.horasSetup)} h</b></span>}
+            {!electrico && <span>Stopped (in shift): <b>{numero(previa.horasParadas)} h</b></span>}
           </div>
           <table className="lst" style={{ marginTop: 8 }}>
             <thead><tr>
               <th>Billing month</th><th>Period</th>
               <th title="Hours the test works according to its schedule (workday, weekends, start and end), before deducting setup and stops">Hours</th>
               <th title="Setup and stops (in shift) deducted in this period">Deducted</th>
-              <th title="Hours billed: Hours minus setup and stops">Net hours</th>
+              <th title="Hours billed: Hours minus setup and stops">Net hours</th>{electrico && <th>Cost €</th>}
             </tr></thead>
             <tbody>{previa.periodos.map((p) => (
               <tr key={p.mes}><td>{p.mes}</td><td>{fmt(p.desde)} &ndash; {fmt(p.hasta)}</td><td>{numero(p.horas)}</td>
                 <td style={{ color: 'var(--muted)' }}>{p.horas - p.horasNetas > 0 ? `\u2212${numero(p.horas - p.horasNetas)}` : '0'}</td>
-                <td><b>{numero(p.horasNetas)}</b></td></tr>
+                <td><b>{numero(p.horasNetas)}</b></td>{electrico && <td>{p.coste?.toFixed(2) ?? '—'}</td>}</tr>
             ))}</tbody>
           </table>
           {previa.paradaDias > 0 && !previa.paradaDiasIgnorada && (

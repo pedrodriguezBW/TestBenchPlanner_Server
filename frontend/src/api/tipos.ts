@@ -462,6 +462,7 @@ export interface ParadaHorario {
 
 /** Horario de un ensayo (null = valor por defecto). */
 export interface Horario {
+  secuencia?: PasoEE[];
   jornada: 24 | 8 | 16;
   /** Con jornada de 8 h: 'tarde' (14:00–22:00) o null (mañana, 06:00–14:00). Opcional para servidores sin V5. */
   turno?: 'manana' | 'tarde' | null;
@@ -505,6 +506,8 @@ export interface EnsayoHorario {
 }
 
 export interface GestionHorarios {
+  ee?: CatalogoEE;
+  adminEE?: boolean;
   editable: boolean;
   puedeEditar: boolean;
   facturacionHorasDesde: string | null;
@@ -536,9 +539,18 @@ export interface VistaPreviaHorario {
   paradaDiasIgnorada: boolean;
   avisos: string[];
   /** horas: de trabajo según el horario (sin descontar); horasNetas: las que se facturan. */
-  periodos: { mes: string; desde: string; hasta: string; horas: number; horasFacturables?: number; horasNetas: number }[];
+  periodos: { mes: string; desde: string; hasta: string; horas: number; horasFacturables?: number; horasNetas: number; coste?: number }[];
   paradas: { inicio: string; fin: string; horas: number }[];
   /** Una fila por día: 48 caracteres, uno por media hora: - fuera, n sin turno, s setup, p parada, w facturable. */
   dias: { fecha: string; franjas: string; laborable: boolean }[];
   rejillaRecortada: boolean;
+}
+
+export interface PasoEE { nombre: string; inicio: string; segundos: number; precio: number; tarifa: number }
+export interface TipoEE { nombre: string; segundos: number; precio: number | null; activo: boolean }
+export interface CatalogoEE {
+  version: number;
+  tarifa: number;
+  bancos: Record<string, { id: string; tarifa: number | null }>;
+  tipos: TipoEE[];
 }

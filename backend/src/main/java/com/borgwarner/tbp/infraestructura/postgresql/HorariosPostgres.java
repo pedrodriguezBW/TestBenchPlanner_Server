@@ -4,6 +4,7 @@ import com.borgwarner.tbp.aplicacion.puertos.AlmacenHorarios;
 import com.borgwarner.tbp.dominio.comun.JsonJs;
 import com.borgwarner.tbp.dominio.facturacion.HorarioEnsayo;
 import com.borgwarner.tbp.dominio.operaciones.ReglaNoCumplida;
+import static com.borgwarner.tbp.dominio.facturacion.Secuencia.importe;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
@@ -30,7 +31,7 @@ public class HorariosPostgres implements AlmacenHorarios {
 
     private static final String CERROJO = "horarios";
     private static final String COLUMNAS = "ensayo_id, jornada, turno, hora_inicio, hora_fin, fin_de_semana, setup_horas, "
-            + "paradas::text AS paradas, nota, modificado_por, modificado_en, version";
+            + "secuencia::text AS secuencia, paradas::text AS paradas, nota, modificado_por, modificado_en, version";
     static final int LARGO_ID = 100;
 
     private final BaseDatos bd;
@@ -59,6 +60,7 @@ public class HorariosPostgres implements AlmacenHorarios {
         }
         String paradas = rs.getString("paradas");
         datos.set("paradas", paradas == null || paradas.isBlank() ? JsonJs.mapper().createArrayNode() : JsonJs.leer(paradas));
+        datos.set("secuencia", JsonJs.leer(rs.getString("secuencia")));
         datos.put("nota", rs.getString("nota"));
         Timestamp cuando = rs.getTimestamp("modificado_en");
         return new Guardado(rs.getString("ensayo_id"), HorarioEnsayo.desdeJson(datos), rs.getLong("version"),
@@ -112,16 +114,16 @@ public class HorariosPostgres implements AlmacenHorarios {
     }
 
     private void escribir(String id, HorarioEnsayo h, String actor) {
-        bd.jdbc().update("INSERT INTO horario_ensayo (ensayo_id, jornada, turno, hora_inicio, hora_fin, fin_de_semana, setup_horas, paradas, nota, "
-                        + "modificado_por, modificado_en, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, now(), 1) "
+        bd.jdbc().update("INSERT INTO horario_ensayo (ensayo_id, jornada, turno, hora_inicio, hora_fin, fin_de_semana, setup_horas, paradas, secuencia, nota, "
+                        + "modificado_por, modificado_en, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, now(), 1) "
                         + "ON CONFLICT (ensayo_id) DO UPDATE SET jornada = EXCLUDED.jornada, turno = EXCLUDED.turno, hora_inicio = EXCLUDED.hora_inicio, "
                         + "hora_fin = EXCLUDED.hora_fin, fin_de_semana = EXCLUDED.fin_de_semana, setup_horas = EXCLUDED.setup_horas, "
-                        + "paradas = EXCLUDED.paradas, nota = EXCLUDED.nota, modificado_por = EXCLUDED.modificado_por, "
+                        + "secuencia = EXCLUDED.secuencia, paradas = EXCLUDED.paradas, nota = EXCLUDED.nota, modificado_por = EXCLUDED.modificado_por, "
                         + "modificado_en = now(), version = horario_ensayo.version + 1",
                 id, h.jornada(), h.turno(), h.horaInicio() == null ? null : HorarioEnsayo.hora(h.horaInicio()),
                 h.horaFin() == null ? null : HorarioEnsayo.hora(h.horaFin()), h.finDeSemana(),
                 h.setupHoras() == null ? null : java.math.BigDecimal.valueOf(h.setupHoras()),
-                JsonJs.escribir(h.paradasJson()), h.nota(), actor);
+                JsonJs.escribir(h.paradasJson()), JsonJs.escribir(JsonJs.mapper().valueToTree(h.secuencia())), h.nota(), actor);
     }
 
     @Override
@@ -190,6 +192,66 @@ public class HorariosPostgres implements AlmacenHorarios {
             return null;
         });
         return facturacionHorasDesde();
+    }
+
+    private static ObjectNode inicial() {
+        try (var fichero = HorariosPostgres.class.getResourceAsStream("/electricos.json")) {
+            return JsonJs.leerObjeto(new String(fichero.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final String EE = "area='EMC-EE-STC' AND group_key='ee_xrl'";
+
+    @Override
+    public ObjectNode electricos() {
+        var filas = bd.jdbc().queryForList("SELECT valor FROM configuracion_app WHERE clave='ElectricalTests'", String.class);
+        ObjectNode datos = filas.isEmpty() ? inicial() : JsonJs.leerObjeto(filas.get(0));
+        ObjectNode bancos = datos.putObject("bancos");
+        bd.jdbc().query("SELECT id,nombre,tarifa_ee FROM banco WHERE " + EE + " ORDER BY nombre", (ResultSet rs) -> {
+            while (rs.next()) bancos.putObject(rs.getString("nombre")).put("id", rs.getString("id"))
+                    .put("tarifa", rs.getBigDecimal("tarifa_ee"));
+            return null;
+        });
+        return datos;
+    }
+
+    @Override
+    public void guardarElectricos(JsonNode datos, boolean restaurando) {
+        bd.enTransaccion(() -> {
+            bd.bloquear(CERROJO);
+            ObjectNode previo = electricos();
+            if (!restaurando && datos.path("version").asLong() != previo.path("version").asLong())
+                throw new ReglaNoCumplida("Se ha modificado el catálogo eléctrico. Vuelve a cargarlo.");
+            if (!importe(datos.get("tarifa")) || !datos.path("tipos").isArray() || !datos.path("bancos").isObject())
+                throw new ReglaNoCumplida("Catálogo eléctrico incorrecto");
+            for (var t : datos.get("tipos")) {
+                if (t.path("nombre").asText("").isBlank() || t.path("nombre").asText().length() > 200
+                        || !t.path("activo").isBoolean() || !t.path("segundos").isIntegralNumber()
+                        || t.path("segundos").asLong() < 1 || t.path("segundos").asLong() > 316224000
+                        || t.hasNonNull("precio") && !importe(t.get("precio")))
+                    throw new ReglaNoCumplida("Revisa nombre, duración, precio y estado del catálogo eléctrico");
+            }
+            datos.get("bancos").fields().forEachRemaining(e -> {
+                var banco = e.getValue();
+                var actual = previo.path("bancos").path(e.getKey());
+                if (actual.isMissingNode() && restaurando) return;
+                if (actual.isMissingNode() || !restaurando && !actual.path("id").equals(banco.path("id"))
+                        || banco.hasNonNull("tarifa") && !importe(banco.get("tarifa")))
+                    throw new ReglaNoCumplida("Revisa la tarifa y el banco eléctrico");
+                if (bd.jdbc().update("UPDATE banco SET tarifa_ee=? WHERE id=? AND " + EE,
+                        banco.hasNonNull("tarifa") ? banco.get("tarifa").decimalValue() : null, actual.path("id").asLong()) != 1)
+                    throw new ReglaNoCumplida("El banco ha cambiado");
+            });
+            ObjectNode nuevo = JsonJs.objetoVacio().put("version", previo.path("version").asLong()+1);
+            nuevo.set("tarifa", datos.get("tarifa"));
+            nuevo.set("tipos", datos.get("tipos"));
+            bd.jdbc().update("INSERT INTO configuracion_app (clave,valor) VALUES ('ElectricalTests',?) ON CONFLICT (clave) DO UPDATE SET valor=EXCLUDED.valor", JsonJs.escribir(nuevo));
+            Auditoria.anotar(bd, bd.actor(), "configuracion_app", "ElectricalTests", Auditoria.MODIFICACION,
+                    JsonJs.escribir(previo), JsonJs.escribir(electricos()));
+            return null;
+        });
     }
 
     // ---- copia de seguridad ---------------------------------------------------------------

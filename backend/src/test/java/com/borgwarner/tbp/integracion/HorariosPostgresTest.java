@@ -244,4 +244,82 @@ class HorariosPostgresTest {
         assertEquals(200, ninguno.statusCode(), ninguno.body());
         assertTrue(JsonJs.leer(ninguno.body()).path("facturacionHorasDesde").isNull());
     }
+
+    @Test
+    void catalogoYRegistroElectrico() throws IOException {
+        var admin = dentro(ADMIN);
+        var lab = dentro(LAB);
+        var e = ensayoConFechas(lab);
+        String url = "/api/v1/horarios/" + e.path("id").asText();
+        var c = cuerpo(e,0);
+        ((ObjectNode)c.get("horario")).putArray("secuencia").addObject().put("nombre","Corto")
+                .put("inicio", e.path("inicio").asText()+"T01:00").put("segundos",603).put("precio",10.72).put("tarifa",64);
+        assertEquals(422,lab.json("PUT",url,c).statusCode());
+        var alta = admin.json("POST","/api/v1/areas",JsonJs.objetoVacio().put("name","EMC-EE - STC").put("organization","STC"));
+        assertEquals(200,alta.statusCode(),alta.body());
+        bd.jdbc().update("UPDATE banco SET area='EMC-EE-STC', org='STC', group_key='ee_xrl', tipo_equipo=null WHERE nombre='MD2'");
+        var ee = admin.leer("/api/v1/horarios/gestion").get("ee");
+        assertEquals(25,ee.path("tipos").size());
+        int segundos = 0;
+        for(var t : ee.get("tipos")) segundos += t.get("segundos").asInt();
+        assertEquals(299571, segundos);
+        String ruta = "/api/v1/horarios/catalogo/electrico";
+        assertEquals(403,lab.json("PUT",ruta,ee).statusCode());
+        ((ObjectNode)ee.path("bancos").get("MD2")).put("tarifa",44);
+        var respuesta = admin.json("PUT",ruta,ee);
+        assertEquals(200,respuesta.statusCode(),respuesta.body());
+        assertEquals(422,admin.json("PUT",ruta,ee).statusCode());
+        var guardado = lab.json("PUT",url,c);
+        assertEquals(200,guardado.statusCode(),guardado.body());
+        assertEquals(603,ensayoConFechas(lab).at("/horario/secuencia/0/segundos").asInt());
+        assertTrue(lab.json("POST",url+"/vista-previa",c).body().contains("outside working hours"));
+
+        assertEquals(200, admin.json("PUT", "/api/v1/facturacion/horas-desde",
+                JsonJs.objetoVacio().put("mes", "2026-11")).statusCode());
+        var previa = JsonJs.leer(lab.json("POST", url + "/vista-previa", c).body());
+        assertEquals(10.72, previa.at("/periodos/0/coste").asDouble(), 0.00001);
+        for (String vista : java.util.List.of("hoja?mes=2026-11", "registro?anio=2026")) {
+            int coincidencias = 0;
+            for (var linea : lab.leer("/api/v1/facturacion/" + vista).get("lineas")) {
+                if (!linea.path("ensayoId").equals(e.get("id"))) continue;
+                coincidencias++;
+                assertEquals(10.72, linea.path("coste").asDouble(), 0.00001);
+                assertEquals(603d/3600, linea.path("horasNetas").asDouble(), 0.00001);
+            }
+            assertEquals(1, coincidencias);
+        }
+        String exportar = "/api/v1/facturacion/hoja/exportar?mes=2026-11&formato=";
+        var html = java.util.Base64.getDecoder().decode(lab.leer(exportar + "html").get("b64").asText());
+        assertTrue(new String(html, java.nio.charset.StandardCharsets.UTF_8).contains("10,72"));
+        var excel = java.util.Base64.getDecoder().decode(lab.leer(exportar + "excel").get("b64").asText());
+        boolean encontrado = false;
+        try (var zip = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(excel))) {
+            for (var archivo = zip.getNextEntry(); archivo != null; archivo = zip.getNextEntry()) {
+                if (archivo.getName().startsWith("xl/worksheets/")) {
+                    String xml = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    encontrado |= xml.contains("<v>10.72</v>");
+                }
+            }
+        }
+        assertTrue(encontrado, "Falta el importe eléctrico en Excel");
+        ObjectNode edicion = admin.leer("/api/v1/horarios/gestion").get("ee").deepCopy();
+        edicion.put("tarifa", 82);
+        ((ObjectNode) edicion.at("/tipos/0")).put("activo", false).put("precio", 900);
+        assertEquals(200, admin.json("PUT", ruta, edicion).statusCode());
+        var copia = admin.leer("/api/v1/exportaciones/copia");
+        assertEquals(44,copia.at("/electricalTests/bancos/MD2/tarifa").asInt());
+        assertEquals(10.72, copia.path("workingHours").path(e.path("id").asText()).at("/secuencia/0/precio").asDouble());
+        assertEquals(603,copia.path("workingHours").path(e.path("id").asText()).at("/secuencia/0/segundos").asInt());
+        ObjectNode cat = lab.leer("/api/v1/catalogos").deepCopy();
+        for (var b : cat.path("benches")) {
+            if ("MD2".equals(b.path("name").asText())) ((ObjectNode)b).put("name","MD2-EE");
+        }
+        cat.remove("projectOrders");
+        cat.putObject("renombrados").put("MD2","MD2-EE");
+        var cambio = lab.json("PUT","/api/v1/configuracion/bancos",cat);
+        assertEquals(200,cambio.statusCode(),cambio.body());
+        var tras = lab.leer("/api/v1/horarios/gestion").at("/ee/bancos/MD2-EE");
+        assertEquals(44,tras.path("tarifa").asInt());
+        assertEquals(ee.at("/bancos/MD2/id"),tras.path("id"));
+    }
 }

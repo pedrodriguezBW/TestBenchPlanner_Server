@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { apiHorarios } from '../../api/horarios';
+import type { CatalogoEE, GestionHorarios, PasoEE, TipoEE } from '../../api/tipos';
+import { fecha, fin, instante, ordenar, pausa, precio } from './secuencia';
+import './electrico.css';
+
+const euros = (n: number) => Number(n.toFixed(2));
+const horas = (s: number) => Number((s / 3600).toFixed(6));
+const personalizado = { nombre: '', segundos: 3600, activo: true, precio: null };
+
+// Mantiene el texto mientras se escribe, sin devolver al campo el redondeo a segundos.
+function Numero({ etiqueta, valor, cambiar }: { etiqueta: string; valor: number; cambiar: (v: number) => void }) {
+  const [texto, escribir] = useState<string | null>(null);
+  return <input aria-label={etiqueta} type="number" min="0" step="any" value={texto ?? valor}
+    onChange={e => {
+      escribir(e.target.value);
+      if (e.target.value !== '') cambiar(Number(e.target.value));
+    }}
+    onBlur={() => escribir(null)} />;
+}
+
+export function CatalogoElectrico({ datos, guardar }: { datos: CatalogoEE; guardar: (g: GestionHorarios) => void }) {
+  const [ee, editar] = useState(datos);
+  const [error, mensaje] = useState('');
+  const [ocupado, esperar] = useState(false);
+  const tipo = (i: number, cambio: Partial<TipoEE>) =>
+    editar({ ...ee, tipos: ee.tipos.map((t, j) => i === j ? { ...t, ...cambio } : t) });
+  async function enviar() {
+    esperar(true);
+    try {
+      guardar(await apiHorarios.guardarEE(ee));
+    } catch (e) { mensaje(String(e)); }
+    finally { esperar(false); }
+  }
+  return <details className="card ee">
+    <summary>Electrical test catalogue · {ee.tipos.length}</summary>
+    <form onSubmit={e => { e.preventDefault(); void enviar(); }}>
+      <fieldset disabled={ocupado}>
+        <div className="tools">
+          <label>Default €/h <input required min="0" step="any" type="number" value={ee.tarifa}
+            onChange={e => editar({ ...ee, tarifa: Number(e.target.value) })} /></label>
+          {Object.entries(ee.bancos).map(([nombre, b]) => <label key={b.id}>{nombre} €/h <input type="number"
+            min="0" step="any" placeholder={String(ee.tarifa)} value={b.tarifa ?? ''}
+            onChange={e => editar({ ...ee, bancos: { ...ee.bancos, [nombre]: { ...b, tarifa: e.target.value === '' ? null : Number(e.target.value) } } })} /></label>)}
+        </div>
+        <p className="hint">Leave a bench rate blank to inherit the default. Blank prices use the selected bench rate. Existing sequences keep their prices.</p>
+        <div className="ee-list"><table className="lst">
+          <thead><tr><th>Test</th><th>Duration (h)</th><th>Fixed €</th><th>Default €</th><th>Active</th></tr></thead>
+          <tbody>{ee.tipos.map((t, i) => <tr key={ee.tipos.length-i}>
+            <td><input required maxLength={200} aria-label="Test name" value={t.nombre} onChange={e => tipo(i, { nombre: e.target.value })} /></td>
+            <td><input required type="number" min=".0002777" step="any" aria-label="Duration in hours" defaultValue={horas(t.segundos)}
+              onChange={e => tipo(i, { segundos: Math.round(Number(e.target.value) * 3600) })} /></td>
+            <td><input type="number" min="0" step="any" placeholder="Auto" aria-label="Fixed price" value={t.precio ?? ''}
+              onChange={e => tipo(i, { precio: e.target.value === '' ? null : Number(e.target.value) })} /></td>
+            <td>{(t.precio ?? precio(t.segundos, ee.tarifa)).toFixed(2)}</td>
+            <td><input type="checkbox" aria-label="Active" checked={t.activo} onChange={e => tipo(i, { activo: e.target.checked })} /></td>
+          </tr>)}</tbody>
+        </table></div>
+        <div className="tools">
+          <button type="button" className="btn sm" onClick={() => editar({ ...ee, tipos: [personalizado, ...ee.tipos] })}>+ Test type</button>
+          <button className="btn primary" disabled={ee === datos}>Save catalogue</button>
+          {error && <span role="alert">{error}</span>}
+        </div>
+      </fieldset>
+    </form>
+  </details>;
+}
+
+export function SecuenciaElectrica({ ee, banco, inicio, lista, editable, cambiar }: {
+  ee: CatalogoEE; banco: string; inicio: string; lista: PasoEE[]; editable: boolean; cambiar: (p: PasoEE[]) => void;
+}) {
+  const tarifa = ee.bancos[banco].tarifa ?? ee.tarifa;
+  const [indice, elegir] = useState(-1);
+  const agregar = (tipo: TipoEE | PasoEE) => {
+    const siguiente = lista.length ? fecha(fin(lista[lista.length - 1])) : inicio;
+    cambiar([...lista, { inicio: siguiente, nombre: tipo.nombre, segundos: tipo.segundos,
+      precio: tipo.precio ?? precio(tipo.segundos, tarifa), tarifa: 'tarifa' in tipo ? tipo.tarifa : tarifa }]);
+  };
+  const ultimo = lista.length && fin(lista[lista.length - 1]);
+  const primero = lista.length && instante(lista[0].inicio);
+  return <section className="card ee">
+    <h3>Electrical Test Sequence · {tarifa} €/h</h3>
+    <fieldset disabled={!editable}>
+      <div className="tools">
+        <select aria-label="Electrical test" value={indice} onChange={e => elegir(Number(e.target.value))}>
+          <option value={-1}>Custom test</option>
+          {ee.tipos.map((t,i) => t.activo && <option key={i} value={i}>{t.nombre} · {euros(t.precio ?? precio(t.segundos, tarifa))} €</option>)}
+        </select>
+        <button className="btn primary" onClick={() => agregar(ee.tipos[indice] ?? personalizado)}>+ Add test</button>
+      </div>
+      {!!lista.length && <>
+        <p className="hint">Only elapsed tests are billed. Gaps are free. Changing duration resets the price using the saved rate. Times are local to the lab.</p>
+        <div className="ee-track">{lista.map((p,i) => <span key={i} title={p.nombre + ' · ' + p.inicio + ' → ' + fecha(fin(p))}
+          style={{ left: (instante(p.inicio)-primero)*100/(ultimo-primero)+'%', width: p.segundos*100/(ultimo-primero)+'%' }} />)}</div>
+        <div className="ee-list"><table className="lst">
+          <thead><tr><th>Test</th><th>Gap (min)</th><th>Start</th><th>Hours</th><th>End</th><th>Price €</th><th>Actions</th></tr></thead>
+          <tbody>{lista.map((p,i) => {
+            const modificar = (c: Partial<PasoEE>) => cambiar(ordenar(lista,i,c));
+            return <tr key={i}>
+              <td><input aria-label="Test name" maxLength={200} value={p.nombre} onChange={e => modificar({ nombre: e.target.value })} /></td>
+              <td>{i > 0 && <Numero etiqueta="Idle minutes" valor={Number((pausa(lista,i)/60).toFixed(4))}
+                cambiar={min => modificar({ inicio: fecha(fin(lista[i-1])+Math.round(min*60)) })} />}</td>
+              <td><input aria-label="Start" type="datetime-local" step="1" value={p.inicio}
+                onChange={e => { if (e.target.value) modificar({ inicio: e.target.value }); }} /></td>
+              <td><Numero etiqueta="Hours" valor={horas(p.segundos)}
+                cambiar={h => { const segundos = Math.round(h*3600); modificar({ segundos, precio: precio(segundos,p.tarifa) }); }} /></td>
+              <td>{fecha(fin(p)).replace('T',' ')}</td>
+              <td><Numero etiqueta="Price" valor={euros(p.precio)} cambiar={v => modificar({ precio:v })} /></td>
+              <td>
+                <button className="btn ghost sm" title="Move up" disabled={!i} onClick={() => cambiar(ordenar(lista,i,{},i-1))}>↑</button>
+                <button className="btn ghost sm" title="Move down" disabled={i === lista.length-1} onClick={() => cambiar(ordenar(lista,i,{},i+1))}>↓</button>
+                <button className="btn ghost sm" title="Repeat at end" onClick={() => agregar(p)}>+</button>
+                <button className="btn ghost sm" title="Remove test" onClick={() => cambiar(lista.filter((_,j) => j !== i))}>×</button>
+              </td>
+            </tr>;
+          })}</tbody>
+        </table></div>
+        <b>Planned · {horas(lista.reduce((s,p) => s+p.segundos,0))} h · {lista.reduce((s,p) => s+p.precio,0).toFixed(2)} €</b>
+      </>}
+    </fieldset>
+  </section>;
+}

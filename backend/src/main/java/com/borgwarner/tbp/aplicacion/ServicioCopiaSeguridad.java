@@ -112,6 +112,10 @@ public class ServicioCopiaSeguridad {
             ObjectNode horas = estado.putObject("workingHours");
             guardados.forEach((id, g) -> horas.set(id, g.horario().json()));
         }
+        if (horarios.editable()) {
+            var ee = horarios.electricos();
+            if (ee.path("version").asLong() > 0 || !ee.path("bancos").isEmpty()) estado.set("electricalTests", ee);
+        }
         return estado;
     }
 
@@ -195,6 +199,7 @@ public class ServicioCopiaSeguridad {
         calendario.guardar(new Calendario(ajustes.path("year").asInt(actual.anio()),
                 ajustes.has("skipHolidays") ? ajustes.path("skipHolidays").asBoolean(true) : actual.saltarFestivos(), festivos));
 
+        if (horarios.editable() && d.has("electricalTests")) horarios.guardarElectricos(d.get("electricalTests"), true);
         // 4. Horarios de los ensayos (solo PostgreSQL y solo si la copia los trae).
         if (horarios.editable() && d.path("workingHours").isObject()) {
             Map<String, HorarioEnsayo> copiaHorarios = new LinkedHashMap<>();

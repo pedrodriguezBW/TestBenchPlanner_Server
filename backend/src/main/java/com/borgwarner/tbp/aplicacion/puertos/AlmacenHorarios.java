@@ -17,6 +17,9 @@ import java.util.Map;
  * cambios se rechazan (422).
  */
 public interface AlmacenHorarios {
+    default JsonNode electricos() { return com.borgwarner.tbp.dominio.comun.JsonJs.objetoVacio(); }
+    default void guardarElectricos(JsonNode datos, boolean restaurando) { throw new ReglaNoCumplida(NO_EDITABLE); }
+
 
     String NO_EDITABLE = "El horario de los ensayos (Working Hours) solo se puede usar con la base de datos del servidor (PostgreSQL).";
     /** Clave de «configuracion_app» con el primer mes de facturación por horas («aaaa-mm»). */

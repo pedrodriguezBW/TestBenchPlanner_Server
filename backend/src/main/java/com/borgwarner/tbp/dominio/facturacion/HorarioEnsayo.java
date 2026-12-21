@@ -32,7 +32,15 @@ import java.util.regex.Pattern;
  * @param turno       con jornada de 8 h, «manana» (por defecto, null) o «tarde»; con otras jornadas, siempre null
  */
 public record HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, String finDeSemana, Double setupHoras,
-                            List<Parada> paradas, String nota, String turno) {
+                            List<Parada> paradas, String nota, String turno, List<Secuencia> secuencia) {
+    public HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, String finDeSemana, Double setupHoras,
+                         List<Parada> paradas, String nota, String turno) {
+        this(jornada, horaInicio, horaFin, finDeSemana, setupHoras, paradas, nota, turno, List.of());
+    }
+
+    public HorarioEnsayo sinSecuencia() {
+        return new HorarioEnsayo(jornada, horaInicio, horaFin, finDeSemana, setupHoras, paradas, nota, turno);
+    }
 
     public static final String SI = "si";
     public static final String NO = "no";
@@ -150,7 +158,7 @@ public record HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, St
 
     /** El mismo horario con otras horas de setup. */
     public HorarioEnsayo conSetup(Double horas) {
-        return new HorarioEnsayo(jornada, horaInicio, horaFin, finDeSemana, horas, paradas, nota, turno);
+        return new HorarioEnsayo(jornada, horaInicio, horaFin, finDeSemana, horas, paradas, nota, turno, secuencia);
     }
 
     /** Setup efectivo: el de aquí o, si no hay, el de la columna antigua (null o negativo = 0). */
@@ -251,7 +259,7 @@ public record HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, St
             throw new ReglaNoCumplida("Las paradas tienen que ser una lista.");
         }
         return new HorarioEnsayo(jornada, hi == null ? null : minutos(hi), hf == null ? null : minutos(hf), texto(n, "finDeSemana"),
-                numero(n, "setupHoras"), paradas, texto(n, "nota"), texto(n, "turno"));
+                numero(n, "setupHoras"), paradas, texto(n, "nota"), texto(n, "turno"), Secuencia.leer(n));
     }
 
     public static ObjectNode paradaJson(Parada p) {
@@ -274,6 +282,7 @@ public record HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, St
     /** Formato de la API y de la tabla (las horas en «HH:MM», null = por defecto). */
     public ObjectNode json() {
         ObjectNode o = JsonJs.objetoVacio();
+        if (!secuencia.isEmpty()) o.set("secuencia", JsonJs.mapper().valueToTree(secuencia));
         o.put("jornada", jornada);
         if (turno == null) {
             o.putNull("turno");
@@ -337,6 +346,11 @@ public record HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, St
      * con todos los errores juntos.
      */
     public HorarioEnsayo validar(LocalDate inicio, LocalDate fin) {
+        for (var p : secuencia) {
+            if (inicio == null || fin == null || p.desde().isBefore(inicio.atStartOfDay())
+                    || p.hasta().isAfter(fin.plusDays(1).atStartOfDay()))
+                throw new ReglaNoCumplida("La secuencia eléctrica debe quedar dentro de la reserva");
+        }
         List<String> errores = new ArrayList<>();
         if (!JORNADAS.contains(jornada)) {
             errores.add("La jornada tiene que ser de 24, 8 o 16 horas.");

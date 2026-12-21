@@ -137,10 +137,10 @@ Formato de `paradas`: `[{"inicio": "2026-11-16T18:00", "horas": 8, "afectaTurnos
 
 | Método y ruta | Quién | Qué |
 |---|---|---|
-| `GET /horarios/gestion` | Todos | `{editable, puedeEditar, facturacionHorasDesde, jornadas}` |
-| `GET /horarios?banco=X` | Todos | Ensayos del banco con su horario (o el de por defecto con el setup antiguo), fechas, Weekend, `version` |
+| `GET /horarios/gestion` | Admin, Lab User | `{editable, puedeEditar, facturacionHorasDesde, jornadas, ee?, adminEE?}` |
+| `GET /horarios?banco=X` | Admin, Lab User | Ensayos del banco con su horario (o el de por defecto con el setup antiguo), fechas, Weekend, `version` |
 | `GET /horarios/avisos` | Todos | `{bancosPorPiezas, ensayos: {id: {jornada, anulaFinDeSemana, trabajaFinesDeSemana}}}` (tabla del banco) |
-| `POST /horarios/{id}/vista-previa` | Todos | Con `{horario}` (sin guardar) o `{}` (el guardado): inicio facturable, horas por periodo, setup, paradas, rejilla |
+| `POST /horarios/{id}/vista-previa` | Admin, Lab User | Con `{horario}` (sin guardar) o `{}` (el guardado): inicio facturable, horas por periodo, setup, paradas, rejilla |
 | `PUT /horarios/{id}` | Admin, Lab User | `{horario, anterior: {version}}`; 422 si otra persona lo ha cambiado o no cumple las reglas |
 | `POST /horarios/{id}/restablecer` | Admin, Lab User | `{anterior: {version}}`: vuelve a los valores por defecto |
 | `GET /facturacion/horas-desde` | Todos | `{editable, facturacionHorasDesde}` |
@@ -166,3 +166,73 @@ duraciones > 0 en medias horas; motivo ≤ 200 y nota ≤ 2000 caracteres.
 6. Billing › Configuration (Admin): *First month billed in hours*. Billing › Monthly
    sheet de ese mes: «Hours from Working Hours»; el mes anterior, «Whole-day calculation»
    con los mismos importes que antes.
+
+## Secuencias eléctricas de EE
+
+En PostgreSQL, **Configuration → Working Hours → Electrical test catalogue**
+permite al administrador editar los tipos, desactivarlos y definir tarifas.
+Se identifica la categoría por `area = EMC-EE-STC` y `group_key = ee_xrl`.
+La organización STC del área es independiente de la Product Line del proyecto.
+
+La migración V15 añade `banco.tarifa_ee` y `horario_ensayo.secuencia`.
+Asigna una tarifa específica una sola vez a las filas existentes de la categoría
+que coincidan con estos nombres (sin distinguir mayúsculas ni espacios exteriores).
+
+| Banco | €/h |
+| --- | ---: |
+| Pulse Generator - AMETEK | 44 |
+| Arbitrary Generator - BOLAB | 74 |
+| Arbitrary Generator - Spitzenberger | 64 |
+
+Al validar la migración, revisar en el catálogo las tres tarifas. Un nombre distinto
+o un banco nuevo sin tarifa propia hereda la general (inicialmente 64 €/h).
+Dejar vacía la tarifa específica restablece la herencia. El cambio de nombre desde
+Test Benches conserva el identificador de la fila y su tarifa.
+
+El catálogo inicial de `electricos.json` se reconstruyó con las capturas de la
+hoja Lista de ensayos. Los 25 tipos suman 299 571 segundos y 5 325,71 € a 64 €/h
+redondeando el total. Un precio fijo prevalece sobre la tarifa. Una celda vacía
+en Fixed € indica precio automático. Los cambios se guardan mediante
+`PUT /api/v1/horarios/catalogo/electrico` con control de versión en
+`configuracion_app` (clave `ElectricalTests`). La respuesta de gestión incluye
+los tipos y las tarifas. La copia JSON incluye `electricalTests` cuando hay
+bancos EE o una configuración guardada. Al restaurar se asocian tarifas por
+nombre en el área y la categoría correspondientes.
+
+### Registro y cálculo
+
+1. Admin o Lab User elige una reserva con fechas y añade tipos activos o
+   **Custom test**. Cada fila conserva nombre, inicio local, segundos, precio
+   completo y tarifa. El botón + de una fila la repite al final.
+2. El inicio propuesto es el final anterior. Gap introduce minutos de espera.
+   Cambiar un inicio o duración desplaza los siguientes y conserva los huecos.
+   Cambiar la duración recalcula el precio con la tarifa guardada. El usuario
+   puede sobrescribirlo después. El servidor rechaza solapamientos, duraciones
+   no positivas e intervalos fuera de los días de reserva, ambos inclusive.
+3. Save guarda también la secuencia con el control de versión, auditoría y copia
+   de Working Hours. El último segundo puede terminar a medianoche del día
+   posterior. Trabajar fuera de turno genera aviso y el intervalo continúa.
+4. Planned corresponde a la secuencia completa. Billing preview refleja las
+   líneas devengadas hasta el instante de cálculo en la hora local del laboratorio.
+   Desde el mes configurado en `FacturacionHorasDesde` se reparte cada precio
+   por segundos en los periodos del 21 al 20. Se excluyen los huecos y no se
+   aplican descuentos adicionales por setup o paradas. Se mantienen los requisitos
+   de inicio, exclusiones y coste cero por Product Line STC o proyecto cero.
+   Equipment Type puede estar vacío. Eliminar toda la secuencia y guardar
+   devuelve la reserva al cálculo convencional. Reset restablece todo el horario.
+
+### Comprobación en desarrollo
+
+- En una copia de PostgreSQL, verificar los nombres e importes de los tres bancos
+  tras V15 y el mes de inicio configurado. La migración no cambia `FacturacionHorasDesde`.
+- Probar una reserva de dos días que cubra el cambio de periodo. Un paso de
+  10 minutos y 20 € iniciado a las 23:55 del día 20 debe aportar 5 minutos y
+  10 € a cada mes al finalizar. A las 23:57:30 solo debe aportar 5 € al primero.
+- Añadir 15 minutos de espera, repetir un paso y reordenarlo. Comprobar que
+  permanece el hueco, que un inicio solapado impide guardar y que el aviso
+  fuera de turno permite continuar. Revisar la secuencia al volver a abrir.
+- Repetir con Product Line STC, comprobar coste cero y contrastar el total en
+  Monthly Sheet, Tests by person, HTML y XLSX.
+- Exportar una copia, modificar una tarifa y restaurar sobre una instalación de
+  prueba con las mismas áreas. Verificar los precios guardados, el catálogo,
+  la tarifa específica, el histórico anterior y la auditoría.
