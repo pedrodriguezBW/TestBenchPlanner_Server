@@ -320,6 +320,9 @@ export function HorarioEnsayos() {
                 {gestion.ee?.bancos[banco] && actual.inicio && actual.fin &&
                   <SecuenciaElectrica key={actual.id + '-' + gestion.ee.version} ee={gestion.ee} banco={banco}
                     inicio={actual.inicio + 'T' + (borrador.horaInicio ?? (deTarde(borrador) ? '14:00' : borrador.jornada === 24 ? '00:00' : '06:00'))}
+                    ultimoDia={actual.fin}
+                    weekend={borrador.finDeSemana == null ? actual.finDeSemanaEnsayo : borrador.finDeSemana === 'si'}
+                    festivos={new Set(vista.calendario.saltarFestivos ? vista.calendario.festivos.map(f => f.fecha) : [])}
                     lista={borrador.secuencia ?? []} editable={puedeEditar && !ocupado} cambiar={secuencia => cambiar({ secuencia })} />}
                 <Editor ensayo={actual} horario={borrador} previa={previa} errorPrevia={errorPrevia} editable={puedeEditar && !ocupado}
                   cambiadoAjustes={partes.includes('settings')} cambiadoParadas={partes.includes('stops')} onCambio={cambiar} />

@@ -357,7 +357,7 @@ public class ServicioHorarios {
                     .put("horasNetas", Math.round(netas * 100) / 100.0);
         }
         if (!h.secuencia().isEmpty() && horarios.electricos().path("bancos").has(t.banco())) {
-            var ajustado = h.reubicar(ht.paradas(), t.fin());
+            var ajustado = h.prepararSecuencia(ht.paradas(), t.fin(), finDeSemana, v.contexto().calendario()::esLaborable);
             if (ajustado != h) {
                 salida.set("secuenciaAjustada", JsonJs.mapper().valueToTree(ajustado.secuencia()));
                 h = ajustado;
@@ -432,9 +432,9 @@ public class ServicioHorarios {
         HorarioEnsayo h = HorarioEnsayo.desdeJson(datos).validar(t.inicio(), t.fin());
         if (!h.secuencia().isEmpty() && !horarios.electricos().path("bancos").has(t.banco()))
             throw new ReglaNoCumplida("La secuencia solo está disponible en bancos EE de EMC-EE-STC");
-        if (!h.secuencia().isEmpty() && !h.paradas().isEmpty()) {
+        if (!h.secuencia().isEmpty()) {
             var turnos = new HorasTrabajo(h, t.inicio(), t.fin(), t.ensayo().finDeSemana(), v.contexto().calendario()::esLaborable);
-            h = h.reubicar(turnos.paradas(), t.fin());
+            h = h.prepararSecuencia(turnos.paradas(), t.fin(), t.ensayo().finDeSemana(), v.contexto().calendario()::esLaborable);
         }
         AlmacenHorarios.Guardado g = horarios.guardar(id, h, cuerpo.get("anterior"));
         return json(t, g, bancosPorPiezas().contains(t.banco()));

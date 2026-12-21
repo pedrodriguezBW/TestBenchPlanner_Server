@@ -38,6 +38,28 @@ public record HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, St
         this(jornada, horaInicio, horaFin, finDeSemana, setupHoras, paradas, nota, turno, List.of());
     }
 
+    /** Valida las horas elegidas antes de buscar reinicios provocados por paradas. */
+    public HorarioEnsayo prepararSecuencia(List<HorasTrabajo.Tramo> paradasResueltas, LocalDate ultimoDia,
+            boolean weekend, java.util.function.Predicate<LocalDate> laborable) {
+        if (secuencia.isEmpty() || trabajaFinesDeSemana(weekend)) return reubicar(paradasResueltas, ultimoDia);
+        for (var paso : secuencia) {
+            var fin = paso.hasta();
+            for (var dia = paso.desde().toLocalDate(); dia.atStartOfDay().isBefore(fin); dia = dia.plusDays(1)) {
+                if (!laborable.test(dia))
+                    throw new ReglaNoCumplida("«" + paso.nombre() + "» ocupa un día no laborable (" + dia
+                            + "). Cambia el inicio o la duración. Weekend = No.");
+            }
+        }
+        if (paradasResueltas.isEmpty()) return this;
+        // Una parada puede desplazar también los pasos siguientes a días excluidos.
+        var bloqueos = new java.util.ArrayList<>(paradasResueltas);
+        for (var d = secuencia.get(0).desde().toLocalDate(); !d.isAfter(ultimoDia); d = d.plusDays(1)) {
+            if (!laborable.test(d)) bloqueos.add(new HorasTrabajo.Tramo(d.atStartOfDay(), d.plusDays(1).atStartOfDay()));
+        }
+        bloqueos.sort(java.util.Comparator.comparing(HorasTrabajo.Tramo::inicio));
+        return reubicar(bloqueos, ultimoDia);
+    }
+
     /** Cada paso necesita un hueco continuo. Las paradas ya vienen resueltas y ordenadas. */
     public HorarioEnsayo reubicar(List<HorasTrabajo.Tramo> bloqueos, LocalDate ultimoDia) {
         if (secuencia.isEmpty() || bloqueos.isEmpty()) return this;

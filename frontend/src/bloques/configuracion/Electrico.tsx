@@ -2,7 +2,7 @@ import { usePaginacion } from './Paginacion';
 import { useEffect, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
 import type { AjusteEE, CatalogoEE, GestionHorarios, PasoEE, TipoEE } from '../../api/tipos';
-import { tipoEnBanco, valoresIniciales, fecha, fin, instante, ordenar, pausa, precio } from './secuencia';
+import { inicioLaborable, tipoEnBanco, valoresIniciales, fecha, fin, instante, ordenar, pausa, precio } from './secuencia';
 import './electrico.css';
 
 const euros = (n: number) => Number(n.toFixed(2));
@@ -153,16 +153,30 @@ function CatalogoElectrico({ datos, guardar, soloLectura }: { datos: CatalogoEE;
   </section>;
 }
 
-export function SecuenciaElectrica({ ee, banco, inicio, lista, editable, cambiar }: {
+export function SecuenciaElectrica({ ee, banco, inicio, lista, editable, cambiar: aplicar, weekend, ultimoDia, festivos }: {
+  weekend: boolean; ultimoDia: string; festivos: Set<string>;
   ee: CatalogoEE; banco: string; inicio: string; lista: PasoEE[]; editable: boolean; cambiar: (p: PasoEE[]) => void;
 }) {
   const tarifa = ee.bancos[banco].tarifa ?? ee.tarifa;
   const tipos = ee.tipos.map(t => tipoEnBanco(t, ee.bancos[banco].id)).filter(t => t.activo);
   const [indice, elegir] = useState(-1);
+  const [aviso, avisar] = useState('');
+  useEffect(() => avisar(''), [weekend, ultimoDia]);
+  function cambiar(pasos: PasoEE[]) {
+    avisar('');
+    aplicar(pasos);
+  }
   const agregar = (tipo: TipoEE | PasoEE) => {
-    const siguiente = lista.length ? fecha(fin(lista[lista.length - 1])) : inicio;
+    const propuesto = lista.length ? fecha(fin(lista[lista.length - 1])) : inicio;
+    const siguiente = weekend ? propuesto : inicioLaborable(propuesto, tipo.segundos, ultimoDia, festivos);
+    if (!siguiente) {
+      avisar('Test not added. No continuous working days available for this duration within the reservation.');
+      return;
+    }
     cambiar([...lista, { inicio: siguiente, nombre: tipo.nombre, segundos: tipo.segundos,
       ...('tarifa' in tipo ? { tarifa: tipo.tarifa, precio: tipo.precio } : valoresIniciales(tipo, tarifa)) }]);
+    if (instante(siguiente) !== instante(propuesto))
+      avisar('Skipped non-working days. New start: ' + siguiente.replace('T', ' '));
   };
   const ultimo = lista.length && fin(lista[lista.length - 1]);
   const primero = lista.length && instante(lista[0].inicio);
@@ -176,6 +190,7 @@ export function SecuenciaElectrica({ ee, banco, inicio, lista, editable, cambiar
         </select>
         <button className="btn primary" onClick={() => agregar(tipos[indice] ?? personalizado)}>+ Add test</button>
       </div>
+      {aviso && <div role="alert" className="fac-aviso">{aviso}</div>}
       {!!lista.length && <>
         <p className="hint">Changes apply only to this reservation. Use ↑ ↓ to reorder. Editing hours or €/h recalculates the total. Gaps are free.</p>
         <div className="ee-track">{lista.map((p,i) => <span key={i} title={p.nombre + ' · ' + p.inicio + ' → ' + fecha(fin(p))}

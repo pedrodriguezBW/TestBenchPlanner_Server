@@ -17,6 +17,23 @@ class SecuenciaTest {
           {"nombre":"A","inicio":"2026-11-21T00:15","segundos":603,"precio":10.72,"tarifa":64}]}
         """));
 
+    @Test void respetaDiasExcluidosYFinExactoAMedianoche() {
+        var lunes = DIA.plusDays(3);
+        java.util.function.Predicate<LocalDate> laboral = d -> d.getDayOfWeek().getValue() <= 5;
+        var sin = java.util.List.<HorasTrabajo.Tramo>of();
+        assertThrows(ReglaNoCumplida.class, () -> H.prepararSecuencia(sin, lunes, false, laboral));
+        assertSame(H, H.prepararSecuencia(sin, lunes, true, laboral));
+        var viernes = HorarioEnsayo.desdeJson(JsonJs.leer("""
+            {"jornada":24,"finDeSemana":"no","secuencia":[
+            {"nombre":"A","inicio":"2026-11-20T23:55","segundos":300,"precio":20,"tarifa":64}]}
+            """));
+        assertSame(viernes, viernes.prepararSecuencia(sin, lunes, true, laboral));
+        assertThrows(ReglaNoCumplida.class, () -> viernes.prepararSecuencia(sin, lunes, true, d -> false));
+        var parada = java.util.List.of(new HorasTrabajo.Tramo(DIA.atTime(23,56), DIA.atTime(23,59)));
+        assertEquals(lunes.atStartOfDay(), viernes.prepararSecuencia(parada, lunes, true, laboral).secuencia().get(0).desde());
+        assertThrows(ReglaNoCumplida.class, () -> viernes.prepararSecuencia(parada, DIA.plusDays(2), true, laboral));
+    }
+
     private HojaMensual.Linea linea(int periodo, String planta, String proyecto, LocalDateTime ahora) {
         var entrada = new HojaMensual.Entrada("EE","id",proyecto,"tipo","persona",planta,"",5d,2,
                 DIA,DIA.plusDays(1),false,H);

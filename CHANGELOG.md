@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar
+
+- Working Hours bloquea los ensayos eléctricos que ocupen días no laborables con Weekend = No. Al añadir, repetir o reubicar tras una parada se busca un intervalo continuo permitido dentro de la reserva.
+
 ## 6.1.1 · En validación
 
 - Dashboard y By Responsible muestran los ensayos del año siguiente en el Gantt anual, incluidos los de febrero. La exportación Excel usa el mismo intervalo anual.

@@ -57,3 +57,20 @@ export function tipoEnBanco(tipo: TipoEE, id: string): TipoEE {
     tarifaFija: ajuste?.tarifaFija ?? tipo.tarifaFija,
   };
 }
+
+// El final es exclusivo. Si el paso no cabe antes del descanso, se propone entero
+// desde el siguiente día permitido, sin fraccionarlo ni cambiar su precio.
+export function inicioLaborable(inicio: string, segundos: number, ultimoDia: string, festivos: Set<string>) {
+  const limite = instante(ultimoDia + 'T00:00') + 86400;
+  let candidato = instante(inicio);
+  while (candidato + segundos <= limite) {
+    let d = Math.floor(candidato / 86400) * 86400;
+    for (; d < candidato + segundos; d += 86400) {
+      const semana = new Date(d * 1000).getUTCDay();
+      if (semana === 0 || semana === 6 || festivos.has(fecha(d).slice(0, 10))) break;
+    }
+    if (d >= candidato + segundos) return fecha(candidato);
+    candidato = d + 86400;
+  }
+  return null;
+}

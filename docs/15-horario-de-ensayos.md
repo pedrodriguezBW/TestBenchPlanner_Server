@@ -237,7 +237,11 @@ modifican las secuencias ya registradas.
    no positivas e intervalos fuera de los días de reserva, ambos inclusive.
 3. Save guarda también la secuencia con el control de versión, auditoría y copia
    de Working Hours. El último segundo puede terminar a medianoche del día
-   posterior. Trabajar fuera de turno genera aviso y el intervalo continúa.
+   posterior. Con Weekend = No (heredado o explícito), ningún paso puede ocupar
+   sábados, domingos ni festivos excluidos por el calendario. Puede terminar justo
+   a medianoche. Al añadir o repetir se busca el siguiente hueco continuo dentro
+   de la reserva. El servidor rechaza las ediciones incompatibles. Trabajar fuera
+   de turno en días permitidos sigue generando un aviso.
 4. Planned corresponde a la secuencia completa. Billing preview refleja las
    líneas devengadas hasta el instante de cálculo en la hora local del laboratorio.
    Desde el mes configurado en `FacturacionHorasDesde` se reparte cada precio

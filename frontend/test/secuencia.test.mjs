@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tipoEnBanco, valoresIniciales, franjasElectricas, ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
+import { inicioLaborable, tipoEnBanco, valoresIniciales, franjasElectricas, ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
 
 const a = { inicio: '2026-11-20T23:55', nombre:'A', segundos:603, precio:10.72, tarifa:64 };
 const b = { ...a, inicio:'2026-11-21T00:10:03', nombre:'B', segundos:3600, precio:48 };
@@ -65,4 +65,13 @@ test('compatibilidad, horas y tarifas independientes por banco sin modificar el 
   assert.equal(valoresIniciales(tipoEnBanco(tipo,'1'),44).precio,0);
   assert.equal(valores.precio,105);
   assert.equal(tipo.segundos,7200);
+});
+
+test('Weekend No exige un hueco continuo y permite terminar justo a medianoche', () => {
+  const festivos = new Set(['2026-11-23']);
+  const inicio = '2026-11-20T23:55';
+  assert.equal(inicioLaborable(inicio, 300, '2026-11-20', festivos), inicio + ':00');
+  assert.equal(inicioLaborable(inicio, 301, '2026-11-24', festivos), '2026-11-24T00:00:00');
+  assert.equal(inicioLaborable('2026-11-21T06:00', 603, '2026-11-23', festivos), null);
+  assert.equal(inicioLaborable('2026-11-22T13:00', 603, '2026-11-24', festivos), '2026-11-24T00:00:00');
 });
