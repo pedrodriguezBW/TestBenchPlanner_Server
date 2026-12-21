@@ -208,6 +208,13 @@ public class HorariosPostgres implements AlmacenHorarios {
     public ObjectNode electricos() {
         var filas = bd.jdbc().queryForList("SELECT valor FROM configuracion_app WHERE clave='ElectricalTests'", String.class);
         ObjectNode datos = filas.isEmpty() ? inicial() : JsonJs.leerObjeto(filas.get(0));
+        // Catálogos antiguos almacenaban un importe por ensayo. Mantener el importe
+        // para la duración original al presentar su tarifa equivalente.
+        for (var tipo : datos.path("tipos")) {
+            if (!tipo.has("tarifaFija") && tipo.hasNonNull("precio"))
+                ((ObjectNode) tipo).put("tarifaFija", tipo.path("precio").asDouble() * 3600 / tipo.path("segundos").asInt());
+            ((ObjectNode) tipo).remove("precio");
+        }
         ObjectNode bancos = datos.putObject("bancos");
         bd.jdbc().query("SELECT id,nombre,tarifa_ee FROM banco WHERE " + EE + " ORDER BY nombre", (ResultSet rs) -> {
             while (rs.next()) bancos.putObject(rs.getString("nombre")).put("id", rs.getString("id"))
@@ -230,6 +237,7 @@ public class HorariosPostgres implements AlmacenHorarios {
                 if (t.path("nombre").asText("").isBlank() || t.path("nombre").asText().length() > 200
                         || !t.path("activo").isBoolean() || !t.path("segundos").isIntegralNumber()
                         || t.path("segundos").asLong() < 1 || t.path("segundos").asLong() > 316224000
+                        || t.hasNonNull("tarifaFija") && !importe(t.get("tarifaFija"))
                         || t.hasNonNull("precio") && !importe(t.get("precio")))
                     throw new ReglaNoCumplida("Revisa nombre, duración, precio y estado del catálogo eléctrico");
             }

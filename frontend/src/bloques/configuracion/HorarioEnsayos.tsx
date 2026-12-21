@@ -1,5 +1,5 @@
 import { franjasElectricas } from './secuencia';
-import { CatalogoElectrico, SecuenciaElectrica } from './Electrico';
+import { SecuenciaElectrica } from './Electrico';
 import { Icono } from '../../componentes/Icono';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
@@ -99,6 +99,7 @@ export function HorarioEnsayos() {
   const [eleccion, setEleccion] = useState<{ alcance: string; id: string } | null>(null);
   const [edicion, setEdicion] = useState<Horario | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [avisoEE, avisarEE] = useState('');
   const [previa, setPrevia] = useState<VistaPreviaHorario | null>(null);
   const [errorPrevia, setErrorPrevia] = useState<string | null>(null);
   const [clavePrevia, setClavePrevia] = useState(''); // horario con el que se calculó la vista previa
@@ -125,6 +126,9 @@ export function HorarioEnsayos() {
   const guardadoLimpio = actual ? limpio(actual.horario) : null;
   const borrador = actual ? edicion ?? guardadoLimpio : null;
 
+  const enEdicion = !!edicion;
+  useEffect(() => { if (!enEdicion) avisarEE(''); }, [enEdicion, elegido]);
+
   // Vista previa (backend) del horario que se está editando, medio segundo después del último cambio.
   const claveBorrador = borrador ? JSON.stringify(borrador) : '';
   useEffect(() => {
@@ -133,11 +137,26 @@ export function HorarioEnsayos() {
     const clave = claveBorrador;
     const t = window.setTimeout(() => {
       apiHorarios.vistaPrevia(elegido, borrador)
-        .then((p) => { if (vigente) { setPrevia(p); setErrorPrevia(null); setClavePrevia(clave); } })
+        .then((p) => {
+          if (!vigente) return;
+          setPrevia(p);
+          setErrorPrevia(null);
+          setClavePrevia(clave);
+          if (p.secuenciaAjustada && enEdicion && puedeEditar) {
+            const cambios = p.secuenciaAjustada.flatMap((paso, i) => {
+              const anterior = borrador.secuencia?.[i];
+              return anterior && anterior.inicio !== paso.inicio
+                ? [paso.nombre + ' · ' + anterior.inicio.replace('T', ' ') + ' → ' + paso.inicio.replace('T', ' ')] : [];
+            });
+            avisarEE('Stop conflict. Restarted in full at the next available time: ' + cambios[0]
+              + (cambios.length > 1 ? ' · Additional tests moved: ' + (cambios.length - 1) : ''));
+            setEdicion({ ...borrador, secuencia: p.secuenciaAjustada });
+          }
+        })
         .catch((e: Error) => { if (vigente) setErrorPrevia(e.message); });
     }, 450);
     return () => { vigente = false; window.clearTimeout(t); };
-  }, [alcance, elegido, claveBorrador, actual?.inicio, actual?.fin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [alcance, elegido, claveBorrador, actual?.inicio, actual?.fin, enEdicion, puedeEditar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!vista) return null;
 
@@ -181,6 +200,7 @@ export function HorarioEnsayos() {
     setErrorPrevia(null);
   };
   const cambiar = (c: Partial<Horario>) => {
+    if (c.secuencia || c.paradas) avisarEE('');
     if (borrador) setEdicion({ ...borrador, ...c });
   };
 
@@ -228,7 +248,6 @@ export function HorarioEnsayos() {
         {puedeEditar ? '' : ' Only an Admin or a Lab User can change the working hours.'}
         {gestion.facturacionHorasDesde ? <> Billing uses these hours from <b>{gestion.facturacionHorasDesde}</b>.</> : ' Hour-based billing is not enabled yet (Billing \u203a Configuration).'}
       </div>
-      {gestion.adminEE && gestion.ee && puedeEditar && <CatalogoElectrico key={gestion.ee.version} datos={gestion.ee} guardar={setGestion} />}
       <div className="tools" style={{ marginBottom: 10 }}>
         <label htmlFor="horario-area">Area</label>
         <select id="horario-area" style={estiloSelect} value={seleccion.area} disabled={ocupado || !catalogo.length}
@@ -257,8 +276,8 @@ export function HorarioEnsayos() {
         {' '}<button className="btn ghost sm" disabled={ocupado} onClick={() => { if (confirmarSalida()) descartar(); }}>Discard unsaved changes</button>
       </div>}
       {actual && borrador && (
-        <BarraAcciones ensayo={actual} editable={puedeEditar && !ocupado} ocupado={ocupado} partes={partes}
-          bloqueado={!!errorPrevia} onGuardar={guardar} onDescartar={descartar} onRestablecer={restablecer} />
+        <BarraAcciones aviso={borrador.secuencia?.length ? errorPrevia || avisoEE : undefined} ensayo={actual} editable={puedeEditar && !ocupado} ocupado={ocupado} partes={partes}
+          bloqueado={!!errorPrevia || (!!borrador?.secuencia?.length && clavePrevia !== claveBorrador)} onGuardar={guardar} onDescartar={descartar} onRestablecer={restablecer} />
       )}
       <div className="horario-cuerpo">
         <div className="horario-lista card">
@@ -294,6 +313,10 @@ export function HorarioEnsayos() {
           {!actual || !borrador
             ? <div className="card"><div className="empty">Choose a test.</div></div>
             : <>
+                {previa?.secuenciaAjustada && !edicion && <div role="alert" className="fac-aviso ee-aviso">
+                  A saved stop overlaps this sequence. Billing preview shows the proposed restart.
+                  {puedeEditar && <button className="btn sm" onClick={() => cambiar({ secuencia: previa.secuenciaAjustada })}>Apply new times</button>}
+                </div>}
                 {gestion.ee?.bancos[banco] && actual.inicio && actual.fin &&
                   <SecuenciaElectrica key={actual.id + '-' + gestion.ee.version} ee={gestion.ee} banco={banco}
                     inicio={actual.inicio + 'T' + (borrador.horaInicio ?? (deTarde(borrador) ? '14:00' : borrador.jornada === 24 ? '00:00' : '06:00'))}
@@ -315,10 +338,11 @@ export function HorarioEnsayos() {
  * Barra fija arriba del editor: Save / Discard / Reset afectan a TODO el horario
  * del ensayo (ajustes, paradas y rejilla), y dice qué partes tienen cambios.
  */
-function BarraAcciones({ ensayo, editable, ocupado, partes, bloqueado, onGuardar, onDescartar, onRestablecer }: {
+function BarraAcciones({ aviso, ensayo, editable, ocupado, partes, bloqueado, onGuardar, onDescartar, onRestablecer }: {
   ensayo: EnsayoHorario;
   editable: boolean;
   ocupado: boolean;
+  aviso?: string;
   /** Partes con cambios sin guardar (vacío = todo guardado). */
   partes: string[];
   /** La vista previa da error: no se puede guardar. */
@@ -338,6 +362,7 @@ function BarraAcciones({ ensayo, editable, ocupado, partes, bloqueado, onGuardar
             : pendiente ? <>&#9679; Unsaved changes in: <b>{partes.join(', ')}</b></>
             : ensayo.guardado ? '✔ All changes saved' : 'Default working hours (nothing saved for this test)'}
         </div>
+        {aviso && <div role="alert" className="ee-aviso">{aviso}</div>}
       </div>
       {editable || pendiente ? (
         <div className="ha-botones">
@@ -657,13 +682,13 @@ function Rejilla({ ensayo, previa, horario, editable, cambiada, desactualizada, 
       <div className="hint">
         {electrica ? <>
           <span className="hh-muestra hh-trabajo" /> electrical test
-          <span className="hh-muestra hh-inactiva" /> idle · Edit intervals in Electrical Test Sequence.
+          <span className="hh-muestra hh-inactiva" /> idle <span className="hh-muestra hh-parada" /> stopped · A stop restarts the full test in the next available slot.
         </> : <>
         <span className="hh-muestra hh-trabajo" /> billable <span className="hh-muestra hh-setup" /> setup <span className="hh-muestra hh-parada" /> stopped
         <span className="hh-muestra hh-sin" /> not worked (out of shift, weekend or holiday)
         </>}
         <span className="hh-muestra hh-planta-muestra" /> plant open 06:00&ndash;22:00.
-        {editable && !electrica ? ' Click or drag over the cells to mark or clear stopped half hours.' : ''}
+        {editable ? ' Click or drag over the cells to mark or clear stopped half hours.' : ''}
         {previa.rejillaRecortada ? ' Only the first 1000 days are shown.' : ''}
       </div>
       <div className="hh-wrap">
@@ -682,9 +707,12 @@ function Rejilla({ ensayo, previa, horario, editable, cambiada, desactualizada, 
                   const t = `${d.fecha}T${hhmm(i * 30)}`;
                   const borde = i === 12 || i === 44 ? ' hh-borde-planta' : i % 2 === 0 ? ' hh-hora' : '';
                   if (electrica) {
-                    const tramos = electrica.get(dia * 48 + i);
-                    const titulo = [fmt(d.fecha) + ' ' + hhmm(i * 30), ...(tramos?.map(p => p.detalle) ?? ['Idle'])].join('\n');
-                    return <td key={i} className={'hh-inactiva' + borde} title={titulo}>
+                    const parada = vigentes.has(t) || (c === 'p' && !desactualizada);
+                    const tramos = parada ? undefined : electrica.get(dia * 48 + i);
+                    const titulo = [fmt(d.fecha) + ' ' + hhmm(i * 30), ...(tramos?.map(p => p.detalle) ?? [parada ? 'Stopped' : 'Idle'])].join('\n');
+                    return <td key={i} className={(parada ? 'hh-parada' : 'hh-inactiva') + borde + (editable ? ' hh-ed' : '')} title={titulo}
+                      onPointerDown={editable ? e => { e.preventDefault(); e.currentTarget.releasePointerCapture?.(e.pointerId); tocar(t, true); } : undefined}
+                      onPointerEnter={editable ? () => tocar(t, false) : undefined}>
                       {tramos?.map((p, j) => <span key={j} className="hh-trabajo"
                         style={{ left: p.desde / 18 + '%', width: (p.hasta - p.desde) / 18 + '%' }} />)}
                     </td>;

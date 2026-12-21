@@ -1,4 +1,4 @@
-import type { PasoEE } from '../../api/tipos';
+import type { PasoEE, TipoEE } from '../../api/tipos';
 
 // Fechas civiles de la planificación. UTC solo evita conversiones a la zona del navegador.
 export const instante = (inicio: string) => Date.parse(inicio + 'Z') / 1000;
@@ -40,4 +40,9 @@ export function franjasElectricas(lista: PasoEE[], primerDia: string, dias: numb
     }
   }
   return celdas;
+}
+
+export function valoresIniciales(tipo: TipoEE, tarifaBanco: number) {
+  const tarifa = tipo.tarifaFija ?? tarifaBanco;
+  return { tarifa, precio: precio(tipo.segundos, tarifa) };
 }

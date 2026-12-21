@@ -45,4 +45,34 @@ class SecuenciaTest {
         ((com.fasterxml.jackson.databind.node.ObjectNode) invalido.path("secuencia").get(1)).put("inicio","2026-11-21T00:04:59");
         assertThrows(ReglaNoCumplida.class, () -> HorarioEnsayo.desdeJson(invalido));
     }
+
+    @Test void reiniciaTrasParadasYRespetaElOrden() {
+        var inicio = DIA.atTime(23,56);
+        var manana = DIA.plusDays(1);
+        var bloques = java.util.List.of(new HorasTrabajo.Tramo(inicio,manana.atStartOfDay()),
+                new HorasTrabajo.Tramo(manana.atTime(0,9),manana.atTime(0,30)));
+        var nuevo = H.reubicar(bloques,manana);
+        assertEquals(manana.atTime(0,30),nuevo.secuencia().get(0).desde());
+        assertEquals(manana.atTime(0,40),nuevo.secuencia().get(1).desde());
+        assertEquals(20,nuevo.secuencia().get(0).precio());
+        assertSame(nuevo,nuevo.reubicar(bloques,manana));
+        assertThrows(ReglaNoCumplida.class, () -> H.reubicar(bloques,DIA));
+    }
+
+    @Test void dosHorasCompletasDespuesDeLaParada() {
+        for (String parada : java.util.List.of(
+                "\"metodo\":\"franjas\",\"fin\":\"2026-11-20T08:00\"",
+                "\"metodo\":\"horas\",\"horas\":1.5,\"afectaTurnos\":true",
+                "\"metodo\":\"horas\",\"horas\":1.5,\"afectaTurnos\":false")) {
+            var h = HorarioEnsayo.desdeJson(JsonJs.leer("""
+                {"jornada":8,"paradas":[{"inicio":"2026-11-20T06:30",%s}],
+                 "secuencia":[{"nombre":"E-01","inicio":"2026-11-20T06:00","segundos":7200,"precio":140,"tarifa":70}]}
+                """.formatted(parada))).validar(DIA,DIA);
+            var turno = new HorasTrabajo(h,DIA,DIA,true,d -> true);
+            var paso = h.reubicar(turno.paradas(),DIA).secuencia().get(0);
+            assertEquals(DIA.atTime(8,0),paso.desde());
+            assertEquals(DIA.atTime(10,0),paso.hasta());
+            assertEquals(140,paso.precio());
+        }
+    }
 }

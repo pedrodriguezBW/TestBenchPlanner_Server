@@ -306,10 +306,23 @@ class HorariosPostgresTest {
         edicion.put("tarifa", 82);
         ((ObjectNode) edicion.at("/tipos/0")).put("activo", false).put("precio", 900);
         assertEquals(200, admin.json("PUT", ruta, edicion).statusCode());
+        var tipos = admin.leer("/api/v1/horarios/gestion").at("/ee/tipos");
+        assertEquals(900d / 16, tipos.get(0).get("tarifaFija").asDouble());
+        assertFalse(tipos.get(0).has("precio"));
         var copia = admin.leer("/api/v1/exportaciones/copia");
         assertEquals(44,copia.at("/electricalTests/bancos/MD2/tarifa").asInt());
         assertEquals(10.72, copia.path("workingHours").path(e.path("id").asText()).at("/secuencia/0/precio").asDouble());
         assertEquals(603,copia.path("workingHours").path(e.path("id").asText()).at("/secuencia/0/segundos").asInt());
+        // El servidor también protege guardados directos sin previsualizar.
+        String dia = e.get("inicio").asText();
+        ((ObjectNode)c.get("anterior")).put("version",1);
+        ((ObjectNode)c.get("horario")).putArray("paradas").addObject()
+                .put("inicio", dia + "T01:00").put("fin", dia + "T02:30").put("metodo","franjas");
+        var reubicada = JsonJs.leer(lab.json("POST",url+"/vista-previa",c).body());
+        assertEquals(dia+"T02:30", reubicada.at("/secuenciaAjustada/0/inicio").asText());
+        var directo = lab.json("PUT",url,c);
+        assertEquals(200,directo.statusCode(),directo.body());
+        assertEquals(dia+"T02:30",ensayoConFechas(lab).at("/horario/secuencia/0/inicio").asText());
         ObjectNode cat = lab.leer("/api/v1/catalogos").deepCopy();
         for (var b : cat.path("benches")) {
             if ("MD2".equals(b.path("name").asText())) ((ObjectNode)b).put("name","MD2-EE");

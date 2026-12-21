@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { franjasElectricas, ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
+import { valoresIniciales, franjasElectricas, ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
 
 const a = { inicio: '2026-11-20T23:55', nombre:'A', segundos:603, precio:10.72, tarifa:64 };
 const b = { ...a, inicio:'2026-11-21T00:10:03', nombre:'B', segundos:3600, precio:48 };
@@ -35,4 +35,14 @@ test('la rejilla reparte segundos entre días y deja huecos dentro de una celda'
   assert.equal(grid.get(47)[0].desde,1500);
   assert.deepEqual(grid.get(48).map(p => [p.desde,p.hasta]), [[0,303],[603,1800]]);
   assert.equal(grid.get(50)[0].hasta,603);
+});
+
+test('la tarifa fija sustituye a la del banco por hora y solo al añadir el paso', () => {
+  const tipo = { nombre:'E-01', segundos:7200, activo:true, tarifaFija:70 };
+  const registro = valoresIniciales(tipo,44);
+  assert.deepEqual(registro,{tarifa:70, precio:140});
+  tipo.tarifaFija = null;
+  assert.equal(valoresIniciales(tipo,44).precio,88);
+  assert.equal(registro.precio,140);
+  assert.equal(valoresIniciales({...tipo,tarifaFija:0},44).precio,0);
 });

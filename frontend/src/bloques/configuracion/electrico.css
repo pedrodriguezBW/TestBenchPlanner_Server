@@ -23,3 +23,7 @@
 .ee .ee-list table { width:100% }
 .hh-inactiva { position:relative; background:var(--line) }
 .hh-inactiva > .hh-trabajo { position:absolute; top:0; bottom:0 }
+.ee-aviso { grid-column:1/-1; margin:8px 0; overflow-wrap:anywhere }
+.hh-inactiva > .hh-trabajo { pointer-events:none }
+.ee-catalogo .ee-list { max-height:55vh }
+.ha-texto .ee-aviso { color:var(--warn); font-weight:600; font-size:13px; margin:4px 0 0 }

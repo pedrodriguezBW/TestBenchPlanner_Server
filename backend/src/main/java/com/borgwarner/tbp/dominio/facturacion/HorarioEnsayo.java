@@ -38,6 +38,31 @@ public record HorarioEnsayo(int jornada, Integer horaInicio, Integer horaFin, St
         this(jornada, horaInicio, horaFin, finDeSemana, setupHoras, paradas, nota, turno, List.of());
     }
 
+    /** Cada paso necesita un hueco continuo. Las paradas ya vienen resueltas y ordenadas. */
+    public HorarioEnsayo reubicar(List<HorasTrabajo.Tramo> bloqueos, LocalDate ultimoDia) {
+        if (secuencia.isEmpty() || bloqueos.isEmpty()) return this;
+        var nueva = new java.util.ArrayList<Secuencia>();
+        LocalDateTime libre = null;
+        int i = 0;
+        for (var paso : secuencia) {
+            var inicio = paso.desde();
+            if (libre != null && libre.isAfter(inicio)) inicio = libre;
+            while (i < bloqueos.size()) {
+                var parada = bloqueos.get(i);
+                if (!parada.inicio().isBefore(inicio.plusSeconds(paso.segundos()))) break;
+                if (parada.fin().isAfter(inicio)) inicio = parada.fin();
+                i++;
+            }
+            libre = inicio.plusSeconds(paso.segundos());
+            if (libre.isAfter(ultimoDia.plusDays(1).atStartOfDay()))
+                throw new ReglaNoCumplida("No hay espacio en la reserva para reiniciar «" + paso.nombre() + "» tras la parada.");
+            nueva.add(inicio.equals(paso.desde()) ? paso : new Secuencia(paso.nombre(), inicio.toString(),
+                    paso.segundos(), paso.precio(), paso.tarifa()));
+        }
+        if (nueva.equals(secuencia)) return this;
+        return new HorarioEnsayo(jornada, horaInicio, horaFin, finDeSemana, setupHoras, paradas, nota, turno, List.copyOf(nueva));
+    }
+
     public HorarioEnsayo sinSecuencia() {
         return new HorarioEnsayo(jornada, horaInicio, horaFin, finDeSemana, setupHoras, paradas, nota, turno);
     }

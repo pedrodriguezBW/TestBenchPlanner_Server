@@ -169,7 +169,7 @@ duraciones > 0 en medias horas; motivo ≤ 200 y nota ≤ 2000 caracteres.
 
 ## Secuencias eléctricas de EE
 
-En PostgreSQL, **Configuration → Working Hours → Electrical test catalogue**
+En PostgreSQL, **Configuration → Electrical Test Catalogue**
 permite al administrador editar los tipos, desactivarlos y definir tarifas.
 En el área `EMC-EE-STC` se reconoce la categoría por su nombre `EE` o por su
 clave histórica `ee_xrl`. Al crear una categoría, Test Benches genera una clave
@@ -200,8 +200,7 @@ Test Benches conserva el identificador de la fila y su tarifa.
 
 El catálogo inicial de `electricos.json` se reconstruyó con las capturas de la
 hoja Lista de ensayos. Los 25 tipos suman 299 571 segundos y 5 325,71 € a 64 €/h
-redondeando el total. Un precio fijo prevalece sobre la tarifa. Una celda vacía
-en Fixed € indica precio automático. Los cambios se guardan mediante
+redondeando el total. Fixed €/h es la tarifa horaria del tipo. Si está vacía se aplica la del banco o, en su defecto, la general. Estimate € muestra el total de referencia calculado con la tarifa del tipo o la general. Al leer un catálogo anterior se divide el precio fijo total por la duración en horas para conservar su importe original. Los cambios se guardan mediante
 `PUT /api/v1/horarios/catalogo/electrico` con control de versión en
 `configuracion_app` (clave `ElectricalTests`). La respuesta de gestión incluye
 los tipos y las tarifas. La copia JSON incluye `electricalTests` cuando hay
@@ -215,7 +214,7 @@ nombre en el área y la categoría correspondientes.
    completo y tarifa. El botón + de una fila la repite al final.
 2. El inicio propuesto es el final anterior. Gap introduce minutos de espera.
    Cambiar un inicio o duración desplaza los siguientes y conserva los huecos.
-   Cambiar la duración recalcula el precio con la tarifa guardada. El usuario
+   Cambiar la duración o la tarifa de una fila recalcula su total sin modificar el catálogo. El usuario
    puede sobrescribirlo después. El servidor rechaza solapamientos, duraciones
    no positivas e intervalos fuera de los días de reserva, ambos inclusive.
 3. Save guarda también la secuencia con el control de versión, auditoría y copia
@@ -250,7 +249,13 @@ nombre en el área y la categoría correspondientes.
 
 Con una secuencia, el verde representa los intervalos programados, incluidos los
 futuros. Los huecos quedan en gris. Cada tramo ocupa su fracción de media hora
-y al pasar el cursor se ve el ensayo con sus horas exactas. La cuadrícula refleja
-el borrador y se edita desde Electrical Test Sequence mediante Start, Hours y Gap.
+y al pasar el cursor se ve el ensayo con sus horas exactas. La cuadrícula refleja el borrador. Start, Hours y Gap ajustan la secuencia.
+Al marcar una parada con clic o arrastre o introducirla en Stops, el ensayo que
+se solapa se reinicia completo en el primer hueco continuo disponible después
+de la parada. Se mantiene la duración, tarifa e importe. Los siguientes pasos
+solo se desplazan si es necesario para respetar el orden. La barra de guardado
+avisa de los cambios y bloquea el guardado si se supera el final de la reserva.
+Una reserva anterior con un conflicto ofrece Apply new times. Los cambios se
+persisten con Save all changes.
 Billing preview sigue contando solo el tiempo transcurrido. Al retirar todos los
 pasos vuelve la rejilla convencional con la edición de paradas por arrastre.

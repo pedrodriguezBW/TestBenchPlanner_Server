@@ -523,6 +523,7 @@ export interface AvisosHorario {
 
 /** Vista previa de las horas de un ensayo con un horario. */
 export interface VistaPreviaHorario {
+  secuenciaAjustada?: PasoEE[];
   id: string;
   inicio: string;
   fin: string;
@@ -547,7 +548,7 @@ export interface VistaPreviaHorario {
 }
 
 export interface PasoEE { nombre: string; inicio: string; segundos: number; precio: number; tarifa: number }
-export interface TipoEE { nombre: string; segundos: number; precio: number | null; activo: boolean }
+export interface TipoEE { nombre: string; segundos: number; tarifaFija?: number | null; activo: boolean }
 export interface CatalogoEE {
   version: number;
   tarifa: number;

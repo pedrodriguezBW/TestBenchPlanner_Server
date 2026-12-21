@@ -1,3 +1,5 @@
+import { PantallaCatalogoEE } from './bloques/configuracion/Electrico';
+import { apiHorarios } from './api/horarios';
 import { Sugerencias } from './bloques/banco/ListaOpciones';
 import { Icono, Marca } from './componentes/Icono';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -62,10 +64,10 @@ function rutaPlanner(hash: string): string {
 
 /** Pantallas del menú lateral (además, una por banco). */
 const PANTALLAS = ['__dash__', '__resp__', '__kpihist__', '__resources__', '__rescfg__', '__benches__', '__areas__',
-  '__horario__', '__projects__', '__users__', '__approvals__', '__calendar__', '__tools__', '__about__', '__activity__',
+  '__horario__', '__electrical__', '__projects__', '__users__', '__approvals__', '__calendar__', '__tools__', '__about__', '__activity__',
   '__billing_sheet__', '__billing_registro__', '__billing_config__'];
 
-const PANTALLAS_CONFIGURACION = ['__benches__', '__areas__', '__horario__', '__rescfg__', '__projects__', '__users__', '__approvals__', '__calendar__', '__billing_config__'];
+const PANTALLAS_CONFIGURACION = ['__benches__', '__areas__', '__horario__', '__electrical__', '__rescfg__', '__projects__', '__users__', '__approvals__', '__calendar__', '__billing_config__'];
 
 export function App() {
   const { vista, sesion, soloLectura, sincronizacion, proyectos, catalogoOficial, personas } = usePlanificador();
@@ -92,6 +94,13 @@ export function App() {
   const principal = useRef<HTMLElement>(null);
   useConservarScroll(principal, PANTALLAS_CONFIGURACION.includes(pantalla));
   const esAdmin = !!sesion?.esAdmin;
+  const [catalogoEE, setCatalogoEE] = useState(false);
+  useEffect(() => {
+    if (!esAdmin || foto) return;
+    let vigente = true;
+    apiHorarios.avisos().then(r => { if (vigente) setCatalogoEE(r.editable); }).catch(() => setCatalogoEE(false));
+    return () => { vigente = false; };
+  }, [esAdmin, foto]);
   // Lab User (D55): todo lo de un Editor y, además, la gestión de las áreas, los bancos (D58) y el horario de los ensayos (D59).
   const esLabUser = sesion?.rol === 'labuser';
   const esEditor = sesion?.rol === 'editor' || esLabUser;
@@ -186,6 +195,7 @@ export function App() {
           <div className="grp-title" data-section="configuration">Configuration</div>
           {(esAdmin || esLabUser) && pestana('__benches__', <><Icono nombre="equipment"/> Test Benches</>)}
           {(esAdmin || esLabUser) && pestana('__areas__', <><Icono nombre="layers"/> Areas</>)}
+          {esAdmin && !foto && catalogoEE && pestana('__electrical__', <><Icono nombre="equipment"/> Electrical Test Catalogue</>)}
           {(esAdmin || esLabUser) && pestana('__horario__', <><Icono nombre="clock"/> Test Calendar / Working Hours</>)}
           {esAdmin && pestana('__rescfg__', <><Icono nombre="equipment"/> Equipments List</>)}
           {(esAdmin || esEditor) && pestana('__projects__', <><Icono nombre="folder"/> Projects</>)}
@@ -216,6 +226,7 @@ export function App() {
           {/* Áreas (D56, D62): solo Admin y Lab User (las gestionan solo con PostgreSQL). */}
           {vista && pantalla === '__areas__' && (esAdmin || esLabUser ? <div className="sec" style={{ maxWidth: 1100 }}><GestorAreas /></div> : <VistaDashboard />)}
           {/* Horario de los ensayos (D59, D62): solo Admin y Lab User, y solo con PostgreSQL. */}
+          {vista && pantalla === '__electrical__' && esAdmin && !foto && catalogoEE && <PantallaCatalogoEE soloLectura={soloLectura} />}
           {vista && pantalla === '__horario__' && (esAdmin || esLabUser ? <HorarioEnsayos /> : <VistaDashboard />)}
           {vista && pantalla === '__users__' && (esAdmin ? <ConfigUsuarios /> : <VistaDashboard />)}
           {vista && pantalla === '__approvals__' && <VistaAprobaciones />}
