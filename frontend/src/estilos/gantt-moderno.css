@@ -124,3 +124,12 @@ tr.gm-destello td{animation:gm-destello 2.4s ease-out}
 
 /* Fila de días con poco ancho: solo el número, más pequeño. */
 .g-days.g-days-compacta .g-day{font-size:9px;padding:4px 0;overflow:hidden;white-space:nowrap}
+
+/* El contorno, el progreso y el texto siguen perteneciendo a una sola barra. */
+.g-descanso {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:repeating-linear-gradient(45deg, rgb(255 255 255 / 12%) 0 1px, rgb(0 0 0 / 12%) 1px 8px);
+}
+.interval .g-descanso { z-index:-1 }

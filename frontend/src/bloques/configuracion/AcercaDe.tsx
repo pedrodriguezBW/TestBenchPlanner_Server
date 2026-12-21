@@ -36,6 +36,7 @@ export function AcercaDe({ version }: { version: string }) {
           <li><strong>Working Hours.</strong> Cada reserva admite ensayos del catálogo o personalizados. Se pueden repetir, ordenar y ajustar individualmente. La cuadrícula distingue los intervalos de trabajo y los huecos, incluso por debajo de media hora. Si una parada interrumpe un ensayo, se avisa y se reprograma completo en el siguiente hueco disponible.</li>
           <li><strong>Facturación eléctrica.</strong> Con una secuencia registrada se factura solo el tiempo de ensayo transcurrido. Las horas y el importe se reparten entre periodos. Sin secuencia se mantiene el cálculo habitual.</li>
           <li><strong>Projects y catálogo eléctrico.</strong> Desplazamiento único y páginas de 25, 50 o 100 filas.</li>
+          <li><strong>Gantt.</strong> Con Weekend = No, un tramado diagonal suave identifica los fines de semana y festivos sin interrumpir la barra del ensayo.</li>
           <li><strong>Planificación.</strong> Acciones visibles en la fila compacta, columnas reordenables con ratón o teclado y orden guardado por vista. Mejoran el contraste del tema claro, la ficha de ensayos en retraso y la coherencia entre las vistas del Gantt.</li>
           <li><strong>Raven.</strong> La integración identifica al responsable a partir de su nombre visible en Planner.</li>
           <li><strong>Servidor.</strong> PostgreSQL concentra la operación tras la retirada de SharePoint.</li>

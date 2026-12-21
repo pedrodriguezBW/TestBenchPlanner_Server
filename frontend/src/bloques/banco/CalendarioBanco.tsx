@@ -1,3 +1,4 @@
+import { TramadoDescanso } from '../../utilidades/diasGantt';
 import { useState } from 'react';
 import type { EstadoEnsayo, FilaEnsayo } from '../../api/tipos';
 import { Icono } from '../../componentes/Icono';
@@ -61,7 +62,10 @@ export function CalendarioBanco({ filas, hoy, foco, abrirFicha, festivos }: {
               {columnas.map(d => <div key={iso(d)} className={!anual && festivos.has(iso(d)) ? 'holiday' : ''} />)}
               {hoyEnRango && <i className="today-mark" style={{ left: posicion(hoy) + '%' }} />}
               {desde && hasta && fin > 0 && x < 100 && <BarraBanco fila={f} izquierda={izquierda + '%'} ancho={ancho + '%'} relleno={relleno}
-                texto={etiqueta} abrirFicha={abrirFicha} />}
+                texto={etiqueta} abrirFicha={abrirFicha}>
+                <TramadoDescanso desde={desde < inicio ? inicio : desde} hasta={hasta >= limite ? sumarDias(limite, -1) : hasta}
+                  festivos={festivos} escala={d => (posicion(d) - izquierda) * 100 / ancho} />
+              </BarraBanco>}
             </div>
           </div>;
         })}
@@ -88,8 +92,8 @@ export function EtiquetaBanco({ fila, indice, abrirFicha, completa = false }: Ac
   </button>;
 }
 
-export function BarraBanco({ fila, abrirFicha, izquierda, ancho, relleno, texto, titulo, clase = '' }: AccesoEnsayo & {
-  izquierda: string | number; ancho: string | number; relleno: number; texto: string; titulo?: string; clase?: string;
+export function BarraBanco({ fila, abrirFicha, izquierda, ancho, relleno, texto, titulo, children, clase = '' }: AccesoEnsayo & {
+  children: React.ReactNode; izquierda: string | number; ancho: string | number; relleno: number; texto: string; titulo?: string; clase?: string;
 }) {
   const { estado, inicio, fin, fraccionAvance, tipoEspecial } = fila.calculo;
   const proyecto = fila.datos.project || '';
@@ -98,6 +102,7 @@ export function BarraBanco({ fila, abrirFicha, izquierda, ancho, relleno, texto,
     title={ayuda} aria-label={ayuda} onClick={() => abrirFicha(fila.id)}
     style={{ left: izquierda, width: ancho,
       backgroundColor: tipoEspecial ? undefined : `color-mix(in srgb, ${colorProyecto(proyecto)} 36%, var(--surface))` }}>
+    {!fila.datos.weekend && children}
     <span style={{ width: relleno + '%' }} />
     <Icono nombre={iconos[estado]} /> {texto}
   </button>;

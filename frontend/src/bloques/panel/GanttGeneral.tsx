@@ -7,7 +7,7 @@ import { usePlanificador } from '../../estado/Planificador';
 import { dia, diasEntre, fmt, iso, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
 import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
-import { FilaDias } from '../../utilidades/diasGantt';
+import { FilaDias, TramadoDescanso } from '../../utilidades/diasGantt';
 import { colorProyecto, exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
 import { colorEstado, colorEstadoCss, etiquetaEstado } from '../../utilidades/textos';
 import { cumpleFiltro, nombresArea, normalizarArea, type CodigoArea } from '../../utilidades/areas';
@@ -387,6 +387,7 @@ export function GanttGeneral({ responsable, enResponsable = false }: Props) {
           }}
           onMouseLeave={() => setTarjeta(null)}
           onClick={() => abrirEnsayo(b.banco, b.fila.id, b.cerrado)}>
+          {!d.weekend && <TramadoDescanso desde={dias[t.d0]} hasta={dias[t.d1]} festivos={festivos} escala={W} />}
           <span className="g-lab" style={{ fontSize: 10 }}>{texto}</span>
         </div>,
       );

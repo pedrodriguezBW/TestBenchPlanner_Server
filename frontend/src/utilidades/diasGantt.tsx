@@ -1,4 +1,4 @@
-import { esFinDeSemana, iso } from './fechas';
+import { diasEntre, esFinDeSemana, iso, sumarDias } from './fechas';
 
 /*
  * Fila de días de la cabecera de los Gantt (Dashboard, By Responsible y cada banco).
@@ -24,4 +24,28 @@ export function FilaDias({ dias, W, hoy, festivo }: { dias: Date[]; W: number; h
       </div>
     ))}</div>
   );
+}
+
+/** Recorta el tramado a los días visibles, respetando la escala de cada vista. */
+export function TramadoDescanso({ desde, hasta, festivos, escala }: {
+  desde: Date; hasta: Date; festivos: Set<string>;
+  escala: number | ((fecha: Date) => number);
+}) {
+  const x = typeof escala === 'number'
+    ? (d: Date) => diasEntre(desde, d) * escala + 'px'
+    : (d: Date) => escala(d) + '%';
+  const cortes: string[] = [];
+  let inicio: Date | undefined;
+  for (let d = desde; d <= hasta; d = sumarDias(d, 1)) {
+    if (esFinDeSemana(d) || festivos.has(iso(d))) {
+      inicio ??= d;
+    } else if (inicio) {
+      cortes.push(`transparent ${x(inicio)}, black ${x(inicio)} ${x(d)}, transparent ${x(d)}`);
+      inicio = undefined;
+    }
+  }
+  if (inicio) cortes.push(`transparent ${x(inicio)}, black ${x(inicio)}`);
+  if (!cortes.length) return null;
+  return <i aria-hidden="true" className="g-descanso"
+    style={{ maskImage: `linear-gradient(to right, ${cortes.join(', ')})` }} />;
 }

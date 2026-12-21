@@ -4,7 +4,7 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { FilaEnsayo, Vista } from '../../api/tipos';
 import { dia, diasEntre, esFinDeSemana, fmt, iso, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
 import { usePreferencia } from '../../utilidades/preferencias';
-import { FilaDias } from '../../utilidades/diasGantt';
+import { FilaDias, TramadoDescanso } from '../../utilidades/diasGantt';
 import { exportarGanttExcel, matrizGantt } from '../exportaciones/descargas';
 import { fijarCabeceras } from '../panel/GanttGeneral';
 import { BarraHorizontalFlotante, useCabeceraFlotante } from '../panel/desplazamientoGantt';
@@ -137,7 +137,9 @@ export function Gantt({ abrirFicha, banco, filas, vista, proyectos }: { abrirFic
                   {celdas}
                   <BarraBanco fila={f} abrirFicha={abrirFicha} texto={texto} titulo={titulo}
                     izquierda={desplazamiento * W} ancho={Math.max(largo * W - 4, 20)} relleno={c.fraccionAvance * 100}
-                    clase={`g-bar${atenuada ? ' g-dim' : ''}${resaltada ? ' g-foc' : ''}`} />
+                    clase={`g-bar${atenuada ? ' g-dim' : ''}${resaltada ? ' g-foc' : ''}`}>
+                    <TramadoDescanso desde={inicio} hasta={fin} festivos={festivos} escala={W} />
+                  </BarraBanco>
                   {comprometido && <Circulo min={min} fecha={f.datos.confirmedStart!} W={W} color={color} clase="s" titulo="Confirmed start" />}
                   {comprometido && f.datos.confirmedEnd && <Circulo min={min} fecha={f.datos.confirmedEnd} W={W} color={color} clase="e" titulo="Confirmed end" />}
                 </div>

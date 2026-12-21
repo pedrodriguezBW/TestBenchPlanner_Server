@@ -1,3 +1,4 @@
+import { TramadoDescanso } from '../../utilidades/diasGantt';
 import { Icono } from '../../componentes/Icono';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { api } from '../../api/cliente';
@@ -187,14 +188,14 @@ function GanttRecursos({ org }: { org: 'ALL' | 'BW' | 'CTAG' }) {
 
   const filas: ReactElement[] = [];
   grupos.forEach(({ tipo, equipos }) => equipos.forEach((eq) => {
-    interface Tramo { s: Date; e: Date; bloqueo: boolean; proyecto: string; color: string; etiqueta: string; titulo: string; solape?: boolean }
+    interface Tramo { descanso?: boolean; s: Date; e: Date; bloqueo: boolean; proyecto: string; color: string; etiqueta: string; titulo: string; solape?: boolean }
     const tramos: Tramo[] = [];
     vista!.grupos.forEach((g) => g.bancos.forEach((b) => (vista!.bancos[b.nombre] ?? []).forEach((f) => {
       const usa = Array.isArray(f.datos.resources) && f.datos.resources.includes(eq.name);
       if (f.cerrado || !usa || !f.calculo.inicio || !f.calculo.fin) return;
       const s = dia(f.calculo.inicio)!, e = dia(f.calculo.fin)!;
       if (e < min || s > max) return;
-      tramos.push({ s, e, bloqueo: false, proyecto: String(f.datos.project || ''), color: colorEstadoCss(f.calculo.estado),
+      tramos.push({ s, e, bloqueo: false, descanso: !f.datos.weekend, proyecto: String(f.datos.project || ''), color: colorEstadoCss(f.calculo.estado),
         etiqueta: `${b.nombre} \u00b7 ${f.datos.project || f.datos.type || ''}`,
         titulo: `${b.nombre} \u00b7 ${f.datos.project || f.datos.type || 'ensayo'} \u00b7 ${fmt(s)}\u2192${fmt(e)}` });
     })));
@@ -221,6 +222,7 @@ function GanttRecursos({ org }: { org: 'ALL' | 'BW' | 'CTAG' }) {
               <div key={i} className={`${t.bloqueo ? 'g-bar resblk' : 'g-bar solid'}${t.solape ? ' resconf' : ''}${focoClase}`} data-proj={t.proyecto}
                 title={t.titulo + (t.solape ? ' \u00b7 \u26A0 solape' : '')}
                 style={{ left: diasEntre(min, s) * W, width: Math.max((diasEntre(s, e) + 1) * W - 2, 6), ...(t.bloqueo ? {} : { background: t.color }) }}>
+                {t.descanso && <TramadoDescanso desde={s} hasta={e} festivos={festivos} escala={W} />}
                 <span className="g-lab" style={{ fontSize: 10 }}>{t.bloqueo && <Icono nombre="lock" />} {t.etiqueta}</span>
               </div>
             );

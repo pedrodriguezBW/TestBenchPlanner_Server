@@ -12,6 +12,7 @@
 
 ### Planificación y Raven
 
+- Con Weekend = No, las barras del Gantt muestran un tramado diagonal suave en fines de semana y festivos. El ensayo conserva su color y la barra sigue siendo continua.
 - Compact muestra acciones en la fila y agrupa los detalles desplegables, incluido Approval ID. Las fechas se alinean y la ficha separa el aviso de retraso del motivo.
 - Las columnas se reordenan con ratón o teclado y conservan el orden por vista. All columns adapta los anchos al contenido y limita los comentarios largos.
 - Se unifican los desplegables de tareas y las vistas del Gantt del banco. Mejoran el contraste del tema claro y la diferenciación visual de las secciones.
