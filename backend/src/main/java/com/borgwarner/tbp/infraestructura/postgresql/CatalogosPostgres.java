@@ -506,7 +506,7 @@ public class CatalogosPostgres implements AlmacenCatalogos {
             catalogos.path("renombradosEE").fields().forEachRemaining(e -> {
                 String nuevo = e.getValue().asText();
                 if (bancos.stream().anyMatch(b -> nuevo.equals(b.get("nombre")))
-                        && bd.jdbc().update("UPDATE banco SET nombre=? WHERE nombre=? AND area='EMC-EE-STC' AND group_key='ee_xrl'",
+                        && bd.jdbc().update("UPDATE banco SET nombre=? WHERE nombre=? AND " + HorariosPostgres.EE,
                         nuevo, e.getKey()) > 0) {
                     Auditoria.anotar(bd, actor, "banco", nuevo, Auditoria.MODIFICACION, e.getKey(), nuevo);
                 }

@@ -171,7 +171,11 @@ duraciones > 0 en medias horas; motivo ≤ 200 y nota ≤ 2000 caracteres.
 
 En PostgreSQL, **Configuration → Working Hours → Electrical test catalogue**
 permite al administrador editar los tipos, desactivarlos y definir tarifas.
-Se identifica la categoría por `area = EMC-EE-STC` y `group_key = ee_xrl`.
+En el área `EMC-EE-STC` se reconoce la categoría por su nombre `EE` o por su
+clave histórica `ee_xrl`. Al crear una categoría, Test Benches genera una clave
+con sufijo aleatorio. Si el área se recreó con otro código, se comprueba el nombre
+`EMC-EE - STC` y la organización STC del banco. Esta regla se comparte entre
+catálogo, secuencias, cambios de nombre y facturación mediante `tbp_banco_ee` (V16).
 La organización STC del área es independiente de la Product Line del proyecto.
 
 La migración V15 añade `banco.tarifa_ee` y `horario_ensayo.secuencia`.
@@ -183,6 +187,11 @@ que coincidan con estos nombres (sin distinguir mayúsculas ni espacios exterior
 | Pulse Generator - AMETEK | 44 |
 | Arbitrary Generator - BOLAB | 74 |
 | Arbitrary Generator - Spitzenberger | 64 |
+
+V16 completa las tarifas de esos tres modelos en los bancos que V15 dejó fuera
+por sus claves. Conserva tarifas explícitas y la herencia de los bancos ya
+reconocidos por V15. Los bancos creados después de V16 heredan la tarifa general
+hasta que un administrador asigne una específica.
 
 Al validar la migración, revisar en el catálogo las tres tarifas. Un nombre distinto
 o un banco nuevo sin tarifa propia hereda la general (inicialmente 64 €/h).
@@ -224,7 +233,7 @@ nombre en el área y la categoría correspondientes.
 ### Comprobación en desarrollo
 
 - En una copia de PostgreSQL, verificar los nombres e importes de los tres bancos
-  tras V15 y el mes de inicio configurado. La migración no cambia `FacturacionHorasDesde`.
+  tras V16 y el mes de inicio configurado. La migración no cambia `FacturacionHorasDesde`.
 - Probar una reserva de dos días que cubra el cambio de periodo. Un paso de
   10 minutos y 20 € iniciado a las 23:55 del día 20 debe aportar 5 minutos y
   10 € a cada mes al finalizar. A las 23:57:30 solo debe aportar 5 € al primero.

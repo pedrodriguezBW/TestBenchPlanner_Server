@@ -202,7 +202,7 @@ public class HorariosPostgres implements AlmacenHorarios {
         }
     }
 
-    private static final String EE = "area='EMC-EE-STC' AND group_key='ee_xrl'";
+    static final String EE = "tbp_banco_ee(area, org, group_key, group_name)";
 
     @Override
     public ObjectNode electricos() {

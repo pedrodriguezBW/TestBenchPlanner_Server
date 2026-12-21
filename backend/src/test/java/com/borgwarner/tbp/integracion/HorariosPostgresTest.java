@@ -257,7 +257,7 @@ class HorariosPostgresTest {
         assertEquals(422,lab.json("PUT",url,c).statusCode());
         var alta = admin.json("POST","/api/v1/areas",JsonJs.objetoVacio().put("name","EMC-EE - STC").put("organization","STC"));
         assertEquals(200,alta.statusCode(),alta.body());
-        bd.jdbc().update("UPDATE banco SET area='EMC-EE-STC', org='STC', group_key='ee_xrl', tipo_equipo=null WHERE nombre='MD2'");
+        bd.jdbc().update("UPDATE banco SET area='EMC-EE-STC', org='STC', group_key='ee_7p2', group_name='EE', tipo_equipo=null WHERE nombre='MD2'");
         var ee = admin.leer("/api/v1/horarios/gestion").get("ee");
         assertEquals(25,ee.path("tipos").size());
         int segundos = 0;
