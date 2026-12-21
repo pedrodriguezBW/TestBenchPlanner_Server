@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { dia, fmt, lunesDe, semanaIso, sumarDias } from '../../utilidades/fechas';
@@ -17,9 +18,9 @@ export function NavegacionSemana({ activarZoom, children }: { activarZoom: boole
   };
   return (
     <div className="week-nav no-print">
-      <button className="btn ghost sm" onClick={() => mover(-1)}>&#9664; Prev</button>
+      <button className="btn ghost sm" onClick={() => mover(-1)}><Icono nombre="left" /> Prev</button>
       <b id="semana-vista">CW{semanaIso(semana)} &middot; {fmt(semana)} &rarr; {fmt(sumarDias(semana, 6))}</b>
-      <button className="btn ghost sm" onClick={() => mover(1)}>Next &#9654;</button>
+      <button className="btn ghost sm" onClick={() => mover(1)}>Next <Icono nombre="right" /></button>
       <button className="btn ghost sm" onClick={() => setSemana(lunesDe(dia(vista!.hoy)!))}>Today</button>
       {children}
     </div>

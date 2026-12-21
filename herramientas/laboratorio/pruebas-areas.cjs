@@ -2,7 +2,7 @@
 /*
  * Pruebas de las ÁREAS de bancos (Thermal Benches, HVCH - CTAG, HVCH - STC)
  * contra el backend simulado:
- *   1. Test Benches: un bloque por área (las vacías también); sin Org en HVCH.
+ *   1. Test Benches: una tarjeta por área (las vacías también); sin Org en HVCH.
  *   2. Mover una categoría a HVCH - STC: Org fija STC, menú y vista agrupados.
  *   3. Menú lateral: selector de área y secciones plegables (recordados).
  *   4. Dashboard: dos desplegables; el de Org solo con Thermal Benches; filtra el Gantt.
@@ -47,19 +47,25 @@ async function moverPorApi(banco, area) {
 }
 
 const PRUEBAS = {
-  async 'Test Benches: un bloque por área y sin Org fuera de Thermal Benches'(nav) {
+  async 'Test Benches: una tarjeta por área y sin Org fuera de Thermal Benches'(nav) {
     await reiniciar();
     await moverPorApi('Snakes dP', 'HVCH-CTAG');
     const { contexto, p, errores } = await abrir(nav, '#/__benches__');
-    await p.locator('.cfg-area').first().waitFor();
-    assert.deepStrictEqual(await p.locator('.cfg-area').evaluateAll((xs) => xs.map((x) => x.dataset.area)), ['THERMAL', 'HVCH-CTAG', 'HVCH-STC']);
-    assert.deepStrictEqual(await p.locator('[data-nombre-area]').evaluateAll((xs) => xs.map((x) => x.value)), ['Thermal Benches', 'HVCH - CTAG', 'HVCH - STC']);
-    assert.strictEqual(await p.locator('.cfg-area[data-area="HVCH-STC"] .area-empty').count(), 1, 'el área vacía se ve');
-    const hvch = p.locator('.cfg-area[data-area="HVCH-CTAG"]');
-    assert.strictEqual(await hvch.locator('tr[data-banco="Snakes dP"]').count(), 1);
-    assert.ok(!(await hvch.locator('thead').first().textContent()).includes('Org'), 'HVCH sin columna Org');
-    assert.ok((await p.locator('.cfg-area[data-area="THERMAL"] thead').first().textContent()).includes('Org'));
-    assert.strictEqual(await p.getByRole('button', { name: /Add category/ }).count(), 3);
+    const areas = p.locator('.bc-area-card');
+    await areas.first().waitFor();
+    assert.deepStrictEqual(await areas.evaluateAll(xs => xs.map(x => x.dataset.area)), ['THERMAL', 'HVCH-CTAG', 'HVCH-STC']);
+    assert.deepStrictEqual(await areas.locator('strong').allTextContents(), ['Thermal Benches', 'HVCH - CTAG', 'HVCH - STC']);
+    for (const tarjeta of await areas.all()) {
+      await tarjeta.click();
+      assert.strictEqual(await p.getByRole('button', { name: /Add category/ }).count(), 1);
+    }
+    await p.locator('.bc-area-card[data-area="HVCH-STC"]').click();
+    assert.strictEqual(await p.locator('.bc-empty').count(), 1, 'el área vacía se ve');
+    await p.locator('.bc-area-card[data-area="HVCH-CTAG"]').click();
+    assert.strictEqual(await p.locator('tr[data-banco="Snakes dP"]').count(), 1);
+    assert.ok(!(await p.locator('.bc-table thead').textContent()).includes('Org'), 'HVCH sin columna Org');
+    await p.locator('.bc-area-card[data-area="THERMAL"]').click();
+    assert.ok((await p.locator('.bc-table thead').textContent()).includes('Org'));
     const c = (await json('/api/v1/catalogos')).cuerpo;
     assert.strictEqual(c.benches.find((b) => b.name === 'Snakes dP').org, 'CTAG');
     await contexto.close();
@@ -70,10 +76,11 @@ const PRUEBAS = {
     await reiniciar();
     const { contexto, p, errores } = await abrir(nav, '#/__benches__');
     p.on('dialog', (d) => d.accept());
+    await p.locator('.bc-cat-item').filter({ hasText: 'Corrosion' }).click();
     await p.locator('select[data-area-categoria="Corrosion"]').selectOption('HVCH-STC');
     await p.waitForTimeout(300);
     await esperarGuardado(p);
-    await p.waitForFunction(() => document.querySelector('.cfg-area[data-area="HVCH-STC"] [data-categoria="Corrosion"]'));
+    await p.waitForFunction(() => document.querySelector('.bc-layout[data-area="HVCH-STC"] [data-categoria="Corrosion"]'));
     const c = (await json('/api/v1/catalogos')).cuerpo;
     const corr = c.benches.filter((b) => b.groupName === 'Corrosion');
     assert.ok(corr.length >= 2);
@@ -81,7 +88,7 @@ const PRUEBAS = {
     const v = (await json('/api/v1/planificacion')).cuerpo;
     assert.strictEqual(v.grupos[v.grupos.length - 1].nombre, 'Corrosion', 'las categorías HVCH van detrás de las térmicas');
     // Añadir un banco en el área HVCH lo crea con Org STC.
-    const cat = p.locator('.cfg-area[data-area="HVCH-STC"] [data-categoria="Corrosion"]');
+    const cat = p.locator('.bc-layout[data-area="HVCH-STC"] [data-categoria="Corrosion"]');
     await cat.locator('input[placeholder^="New bench"]').fill('STC 1');
     await cat.getByRole('button', { name: /Add bench/ }).click();
     await p.waitForTimeout(300);
@@ -163,6 +170,7 @@ const PRUEBAS = {
   async 'Renombrar un área'(nav) {
     await reiniciar();
     const { contexto, p, errores } = await abrir(nav, '#/__benches__');
+    await p.locator('.bc-area-card[data-area="HVCH-STC"]').click();
     const caja = p.locator('[data-nombre-area="HVCH-STC"]');
     await caja.fill('HVCH - STC Vigo');
     await caja.press('Enter');

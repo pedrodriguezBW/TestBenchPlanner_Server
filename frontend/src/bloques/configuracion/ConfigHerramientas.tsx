@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { api } from '../../api/cliente';
 import { usePlanificador } from '../../estado/Planificador';
 import { dia } from '../../utilidades/fechas';
@@ -36,10 +37,10 @@ export function ConfigHerramientas() {
 
   return (
     <div className="sec" id="config-herramientas">
-      <h2>&#128295; Tools</h2>
+      <h2><Icono nombre="tools" /> Tools</h2>
       <div className="hint">Browser maintenance. Admin only.</div>
       <div className="cfg-tools">
-        <button className="btn" style={{ background: 'var(--danger)', color: '#2a0b0b' }} disabled={soloLectura && !enServidor} onClick={() => void reiniciarLocal()}>&#8635; {enServidor ? 'Reset (this browser)' : 'Reset (local)'}</button>
+        <button className="btn" style={{ background: 'var(--danger)', color: '#2a0b0b' }} disabled={soloLectura && !enServidor} onClick={() => void reiniciarLocal()}><Icono nombre="undo" /> {enServidor ? 'Reset (this browser)' : 'Reset (local)'}</button>
       </div>
       <div className="hint" style={{ marginTop: 10 }}>
         {enServidor ? 'Reset clears only the display preferences of this browser.'

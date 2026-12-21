@@ -1,9 +1,11 @@
+import { Estado } from './CalendarioBanco';
+import { Icono } from '../../componentes/Icono';
 import type { ReactNode } from 'react';
 import type { FilaEnsayo } from '../../api/tipos';
 import { SelectorFecha } from '../../componentes/SelectorFecha';
 import { fmt } from '../../utilidades/fechas';
 import {
-  ayudaSugerencias, claseAprobacion, colorEstado, CRITERIO_INICIO, ESTADOS_DECLARABLES, etiquetaEstado, etiquetaMotivo,
+  ayudaSugerencias, claseAprobacion, colorEstadoCss, CRITERIO_INICIO, ESTADOS_DECLARABLES, etiquetaMotivo,
   MOTIVOS_RETRASO, objetivoAvance, unidadDuracion,
 } from '../../utilidades/textos';
 import { Entrada, Selector, texto } from './Celdas';
@@ -66,21 +68,21 @@ function avisoSolape(fila: FilaEnsayo) {
   const solapes = fila.calculo.solapes ?? [];
   if (!solapes.length) return null;
   const t = solapes.map((o) => `${o.etiqueta} (${fmt(o.inicio)}\u2192${fmt(o.fin)})`).join(' | ');
-  return <span className="np-warn" title={`Solape en el mismo banco con: ${t}`}>&#9888;</span>;
+  return <span className="np-warn" title={`Solape en el mismo banco con: ${t}`}><Icono nombre="alert" /></span>;
 }
 
 export const COLUMNAS: Record<string, Columna> = {
   prio: {
     cabecera: 'Prio',
-    celda: ({ indice }) => <><span className="h">&#10287;</span>{indice + 1}</>,
+    celda: ({ indice }) => <><span className="h"><Icono nombre="grip" /></span>{indice + 1}</>,
   },
   type: {
     cabecera: 'Test type', clase: 'wideid',
-    celda: ({ fila, editar }) => <Entrada campo="type" lista="dl-types" valor={fila.datos.type} marcador="type..." onCambio={(v) => editar('type', v)} />,
+    celda: ({ fila, editar }) => <Entrada campo="type" sugerencias valor={fila.datos.type} marcador="type..." onCambio={(v) => editar('type', v)} />,
   },
   responsible: {
     cabecera: 'Responsible',
-    celda: ({ fila, editar }) => <Entrada campo="resp" lista="dl-resp" valor={fila.datos.resp} marcador="name..." onCambio={(v) => editar('resp', v)} />,
+    celda: ({ fila, editar }) => <Entrada campo="resp" sugerencias valor={fila.datos.resp} marcador="name..." onCambio={(v) => editar('resp', v)} />,
   },
   project: {
     cabecera: 'Project', clase: 'wideproj',
@@ -101,10 +103,10 @@ export const COLUMNAS: Record<string, Columna> = {
       const clase = claseAprobacion(id, estadosAprobacion);
       return (
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          <Entrada campo="approvalId" lista="dl-ids" clase={clase} valor={id} marcador="ID..."
+          <Entrada campo="approvalId" sugerencias clase={clase} valor={id} marcador="ID..."
             titulo={clase === 'idok' ? 'Globally approved' : (id ? 'Not globally approved yet' : '')}
             onCambio={(v) => editar('approvalId', v)} />
-          <button className="icbtn" title="Search / pick approval ID" onClick={abrirBuscadorAprobaciones}>&#128269;</button>
+          <button className="icbtn" title="Search / pick approval ID" onClick={abrirBuscadorAprobaciones}><Icono nombre="search" titulo="search" /></button>
         </div>
       );
     },
@@ -121,7 +123,7 @@ export const COLUMNAS: Record<string, Columna> = {
         : 'Working Hours override: this test does NOT work weekends and holidays (Configuration \u203a Test Calendar / Working Hours). Billing follows Working Hours; planning and the Gantt follow this Weekend option.';
       return (
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          {selector}<span className="np-warn aviso-horario" data-solo-nueva="" title={ayuda}>&#9888;</span>
+          {selector}<span className="np-warn aviso-horario" data-solo-nueva="" title={ayuda}><Icono nombre="alert" /></span>
         </div>
       );
     },
@@ -159,11 +161,11 @@ export const COLUMNAS: Record<string, Columna> = {
     celda: ({ fila, editar, hoy, soloLectura }) => {
       const bloqueado = !!fila.datos.startLock;
       return (
-        <div style={{ display: 'flex', gap: 5, alignItems: 'center', justifyContent: 'center' }}>
+        <div className="test-date">
           <input type="checkbox" className="startlock" data-f="startLock" checked={bloqueado} disabled={soloLectura} title="Force start on a fixed date"
             onChange={(e) => editar('startLock', e.target.checked)} />
           {bloqueado
-            ? <SelectorFecha campo="startOverride" valor={texto(fila.datos.startOverride) || texto(fila.calculo.inicio)} hoy={hoy}
+            ? <SelectorFecha abreviada campo="startOverride" valor={texto(fila.datos.startOverride) || texto(fila.calculo.inicio)} hoy={hoy}
                 estilo={{ maxWidth: 120 }} onCambio={(v) => editar('startOverride', v)} />
             : <span data-c="startdisp">{fmt(fila.calculo.inicio)}</span>}
           {insigniaCriterio(fila.calculo.criterioInicio)}
@@ -177,11 +179,11 @@ export const COLUMNAS: Record<string, Columna> = {
     celda: ({ fila, editar, hoy, soloLectura }) => {
       const bloqueado = !!fila.datos.endLock;
       return (
-        <div style={{ display: 'flex', gap: 5, alignItems: 'center', justifyContent: 'center' }}>
+        <div className="test-date">
           <input type="checkbox" className="endlock" data-f="endLock" checked={bloqueado} disabled={soloLectura} title="Force end on a fixed date"
             onChange={(e) => editar('endLock', e.target.checked)} />
           {bloqueado
-            ? <SelectorFecha campo="endOverride" valor={texto(fila.datos.endOverride) || texto(fila.calculo.fin)} hoy={hoy}
+            ? <SelectorFecha abreviada campo="endOverride" valor={texto(fila.datos.endOverride) || texto(fila.calculo.fin)} hoy={hoy}
                 estilo={{ maxWidth: 120 }} onCambio={(v) => editar('endOverride', v)} />
             : <span data-c="enddisp">{fmt(fila.calculo.fin)}</span>}
         </div>
@@ -205,9 +207,10 @@ export const COLUMNAS: Record<string, Columna> = {
       const dias = c.diasSinAvance ?? 0;
       return (
         <span data-c="prog">
+          <progress value={c.fraccionAvance} max={1} aria-label="Progress" />
           {Math.round(c.fraccionAvance * 100)}%
-          {dias > 0 && <> <span className="np-warn" title={`${c.arranqueAsumido ? `Se da por arrancado el ${fmt(c.arranqueEfectivo)} (fecha comprometida). ` : ''}En marcha desde hace ${dias} dia(s) sin reportar avance. Es solo un recordatorio: el estado no cambia solo.`}>&#9888;{dias}d</span></>}
-          {c.fraccionAvance >= 1 && !fila.cerrado && <> <button className="icbtn done ed" title="Progreso al 100 %: cerrar el ensayo y guardar su estado final." onClick={cerrar}>&#10004;</button></>}
+          {dias > 0 && <> <span className="np-warn" title={`${c.arranqueAsumido ? `Se da por arrancado el ${fmt(c.arranqueEfectivo)} (fecha comprometida). ` : ''}En marcha desde hace ${dias} dia(s) sin reportar avance. Es solo un recordatorio: el estado no cambia solo.`}><Icono nombre="alert" />{dias}d</span></>}
+          {c.fraccionAvance >= 1 && !fila.cerrado && <> <button className="icbtn done ed" title="Progreso al 100 %: cerrar el ensayo y guardar su estado final." onClick={cerrar}><Icono nombre="check" titulo="check" /></button></>}
         </span>
       );
     },
@@ -217,16 +220,16 @@ export const COLUMNAS: Record<string, Columna> = {
     celda: ({ fila, declararEstado, aplicarSugerencia, soloLectura }) => {
       const c = fila.calculo;
       if (fila.cerrado || c.tipoEspecial || c.estado === 'queued') {
-        return <span style={{ color: colorEstado(c.estado), fontWeight: 700 }}>{etiquetaEstado(c.estado)}</span>;
+        return <Estado estado={c.estado} />;
       }
       return (
-        <>
+        <span className="state-control">
           <select data-mstate="1" value={c.estadoDeclarado} disabled={soloLectura} title="Lo decides tu. Compara el fin previsto con el comprometido."
-            style={{ width: '100%', borderColor: colorEstado(c.estado) }} onChange={(e) => declararEstado(e.target.value)}>
+            style={{ borderColor: colorEstadoCss(c.estado) }} onChange={(e) => declararEstado(e.target.value)}>
             {ESTADOS_DECLARABLES.map((e) => <option key={e.valor} value={e.valor}>{e.etiqueta}</option>)}
           </select>
-          {c.sugerenciaAbierta && <> <button className="sug-badge ed" disabled={soloLectura} title={ayudaSugerencias(c)} onClick={aplicarSugerencia}>&#9888; En retraso?</button></>}
-        </>
+          {c.sugerenciaAbierta && <> <button className="sug-badge ed" disabled={soloLectura} title={ayudaSugerencias(c)} onClick={aplicarSugerencia}><Icono nombre="alert" /> En retraso?</button></>}
+        </span>
       );
     },
   },
@@ -290,13 +293,13 @@ export const COLUMNAS: Record<string, Columna> = {
   actions: {
     cabecera: 'Actions', clase: 'act',
     celda: ({ fila, comprometer, deshacerCompromiso, cerrar, borrar }) => (
-      <span style={{ whiteSpace: 'nowrap' }}>
-        <button className="icbtn" style={{ color: 'var(--blue)' }} onClick={comprometer}
-          title="Confirm dates (copy estimated/forced to Confirmed and set status Confirmed)">&#128204;</button>
-        {fila.datos.confirmedStart && <button className="icbtn" style={{ color: 'var(--warn)' }} onClick={deshacerCompromiso}
-          title="Undo date confirmation (back to Queued, remove Gantt circles)">&#8617;</button>}
-        <button className="icbtn done" title="Mark complete" onClick={cerrar}>&#10004;</button>
-        <button className="icbtn del" title="Delete" onClick={borrar}>&#128465;</button>
+      <span className="test-actions">
+        <button className="icbtn" style={{ color: 'var(--blue)' }} aria-label="Confirm test dates" onClick={comprometer}
+          title="Confirm dates (copy estimated/forced to Confirmed and set status Confirmed)"><Icono nombre="pin" /></button>
+        {fila.datos.confirmedStart && <button className="icbtn" style={{ color: 'var(--warn)' }} aria-label="Undo date confirmation" onClick={deshacerCompromiso}
+          title="Undo date confirmation (back to Queued, remove Gantt circles)"><Icono nombre="undo" /></button>}
+        <button className="icbtn done" title="Mark complete" aria-label="Mark test complete" onClick={cerrar}><Icono nombre="check" /></button>
+        <button className="icbtn del" title="Delete" aria-label="Delete test" onClick={borrar}><Icono nombre="trash" /></button>
       </span>
     ),
   },

@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useState } from 'react';
 import { api } from '../../api/cliente';
 import type { Recurso } from '../../api/tipos';
@@ -85,7 +86,7 @@ export function ListaEquipos() {
 
   return (
     <div className="sec" style={{ maxWidth: 1100 }} id="lista-equipos">
-      <h2>&#128296; Equipments List</h2>
+      <h2><Icono nombre="tools" /> Equipments List</h2>
       <div className="hint">
         Catálogo de equipos auxiliares (cilindros hidráulicos, generadores de pulsos y, en el futuro, adquisidores de señal, osciloscopios,
         fuentes de alimentación…). Se organizan por <b>tipo de equipo</b> (configurable). Cada recurso tiene un <b>código de equipo único</b> y
@@ -95,7 +96,7 @@ export function ListaEquipos() {
         <input className="f" id="newrestype" disabled={soloLectura} placeholder="Nuevo tipo de equipo..." style={{ minWidth: 240 }} value={nuevoTipo} onChange={(e) => setNuevoTipo(e.target.value)} />
         <input type="color" id="newrestypecol" disabled={soloLectura} value={colorTipo} onChange={(e) => setColorTipo(e.target.value)}
           style={{ width: 44, height: 36, padding: 0, border: '1px solid var(--line)', borderRadius: 6, background: 'var(--navy)' }} />
-        <button className="btn sm" disabled={soloLectura} onClick={anadirTipo}>&#65291; Añadir tipo</button>
+        <button className="btn sm" disabled={soloLectura} onClick={anadirTipo}><Icono nombre="plus" /> Añadir tipo</button>
       </div>
       {!grupos.length && <div className="hint">Aún no hay tipos. Crea el primero (por ejemplo «Cilindros hidráulicos»).</div>}
       {grupos.map(({ tipo, equipos }) => (
@@ -106,7 +107,7 @@ export function ListaEquipos() {
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             <span className="hint" style={{ margin: 0 }}>{equipos.length} equipo(s)</span>
             <span style={{ marginLeft: 'auto' }}>
-              <button className="btn sm" disabled={soloLectura} style={{ background: 'var(--danger)', color: '#2a0b0b' }} onClick={() => borrarTipo(tipo.key)}>&#128465; Borrar tipo</button>
+              <button className="btn sm" disabled={soloLectura} style={{ background: 'var(--danger)', color: '#2a0b0b' }} onClick={() => borrarTipo(tipo.key)}><Icono nombre="trash" /> Borrar tipo</button>
             </span>
           </div>
           <table className="lst">
@@ -126,14 +127,14 @@ export function ListaEquipos() {
                       <option>BW</option><option>CTAG</option>
                     </select>
                   </td>
-                  <td style={{ textAlign: 'right' }}><button className="icbtn del" disabled={soloLectura} onClick={() => borrarEquipo(it.name)}>&#128465;</button></td>
+                  <td style={{ textAlign: 'right' }}><button className="icbtn del" disabled={soloLectura} onClick={() => borrarEquipo(it.name)}><Icono nombre="trash" titulo="trash" /></button></td>
                 </tr>
               ))}
               <tr>
                 <td colSpan={4}>
                   <input className="f" disabled={soloLectura} placeholder={`Nuevo equipo en ${tipo.name}...`} style={{ minWidth: 220 }} value={nuevos[tipo.key] || ''}
                     onChange={(e) => setNuevos({ ...nuevos, [tipo.key]: e.target.value })} />
-                  <button className="btn sm" disabled={soloLectura} style={{ marginLeft: 8 }} onClick={() => anadirEquipo(tipo.key)}>&#65291; Añadir equipo</button>
+                  <button className="btn sm" disabled={soloLectura} style={{ marginLeft: 8 }} onClick={() => anadirEquipo(tipo.key)}><Icono nombre="plus" /> Añadir equipo</button>
                 </td>
               </tr>
             </tbody>

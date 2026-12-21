@@ -1,14 +1,16 @@
 # Interfaz React de TestBenchPlanner
 
-Sustituye al HTML de la 4.9.4 bloque a bloque (ver `docs/03-arquitectura.md`).
+La [interfaz 6.0.0](../docs/20-interfaz-v10.md) usa los estilos comunes de
+`src/estilos/v10.css` y los componentes SVG de `src/componentes/Icono.tsx`.
+El prototipo está en `docs/design/planner_design_lab_v10.html`.
 La lógica de negocio vive en el backend Java; aquí solo se pinta lo que
 devuelve `/api/v1` y se envían los cambios.
 
-- `npm install` · `npm run build` → `dist/` (Maven lo mete en el jar).
+- `npm ci` · `npm run build` → `dist/` (Maven lo mete en el jar).
 - `npm run dev` → http://127.0.0.1:5173 con el backend arrancado en 5001.
 - Sin Node en el PC: `cd ../backend && mvnw.cmd -Pinterfaz clean verify`.
 
-El zip de cada entrega ya trae `dist/` compilado.
+Ejecuta `npm test` antes de empaquetar. El laboratorio puede comprobar el JAR con `node herramientas/laboratorio/pruebas-v10.cjs` desde la raíz.
 
 En el Dashboard, abre el aviso de sugerencias de cualquiera de las dos semanas
 para ver los ensayos que cuentan con el filtro Org activo. Cada botón abre el

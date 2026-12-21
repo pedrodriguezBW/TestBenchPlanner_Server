@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFacturacion, euros, type LineaRegistro, type RegistroFacturacion } from '../../api/facturacion';
 import { usePlanificador } from '../../estado/Planificador';
@@ -101,7 +102,7 @@ export function VistaRegistroFacturacion() {
   return (
     <div className="reg-fac">
       <div className="fac-head">
-        <h2>&#128101; Billing &middot; Tests by person</h2>
+        <h2><Icono nombre="user" /> Billing &middot; Tests by person</h2>
         <select id="reg-anio" style={estiloSelect} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
           {anios.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
@@ -109,7 +110,7 @@ export function VistaRegistroFacturacion() {
           <option value="ALL">All areas</option>
           {areas.map((a) => <option key={a.clave} value={a.clave}>{a.nombre}</option>)}
         </select>
-        <button className="btn ghost sm" onClick={cargar} disabled={cargando}>&#8635; Reload</button>
+        <button className="btn ghost sm" onClick={cargar} disabled={cargando}><Icono nombre="undo" /> Reload</button>
         <span className="hint" style={{ margin: 0 }}>Read only &middot; same figures as the Monthly sheet (one row per task and billing month).</span>
       </div>
 
@@ -121,7 +122,7 @@ export function VistaRegistroFacturacion() {
             {sinRequester && <option value="__vacio__">(no requester)</option>}
           </select>
         </label>
-        {yo && persona !== yo && <button className="btn sm" onClick={() => setPersona(yo)}>&#128100; Only my tests</button>}
+        {yo && persona !== yo && <button className="btn sm" onClick={() => setPersona(yo)}><Icono nombre="user" /> Only my tests</button>}
         <label>Billing month
           <select id="reg-mes" style={estiloSelect} value={mes} onChange={(e) => setMes(e.target.value)}>
             <option value="ALL">Whole year</option>
@@ -145,7 +146,7 @@ export function VistaRegistroFacturacion() {
             <div><span>Hours</span><b>{horas(totalHoras)}</b></div>
             {totalPiezas > 0 && <div><span>Pieces</span><b>{horas(totalPiezas)}</b></div>}
             <div className="reg-kpi-coste"><span>Total cost</span><b>{euros(totalCoste)}</b></div>
-            {incompletas > 0 && <div className="reg-kpi-aviso"><span>Incomplete</span><b>&#9888; {incompletas}</b></div>}
+            {incompletas > 0 && <div className="reg-kpi-aviso"><span>Incomplete</span><b><Icono nombre="alert" /> {incompletas}</b></div>}
           </div>
           <div className="card reg-tabla-card">
             <div className="reg-wrap">
@@ -184,10 +185,10 @@ export function VistaRegistroFacturacion() {
                       </td>
                       <td className="nw">{l.requester || <span className="reg-sin">&mdash;</span>}</td>
                       <td>{numeroProyecto(l.proyecto)}</td>
-                      <td className="nw">{l.orden || <span className="reg-falta">&#9888; none</span>}</td>
+                      <td className="nw">{l.orden || <span className="reg-falta"><Icono nombre="alert" /> none</span>}</td>
                       <td>{l.productLine}</td>
                       <td>{l.grupo}</td>
-                      <td>{l.equipmentType || <span className="reg-falta">&#9888; none</span>}</td>
+                      <td>{l.equipmentType || <span className="reg-falta"><Icono nombre="alert" /> none</span>}</td>
                       <td>{l.hv === 'yes' ? 'Sí' : l.hv === 'no' ? 'No' : ''}</td>
                       <td className="nw">{fmt(l.inicio)}</td>
                       <td className="nw">{fmt(l.fin)}</td>

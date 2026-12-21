@@ -19,6 +19,10 @@
 
 ## Compilar y pasar todas las pruebas
 
+La verificación completa necesita el escenario anonimizado externo en
+`datos/escenarios/sharepoint-2026-11-05/`. Para validar la interfaz 6.0.0 sin él,
+consulta [la prueba con servidor temporal](20-interfaz-v10.md).
+
 ```bat
 cd backend
 mvnw.cmd verify > ..\resultado_mvn.txt 2>&1
@@ -47,7 +51,7 @@ cd backend
 mvnw.cmd spring-boot:run -Dspring-boot.run.arguments="--planner.fecha-fija=2026-11-05 --planner.local.reiniciar-al-arrancar=true"
 ```
 
-Abre `http://127.0.0.1:5001/clasico`: es la 4.9.4 original funcionando sobre el
+Abre `http://127.0.0.1:5001/` para React. En `/clasico` se conserva la 4.9.4 original sobre el
 backend Java con los datos del escenario anonimizado. Los cambios se guardan en
 `%USERPROFILE%\.testbenchplanner\datos-locales`.
 
@@ -77,7 +81,7 @@ El perfil de Edge se crea en `%USERPROFILE%\.testbenchplanner\.edge_profile`
 
 | Propiedad | Por defecto | Para qué |
 |---|---|---|
-| `planner.almacen` | `local` | `local` o `sharepoint` |
+| `planner.almacen` | `local` | `local`, `sharepoint` o `postgresql` |
 | `planner.fecha-fija` | vacío | Simular otro día (aaaa-mm-dd) |
 | `planner.carpeta-usuario` | `~/.testbenchplanner` | Calendario, datos locales y perfil de Edge |
 | `planner.local.escenario-inicial` | `../datos/escenarios/sharepoint-2026-11-05` | Datos de partida del modo local |

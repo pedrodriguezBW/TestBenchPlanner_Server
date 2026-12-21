@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/cliente';
 import { apiFacturacion } from '../../api/facturacion';
@@ -79,6 +80,13 @@ export function ConfigBancos() {
     leerFacturacion();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useAlVaciarConfiguracion(alVaciar);
+  const [seleccion, seleccionar] = useState<{ area: CodigoArea; categoria?: string; banco?: string }>();
+  const [busqueda, buscar] = useState('');
+  useEffect(() => {
+    if (seleccion?.banco) {
+      document.querySelector<HTMLElement>('#config-bancos .bc-hit')?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [seleccion]);
   if (!vista) return null;
 
   const areas = areasDe(vista);
@@ -133,6 +141,7 @@ export function ConfigBancos() {
   const anadirCategoria = (area: CodigoArea) => {
     const v = (nuevaCategoria[area] || '').trim();
     if (!v) return;
+    seleccionar({ area, categoria: claveDe(v) });
     setNuevaCategoria({ ...nuevaCategoria, [area]: '' });
     void guardar([...copia(), { key: claveDe(v), name: v, dot: colorCategoria[area] || '#23BCA3', area, benches: [] }]);
   };
@@ -148,6 +157,7 @@ export function ConfigBancos() {
     movida.area = area;
     movida.benches = movida.benches.map((b) => ({ ...b, org: orgDe(areas, area, b.org) }));
     c.push(movida);
+    seleccionar({ area, categoria: movida.key });
     void guardar(c);
   };
   const cambiarCategoria = (gi: number, cambio: Partial<Categoria>) => {
@@ -226,49 +236,76 @@ export function ConfigBancos() {
     void guardar(c);
   };
 
+  const actual = areas.find(a => a.clave === seleccion?.area) ?? areas[0];
+  if (!actual) return <GestorAreas />;
+  const { clave: area, organizacionFija } = actual;
+  const primera = actual === areas[0];
+  const conOrg = organizacionFija === null;
+  const enArea = categorias.map((g, gi) => ({ g, gi })).filter(x => x.g.area === area);
+  const elegida = enArea.find(x => x.g.key === seleccion?.categoria) ?? enArea[0];
+  const filtro = busqueda.trim().toLocaleLowerCase();
+  const resultados = filtro ? areas.flatMap(a => [
+    { area: a.clave, categoria: undefined, banco: undefined, ruta: a.nombre },
+    ...categorias.filter(g => g.area === a.clave).flatMap(g => [
+      { area: a.clave, categoria: g.key, banco: undefined, ruta: a.nombre + ' / ' + g.name },
+      ...g.benches.map(b => ({ area: a.clave, categoria: g.key, banco: b.name, ruta: [a.nombre, g.name, b.name].join(' / ') })),
+    ]),
+  ]).filter(r => r.ruta.toLocaleLowerCase().includes(filtro)) : [];
+
   return (
-    <div className="sec" style={{ maxWidth: 1100 }} id="config-bancos">
-      <h2>&#128296; Test Benches</h2>
-      <div className="hint">
-        Create and organise your bench categories and benches. Rename or recolour categories, add/rename/move/delete benches. Renaming a bench
-        keeps its tests; deleting a bench or a non-empty category asks for confirmation.
+    <div className="sec bc-workspace" id="config-bancos">
+      <h2>Test Benches</h2>
+      <p className="hint">Organise areas, categories and test benches.</p>
+      <div className="bc-searchline">
+        <Icono nombre="search" />
+        <input type="search" className="f" aria-label="Find area category or bench" placeholder="Find any area, category or bench…"
+          value={busqueda} onChange={e => buscar(e.target.value)} />
       </div>
-      {/* data-solo-nueva: lo que la 4.9.4 no tiene (facturación, áreas); el laboratorio de paridad lo deja fuera (D38, D39). */}
-      <GestorAreas />
-      <div className="hint" data-solo-nueva="">
-        Use the area selector of a category to move it, with its benches, to another area.
-      </div>
-      <div className="hint" data-solo-nueva="">
-        <b>Equipment Type</b>: how the bench&rsquo;s tests are billed (rate per hour or per piece and calculation rule, kept in Billing &rsaquo; Configuration).
-      </div>
-      {areas.map(({ clave: area, organizacionFija }, ai) => {
-        const enArea = categorias.map((g, gi) => ({ g, gi })).filter((x) => x.g.area === area);
-        const conOrg = organizacionFija === null;
-        const primera = ai === 0; // la caja «New category» de la primera área conserva los id de la 4.9.4
-        return (
-          <div className="cfg-area" key={area} data-area={area} {...(primera ? {} : { 'data-solo-nueva': '' })}>
-            <div className="area-head" data-solo-nueva="">
-              <span style={{ minWidth: 240, fontWeight: 800, fontSize: 15 }} data-nombre-area={area}>{nombres[area] ?? area}</span>
-              <span className="hint" style={{ margin: 0 }}>
-                {enArea.length} categor{enArea.length === 1 ? 'y' : 'ies'} &middot; {enArea.reduce((n, x) => n + x.g.benches.length, 0)} bench(es)
-                {conOrg ? ' \u00b7 split by Org (BW / CTAG)' : ` \u00b7 Org ${organizacionFija}`}
-              </span>
-            </div>
+      {filtro && <div className="card bc-results-list">
+        {!resultados.length && <span role="status">No results</span>}
+        {resultados.map((r, i) => <button key={i} data-banco-resultado={r.banco} className="bc-result" onClick={() => { seleccionar(r); buscar(''); }}>
+          <Icono nombre={r.banco ? 'equipment' : r.categoria ? 'folder' : 'layers'} />{r.ruta}
+        </button>)}
+      </div>}
+      <div className="bc-stage-label"><i>1</i> Areas</div>
+      <div className="bc-area-list">{areas.map(a => {
+        const grupos = categorias.filter(g => g.area === a.clave);
+        return <button key={a.clave} data-area={a.clave} aria-pressed={a === actual} className={'bc-area-card' + (a === actual ? ' chosen' : '')}
+          onClick={() => seleccionar({ area: a.clave })}>
+          <span className="bc-area-icon"><Icono nombre="layers" /></span>
+          <span className="bc-area-text"><strong>{a.nombre}</strong><small>{a.organizacionFija || 'BW / CTAG'}</small><small>{grupos.length} categories</small></span>
+          <span className="bc-num">{grupos.reduce((n, g) => n + g.benches.length, 0)}<small>benches</small></span>
+        </button>;
+      })}</div>
+      <GestorAreas seleccion={area} />
+      <div className="bc-layout" data-area={area}>
+        <section className="card bc-catalogue">
+          <div className="bc-stage-label"><i>2</i> Categories</div>
+          <div className="bc-list">
+            {enArea.map(({ g }) => <button key={g.key} aria-pressed={elegida?.g === g}
+              className={'bc-cat-item' + (elegida?.g === g ? ' selected' : '')} onClick={() => seleccionar({ area, categoria: g.key })}>
+              <span className="bc-color" style={{ background: g.dot }} />
+              <span className="bc-cat-name">{g.name}</span><span className="bc-count">{g.benches.length}</span><Icono nombre="right" />
+            </button>)}
+          </div>
             <div className="tools">
-              <input className="f" {...(primera ? { id: 'newcat' } : {})} placeholder="New category name..." style={{ minWidth: 260 }}
+              <input className="f" {...(primera ? { id: 'newcat' } : {})} placeholder="New category name..." style={{ minWidth: 0, width: "100%" }}
                 value={nuevaCategoria[area] || ''} disabled={bloqueado} onChange={(e) => setNuevaCategoria({ ...nuevaCategoria, [area]: e.target.value })} />
               <input type="color" {...(primera ? { id: 'newcatcol' } : {})} value={colorCategoria[area] || '#23BCA3'} disabled={bloqueado}
                 onChange={(e) => setColorCategoria({ ...colorCategoria, [area]: e.target.value })}
                 style={{ width: 44, height: 36, padding: 0, border: '1px solid var(--line)', borderRadius: 6, background: 'var(--navy)' }} />
-              <button className="btn sm" disabled={bloqueado} onClick={() => anadirCategoria(area)}>&#65291; Add category</button>
+              <button className="btn sm" disabled={bloqueado} onClick={() => anadirCategoria(area)}><Icono nombre="plus" /> Add category</button>
             </div>
-            {!enArea.length && <div className="area-empty" data-solo-nueva="">No categories in this area yet.</div>}
-            {enArea.map(({ g, gi }, indiceEnArea) => (
+        </section>
+        <section className="card bc-detail">
+          <div className="bc-stage-label"><i>3</i> Test benches</div>
+          {!elegida && <div className="bc-empty">No categories in this area yet.</div>}
+          {enArea.map(({ g, gi }, indiceEnArea) => g !== elegida.g ? null : (
             <div className="cfg-cat" key={g.key} data-categoria={g.name}>
-              <div className="catrow">
+              <div className="catrow bc-catbar">
                 <input type="color" key={`color|${g.dot}|${version}`} defaultValue={g.dot} title="Category color" disabled={bloqueado}
                   onChange={(e) => cambiarCategoria(gi, { dot: e.target.value })} />
-                <input className="f" key={`nombre|${g.name}|${version}`} defaultValue={g.name} style={{ minWidth: 260, fontWeight: 700 }} disabled={bloqueado}
+                <input className="f" key={`nombre|${g.name}|${version}`} defaultValue={g.name} style={{ minWidth: 130, fontWeight: 700 }} disabled={bloqueado}
                   onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== g.name) cambiarCategoria(gi, { name: v }); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
                 <span className="hint" style={{ margin: 0 }}>{g.benches.length} bench(es)</span>
@@ -277,18 +314,18 @@ export function ConfigBancos() {
                     data-area-categoria={g.name} onChange={(e) => moverCategoriaAArea(gi, e.target.value as CodigoArea)}>
                     {areas.map((a) => <option key={a.clave} value={a.clave}>{a.nombre}</option>)}
                   </select>
-                  <button className="btn ghost sm" disabled={bloqueado || indiceEnArea === 0} onClick={() => moverCategoria(gi, -1)}>&#9650;</button>
-                  <button className="btn ghost sm" disabled={bloqueado || indiceEnArea === enArea.length - 1} onClick={() => moverCategoria(gi, 1)}>&#9660;</button>
-                  <button className="btn sm" disabled={bloqueado} style={{ background: 'var(--danger)', color: '#2a0b0b' }} onClick={() => borrarCategoria(gi)}>&#128465; Delete</button>
+                  <button className="btn ghost sm" disabled={bloqueado || indiceEnArea === 0} onClick={() => moverCategoria(gi, -1)}><Icono nombre="up" titulo="up" /></button>
+                  <button className="btn ghost sm" disabled={bloqueado || indiceEnArea === enArea.length - 1} onClick={() => moverCategoria(gi, 1)}><Icono nombre="down" titulo="down" /></button>
+                  <button className="btn sm" disabled={bloqueado} style={{ background: 'var(--danger)', color: '#2a0b0b' }} onClick={() => borrarCategoria(gi)}><Icono nombre="trash" /> Delete</button>
                 </span>
               </div>
-              <table className="lst">
+              <div className="bc-table-wrap"><table className="lst bc-table">
                 <thead><tr><th>#</th><th>Bench</th>{conOrg && <th>Org</th>}<th data-solo-nueva="">Equipment Type</th><th>Active tests</th><th>Move to category</th><th /></tr></thead>
                 <tbody>
                   {g.benches.map((b, bi) => (
-                    <tr key={b.name} data-banco={b.name}>
+                    <tr className={seleccion?.banco === b.name ? "bc-hit" : undefined} key={b.name} data-banco={b.name}>
                       <td style={{ color: 'var(--muted)' }}>{bi + 1}</td>
-                      <td><input className="f" key={`banco|${b.name}|${version}`} defaultValue={b.name} style={{ minWidth: 200 }} disabled={bloqueado}
+                      <td className="bc-namecell"><input className="f" key={`banco|${b.name}|${version}`} defaultValue={b.name} style={{ minWidth: 140 }} disabled={bloqueado}
                         onBlur={(e) => renombrarBanco(gi, bi, e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></td>
                       {conOrg && (
@@ -308,7 +345,7 @@ export function ConfigBancos() {
                           </select>
                         ) : <span className="hint" style={{ margin: 0 }}>&hellip;</span>}
                       </td>
-                      <td>{activos(b.name)}</td>
+                      <td className="bc-tests">{activos(b.name)}</td>
                       <td>
                         <select value="" style={estiloSelect} disabled={bloqueado} onChange={(e) => moverACategoria(gi, bi, parseInt(e.target.value, 10))}>
                           <option value="">move&hellip;</option>
@@ -317,9 +354,9 @@ export function ConfigBancos() {
                         </select>
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <button className="btn ghost sm" disabled={bloqueado || bi === 0} onClick={() => moverBanco(gi, bi, -1)}>&#9650;</button>
-                        <button className="btn ghost sm" disabled={bloqueado || bi === g.benches.length - 1} onClick={() => moverBanco(gi, bi, 1)}>&#9660;</button>
-                        <button className="icbtn del" disabled={bloqueado} onClick={() => borrarBanco(gi, bi)}>&#128465;</button>
+                        <button className="btn ghost sm" disabled={bloqueado || bi === 0} onClick={() => moverBanco(gi, bi, -1)}><Icono nombre="up" titulo="up" /></button>
+                        <button className="btn ghost sm" disabled={bloqueado || bi === g.benches.length - 1} onClick={() => moverBanco(gi, bi, 1)}><Icono nombre="down" titulo="down" /></button>
+                        <button className="icbtn del" disabled={bloqueado} onClick={() => borrarBanco(gi, bi)}><Icono nombre="trash" titulo="trash" /></button>
                       </td>
                     </tr>
                   ))}
@@ -328,16 +365,16 @@ export function ConfigBancos() {
                     <td colSpan={conOrg ? 5 : 4}>
                       <input className="f" placeholder={`New bench in ${g.name}...`} style={{ minWidth: 220 }} value={nuevos[g.key] || ''} disabled={bloqueado}
                         onChange={(e) => setNuevos({ ...nuevos, [g.key]: e.target.value })} />
-                      <button className="btn sm" style={{ marginLeft: 8 }} disabled={bloqueado} onClick={() => anadirBanco(gi)}>&#65291; Add bench</button>
+                      <button className="btn sm" style={{ marginLeft: 8 }} disabled={bloqueado} onClick={() => anadirBanco(gi)}><Icono nombre="plus" /> Add bench</button>
                     </td>
                   </tr>
                 </tbody>
-              </table>
+              </table></div>
             </div>
-            ))}
-          </div>
-        );
-      })}
+          ))}
+          <p className="hint">Renaming a bench keeps its tests. Equipment Type determines billing rates and rules.</p>
+        </section>
+      </div>
     </div>
   );
 }

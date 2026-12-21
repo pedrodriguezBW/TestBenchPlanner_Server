@@ -1,3 +1,4 @@
+import { Icono } from './Icono';
 import { useEffect, useState } from 'react';
 import { api } from '../api/cliente';
 import type { Conectado, Sesion } from '../api/tipos';
@@ -82,7 +83,7 @@ export function Bienvenida({ sesion }: { sesion: Sesion | null }) {
   const rol = !sesion ? '' : sesion.rol === 'admin' ? 'Administrator access' : sesion.rol === 'editor' ? 'Editor access' : 'Read-only access';
   return (
     <div id="welcome-toast" className={visible ? 'show' : ''}>
-      <div className="wt-hi">&#128075; Welcome back</div>
+      <div className="wt-hi"><Icono nombre="user" /> Welcome back</div>
       <div className="wt-name" id="wt-name">{nombre}</div>
       <div className="wt-role" id="wt-role">{rol}</div>
     </div>

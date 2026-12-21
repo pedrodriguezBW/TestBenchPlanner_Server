@@ -171,28 +171,14 @@ export async function exportarSoloLectura(version: string) {
     if (!r.ok) throw new Error(`No se pudo leer ${ruta} (${r.status})`);
     return r.text();
   };
-  const comoDatos = async (ruta: string) => {
-    const r = await fetch(ruta);
-    if (!r.ok) return ruta;
-    const blob = await r.blob();
-    return new Promise<string>((resolver) => {
-      const lector = new FileReader();
-      lector.onload = () => resolver(String(lector.result));
-      lector.onerror = () => resolver(ruta);
-      lector.readAsDataURL(blob);
-    });
-  };
-
   // La página compilada (dist/index.html): un módulo JS y una hoja de estilos.
   const pagina = await texto('/index.html');
   const rutaJs = /<script[^>]*type="module"[^>]*src="([^"]+)"/.exec(pagina)?.[1];
   const rutasCss = [...pagina.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
   if (!rutaJs) throw new Error('No se encuentra la aplicación compilada (index.html sin módulo)');
-  const [js, css, logo, ciudad, vistaCompleta, catalogos, indicadores] = await Promise.all([
+  const [js, css, vistaCompleta, catalogos, indicadores] = await Promise.all([
     texto(rutaJs),
     Promise.all(rutasCss.map(texto)).then((l) => l.join('\n')),
-    comoDatos('/logo.png'),
-    comoDatos('/ciudad.jpg'),
     api.planificacion(),
     api.catalogos(),
     peticion<IndicadoresFoto>('GET', '/api/v1/indicadores/foto-solo-lectura?area=THERMAL'),
@@ -224,7 +210,8 @@ export async function exportarSoloLectura(version: string) {
   // Dentro de <script>, «</script» cerraría la etiqueta: se escapa la barra (en JS «<\/» es lo mismo).
   const enScript = (codigo: string) => codigo.replace(/<\/script/gi, '<\\/script');
   const datos = JSON.stringify(foto).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const codigo = enScript(js.split('"/logo.png"').join(JSON.stringify(logo)).split('"/ciudad.jpg"').join(JSON.stringify(ciudad)));
+  // El logotipo SVG está incluido en el módulo React y se conserva sin conexión.
+  const codigo = enScript(js);
   const d = dia(vista.hoy)!;
   const cw = `CW${String(semanaIso(d)).padStart(2, '0')}`;
   const html = `<!DOCTYPE html>

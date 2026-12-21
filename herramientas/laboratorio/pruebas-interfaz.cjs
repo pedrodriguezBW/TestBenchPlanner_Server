@@ -33,6 +33,8 @@ const esperarSynced = (p) => p.waitForFunction(() => /Synced/.test(document.getE
 async function abrir(navegador, hash = '#/' + BANCO) {
   const contexto = await navegador.newContext({ timezoneId: 'Europe/Madrid', viewport: { width: 1700, height: 1000 } });
   const p = await contexto.newPage();
+  // Los pasos históricos editan campos que solo están juntos en All columns.
+  await contexto.addInitScript(() => localStorage.setItem('tbp_compacta', 'false'));
   const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
   return { contexto, p, errores, ir: async () => { await p.goto(BASE + '/' + hash); await esperarSynced(p); } };

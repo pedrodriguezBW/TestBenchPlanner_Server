@@ -4,7 +4,7 @@ import type { PropuestaCierre, ValidacionCierre, ValoresCierre } from '../../api
 import { Dialogo } from '../../componentes/Dialogo';
 import { usePlanificador } from '../../estado/Planificador';
 import { fmt } from '../../utilidades/fechas';
-import { COLOR_ESTADO, ESTADOS_DECLARABLES, etiquetaMotivo, MOTIVOS_RETRASO } from '../../utilidades/textos';
+import { colorEstadoCss, ESTADOS_DECLARABLES, etiquetaMotivo, MOTIVOS_RETRASO } from '../../utilidades/textos';
 
 /*
  * Ventana de cierre (openCloseModal / closeRecalc / confirmClose de la 4.9.4).
@@ -55,9 +55,9 @@ export function VentanaCierre({ datos, onCerrar }: { datos: DatosCierre | null; 
 
   let desviacion = <span style={{ color: 'var(--muted)' }}>&mdash;</span>;
   if (v.desviacion !== null) {
-    desviacion = v.desviacion > 0 ? <span style={{ color: COLOR_ESTADO.delayed }}>+{v.desviacion} d tarde</span>
-      : v.desviacion < 0 ? <span style={{ color: COLOR_ESTADO.running }}>{-v.desviacion} d antes</span>
-        : <span style={{ color: COLOR_ESTADO.running }}>En la fecha</span>;
+    desviacion = v.desviacion > 0 ? <span style={{ color: colorEstadoCss('delayed') }}>+{v.desviacion} d tarde</span>
+      : v.desviacion < 0 ? <span style={{ color: colorEstadoCss('running') }}>{-v.desviacion} d antes</span>
+        : <span style={{ color: colorEstadoCss('running') }}>En la fecha</span>;
   }
   const facturables = v.diasCalendario
     ? `${Math.max(0, v.diasCalendario - (parada || 0))} d  ( ${v.diasCalendario} d de calendario \u2212 ${parada || 0} d de parada )`

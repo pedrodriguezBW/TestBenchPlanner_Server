@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FilaEnsayo } from '../../api/tipos';
 import { diasEntre, fmt } from '../../utilidades/fechas';
-import { colorEstado, etiquetaEstado } from '../../utilidades/textos';
+import { colorEstadoCss, etiquetaEstado } from '../../utilidades/textos';
 
 /*
  * Tarjeta de detalle al pasar el ratón por una barra del Gantt general
@@ -88,7 +88,7 @@ export function TarjetaEnsayo({ datos, origenes, destinos, conFoco }: {
         <span className="gm-t-punto" style={{ background: barra.color }} />
         <b>{titulo}</b>
       </div>
-      <span className="gm-t-estado" style={{ background: barra.especial ? '#6b7785' : colorEstado(estado) }}>{etiqueta}</span>
+      <span className="gm-t-estado" style={{ background: colorEstadoCss(barra.especial ? 'special' : estado) }}>{etiqueta}</span>
       <dl>
         {filas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { usePlanificador } from '../estado/Planificador';
-import { dia, esFinDeSemana, iso, lunesDe, semanaIso, sumarDias } from '../utilidades/fechas';
+import { dia, esFinDeSemana, fmt, iso, lunesDe, semanaIso, sumarDias } from '../utilidades/fechas';
 
 /*
  * Celda de fecha con el calendario propio de la 4.9.4: un campo de solo lectura
  * que al pulsarlo abre un calendario con la columna CW (semana ISO), y los
  * botones «Today» y «Clear».
  */
-export function SelectorFecha({ valor, hoy, onCambio, desactivado, titulo, estilo, campo }: {
+export function SelectorFecha({ valor, hoy, onCambio, desactivado, titulo, estilo, campo, abreviada }: {
   valor: string;
   hoy: string;
   onCambio: (fecha: string) => void;
@@ -16,6 +16,7 @@ export function SelectorFecha({ valor, hoy, onCambio, desactivado, titulo, estil
   titulo?: string;
   estilo?: CSSProperties;
   campo?: string;
+  abreviada?: boolean;
 }) {
   const { soloLectura } = usePlanificador();
   const inactivo = soloLectura || desactivado;
@@ -24,7 +25,7 @@ export function SelectorFecha({ valor, hoy, onCambio, desactivado, titulo, estil
   return (
     <>
       <input
-        type="text" readOnly className="datecal" value={valor || ''} placeholder={'\u2014'} data-f={campo}
+        type="text" readOnly className="datecal" value={abreviada && valor ? fmt(valor) : valor || ''} placeholder={'\u2014'} data-f={campo}
         title={titulo ?? 'Click to pick a date (shows calendar week)'} disabled={inactivo} style={estilo}
         ref={caja} onClick={() => !inactivo && setAbierto(true)}
       />

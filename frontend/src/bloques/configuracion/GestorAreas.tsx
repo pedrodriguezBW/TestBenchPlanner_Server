@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useState } from 'react';
 import { api } from '../../api/cliente';
 import type { AreaGestion } from '../../api/tipos';
@@ -17,7 +18,7 @@ import { AREA_TERMICOS, areasDe, ORGANIZACIONES_FIJAS } from '../../utilidades/a
 
 const estiloSelect = { padding: 6, borderRadius: 6, background: 'var(--navy)', color: 'var(--text)', border: '1px solid var(--line)', fontSize: 12 };
 
-export function GestorAreas() {
+export function GestorAreas({ seleccion }: { seleccion?: string }) {
   const { vista, sesion, soloLectura, recargar, mostrarMensaje } = usePlanificador();
   const [areas, setAreas] = useState<AreaGestion[] | null>(null);
   const [editable, setEditable] = useState(false);
@@ -78,11 +79,15 @@ export function GestorAreas() {
     void aplicar(() => api.borrarArea(a));
   };
 
+  const [alta, setAlta] = useState(false);
   const lista = areas ?? [];
   return (
     <div className="cfg-areas" id="gestor-areas" data-solo-nueva="">
-      <h3 style={{ margin: '6px 0' }}>&#128450;&#65039; Areas</h3>
-      <div className="hint">
+      {seleccion && puedeGestionar && <button className="btn sm" aria-expanded={alta} onClick={() => setAlta(!alta)}>
+        <Icono nombre="plus" /> New area
+      </button>}
+      {!seleccion && <h3 style={{ margin: '6px 0' }}><Icono nombre="layers" /> Areas</h3>}
+      {(!seleccion || !puedeGestionar) && <div className="hint">
         Every bench category belongs to an area. An area either splits its benches by organisation <b>bench by bench</b> (BW / CTAG, like
         Thermal Benches) or applies one <b>fixed organisation</b> to all its benches; this is chosen when the area is created.
         {puedeGestionar
@@ -90,11 +95,11 @@ export function GestorAreas() {
           : editable
             ? ' Only an Admin or a Lab User can manage areas.'
             : ' Areas can only be managed with the server database (PostgreSQL).'}
-      </div>
+      </div>}
       <table className="lst">
         <thead><tr><th>#</th><th>Area</th><th>Organisation</th><th>Benches</th>{puedeGestionar && <th />}</tr></thead>
         <tbody>
-          {lista.map((a, i) => (
+          {lista.map((a, i) => seleccion && a.code !== seleccion ? null : (
             <tr key={a.code + version} data-area={a.code}>
               <td style={{ color: 'var(--muted)' }}>{i + 1}</td>
               <td>
@@ -109,18 +114,18 @@ export function GestorAreas() {
               <td>{a.benches}</td>
               {puedeGestionar && (
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button className="btn ghost sm" disabled={ocupado || i === 0} onClick={() => mover(a, -1)}>&#9650;</button>
-                  <button className="btn ghost sm" disabled={ocupado || i === lista.length - 1} onClick={() => mover(a, 1)}>&#9660;</button>
+                  <button className="btn ghost sm" disabled={ocupado || i === 0} onClick={() => mover(a, -1)}><Icono nombre="up" titulo="up" /></button>
+                  <button className="btn ghost sm" disabled={ocupado || i === lista.length - 1} onClick={() => mover(a, 1)}><Icono nombre="down" titulo="down" /></button>
                   <button className="icbtn del" disabled={ocupado || a.code === AREA_TERMICOS}
                     title={a.code === AREA_TERMICOS ? 'Thermal Benches cannot be deleted' : a.benches ? 'Move its benches to another area first' : 'Delete area'}
-                    onClick={() => borrar(a)}>&#128465;</button>
+                    onClick={() => borrar(a)}><Icono nombre="trash" titulo="trash" /></button>
                 </td>
               )}
             </tr>
           ))}
         </tbody>
       </table>
-      {puedeGestionar && (
+      {puedeGestionar && (!seleccion || alta) && (
         <div className="tools" style={{ marginTop: 8 }}>
           <input className="f" id="new-area" placeholder="New area name..." style={{ minWidth: 260 }} value={nombre} disabled={ocupado}
             maxLength={60} onChange={(e) => setNombre(e.target.value)}
@@ -130,7 +135,7 @@ export function GestorAreas() {
             <option value="">Bench by bench (BW / CTAG)</option>
             {ORGANIZACIONES_FIJAS.map((o) => <option key={o} value={o}>Fixed: {o}</option>)}
           </select>
-          <button className="btn sm" disabled={ocupado || !nombre.trim()} onClick={crear}>&#65291; New area</button>
+          <button className="btn sm" disabled={ocupado || !nombre.trim()} onClick={crear}><Icono nombre="plus" /> New area</button>
         </div>
       )}
     </div>

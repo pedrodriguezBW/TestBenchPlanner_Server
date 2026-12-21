@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
 import type { EnsayoHorario, GestionHorarios, Horario, ParadaHorario, VistaPreviaHorario } from '../../api/tipos';
@@ -141,7 +142,7 @@ export function HorarioEnsayos() {
   if (sinServicio || (gestion && !gestion.editable)) {
     return (
       <div className="sec" style={{ maxWidth: 1100 }} id="horario-ensayos" data-solo-nueva="">
-        <h2>&#128338; Test Calendar / Working Hours</h2>
+        <h2><Icono nombre="clock" /> Test Calendar / Working Hours</h2>
         <div className="hint">
           Working hours per test (workday, start and end times, weekends and holidays, setup hours and stops) are only available with the
           server database (PostgreSQL). Here billing keeps the whole-day calculation.
@@ -216,7 +217,7 @@ export function HorarioEnsayos() {
 
   return (
     <div className="sec" style={{ maxWidth: 'none' }} id="horario-ensayos" data-solo-nueva="">
-      <h2>&#128338; Test Calendar / Working Hours</h2>
+      <h2><Icono nombre="clock" /> Test Calendar / Working Hours</h2>
       <div className="hint">
         By default a test works 24 h a day, with weekends and holidays as its <b>Weekend</b> option. Here you can set, per test, an 8 h
         shift (morning 06:00&ndash;14:00 or afternoon 14:00&ndash;22:00) or 16 h (06:00&ndash;22:00) workday, the start and end times, the setup hours and the stops. Setup is not billed: billing
@@ -244,7 +245,7 @@ export function HorarioEnsayos() {
           {bancos.map((b) => <option key={b.nombre} value={b.nombre}>{b.nombre}</option>)}
         </select>
         <label style={{ fontSize: 12 }}><input type="checkbox" checked={verCerrados} onChange={(e) => setVerCerrados(e.target.checked)} /> Closed tests in {anio}</label>
-        <button className="btn ghost sm" disabled={ocupado || !banco} onClick={recargar}>&#8635; Reload</button>
+        <button className="btn ghost sm" disabled={ocupado || !banco} onClick={recargar}><Icono nombre="undo" /> Reload</button>
       </div>
       {datos?.error && <div className="fac-error">{datos.error}</div>}
       {edicion && !actual && <div className="fac-aviso" role="status">
@@ -274,7 +275,7 @@ export function HorarioEnsayos() {
                     <div>{e.inicio ? fmt(e.inicio) : '\u2014'} &rarr; {e.fin ? fmt(e.fin) : '\u2014'}</div>
                     <div className="hl-meta">
                       Weekend: {e.finDeSemanaEnsayo ? 'Yes' : 'No'}
-                      {e.anulaFinDeSemana && <span className="np-warn" title={`Working Hours: ${e.horario.finDeSemana === 'si' ? 'works' : 'does not work'} weekends and holidays`}> &#9888;</span>}
+                      {e.anulaFinDeSemana && <span className="np-warn" title={`Working Hours: ${e.horario.finDeSemana === 'si' ? 'works' : 'does not work'} weekends and holidays`}> <Icono nombre="alert" /></span>}
                     </div>
                     <div className="hl-meta">
                       {e.guardado ? `${e.horario.jornada} h${deTarde(e.horario) ? ' (afternoon)' : ''}` : '24 h (default)'}
@@ -333,7 +334,7 @@ function BarraAcciones({ ensayo, editable, ocupado, partes, bloqueado, onGuardar
       {editable || pendiente ? (
         <div className="ha-botones">
           <button className="btn" id="horario-guardar" disabled={!editable || !pendiente || bloqueado} onClick={onGuardar}
-            title="Saves the settings, the stops and the half-hour grid of this test">&#128190; Save all changes</button>
+            title="Saves the settings, the stops and the half-hour grid of this test"><Icono nombre="check" /> Save all changes</button>
           <button className="btn ghost" disabled={ocupado || !pendiente} onClick={onDescartar}
             title="Undo every unsaved change of this test (settings, stops and grid)">Discard all changes</button>
           <button className="btn ghost" id="horario-restablecer" disabled={!editable || !ensayo.guardado} onClick={onRestablecer}
@@ -395,7 +396,7 @@ function Editor({ ensayo, horario, previa, errorPrevia, editable, cambiadoAjuste
               <option value="si">Work weekends &amp; holidays</option>
               <option value="no">No weekends &amp; holidays</option>
             </select>
-            {anula && <span className="np-warn" title="Differs from the test's Weekend option: the bench table shows a warning"> &#9888; overrides the test&rsquo;s Weekend option</span>}
+            {anula && <span className="np-warn" title="Differs from the test's Weekend option: the bench table shows a warning"> <Icono nombre="alert" /> overrides the test&rsquo;s Weekend option</span>}
           </span>
           <label>Setup hours</label>
           <span>
@@ -546,8 +547,8 @@ function Paradas({ ensayo, horario, editable, cambiada, onCambio }: {
               <td>{p.motivo ?? ''}</td>
               {editable && (
                 <td style={{ whiteSpace: 'nowrap' }}>
-                  <button className="icbtn" title="Edit stop" onClick={() => empezarEdicion(i)}>&#9998;&#65039;</button>
-                  <button className="icbtn del" title="Delete stop" onClick={() => quitar(i)}>&#128465;</button>
+                  <button className="icbtn" title="Edit stop" onClick={() => empezarEdicion(i)}><Icono nombre="edit" titulo="edit" /></button>
+                  <button className="icbtn del" title="Delete stop" onClick={() => quitar(i)}><Icono nombre="trash" titulo="trash" /></button>
                 </td>
               )}
             </tr>
@@ -580,7 +581,7 @@ function Paradas({ ensayo, horario, editable, cambiada, onCambio }: {
             <label style={{ fontSize: 12 }} title="Only time with the plant open (06:00-22:00, working days) counts: the night stays stopped even on a 24 h workday">
               <input type="checkbox" checked={afecta} onChange={(e) => setAfecta(e.target.checked)} /> Affects shifts</label>
           )}
-          <button className="btn sm" onClick={aceptar}>{editando !== null ? <>&#10004; Update stop</> : <>&#65291; Add</>}</button>
+          <button className="btn sm" onClick={aceptar}>{editando !== null ? <><Icono nombre="check" /> Update stop</> : <><Icono nombre="plus" /> Add</>}</button>
           {editando !== null && <button className="btn ghost sm" onClick={reiniciar}>Cancel</button>}
         </div>
       )}

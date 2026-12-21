@@ -1,5 +1,6 @@
+import { Icono } from '../../componentes/Icono';
 import { useRavenBanco } from './RavenEnsayo';
-import { useEffect, useRef, useState, type MouseEvent as EventoRaton } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiHorarios } from '../../api/horarios';
 import type { AvisosHorario, FilaEnsayo } from '../../api/tipos';
 import { usePlanificador } from '../../estado/Planificador';
@@ -13,16 +14,6 @@ import { TablaEnsayos, type AccionesFila } from './TablaEnsayos';
 import { VentanaCierre, type DatosCierre } from './VentanaCierre';
 import { proyectosConEnsayos } from '../../utilidades/buscarProyectos';
 
-/*
- * Pantalla de un banco (renderBench): cabecera con Completed / Confirm all /
- * Add test, tabla de prioridades arriba y Gantt diario abajo. El divisor fija
- * el ALTO de la tabla (se recuerda en este navegador); el Gantt de abajo mide
- * siempre lo que necesita, así que agrandar la tabla desplaza el Gantt hacia
- * abajo (la página hace scroll) en vez de comprimirlo (H9).
- */
-/** Alto mínimo de la tabla de prioridades al arrastrar el divisor. */
-const MIN_TABLA = 140;
-
 export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (banco: string) => void }) {
   const { vista, operar, editarCampo, estadosAprobacion, proyectos, catalogoOficial, mostrarMensaje, soloLectura, sesion } = usePlanificador();
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
@@ -30,7 +21,9 @@ export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (
   const [verCerrados, setVerCerrados] = useState(false);
   const [buscadorPara, setBuscadorPara] = useState<FilaEnsayo | null>(null);
   const [recursosPara, setRecursosPara] = useState<string | null>(null);
-  const [altoTabla, setAltoTabla] = usePreferencia<number | null>('tbp_alto_tabla_banco', null);
+  const [compacta, setCompacta] = usePreferencia('tbp_compacta', true);
+  const [ficha, setFicha] = useState<string | null>(null);
+  useEffect(() => setFicha(null), [banco]);
   const contenedor = useRef<HTMLDivElement>(null);
   // Working Hours (D59): ensayos con horario que anula su Weekend y bancos que facturan por piezas (columna Pieces).
   const [avisosHorario, setAvisosHorario] = useState<AvisosHorario | null>(null);
@@ -135,69 +128,47 @@ export function VistaBanco({ banco, onIrABanco }: { banco: string; onIrABanco: (
     if (await operar(banco, 'borrarSeleccion', { ids: seleccionActiva }, seleccionActiva)) setSeleccion(new Set());
   };
 
-  const empezarReparto = (e: EventoRaton) => {
-    e.preventDefault();
-    const panel = contenedor.current?.querySelector<HTMLElement>('.bs-pane.top');
-    if (!panel) return;
-    const y0 = e.clientY, h0 = panel.getBoundingClientRect().height;
-    // Tope: lo que mide la tabla entera (más allá solo quedaría hueco vacío).
-    const tarjeta = panel.querySelector<HTMLElement>('.card');
-    const envoltorio = panel.querySelector<HTMLElement>('.tbl-wrap');
-    const tope = tarjeta && envoltorio ? Math.max(MIN_TABLA, envoltorio.scrollHeight + (tarjeta.offsetHeight - envoltorio.clientHeight) + 2) : 4000;
-    let actual = h0;
-    const mover = (ev: MouseEvent) => {
-      actual = Math.round(Math.max(MIN_TABLA, Math.min(tope, h0 + ev.clientY - y0)));
-      panel.classList.remove('bs-auto');
-      panel.style.height = actual + 'px';
-    };
-    const soltar = () => {
-      document.removeEventListener('pointermove', mover);
-      document.removeEventListener('pointerup', soltar);
-      document.body.classList.remove('bs-resizing');
-      setAltoTabla(actual);
-    };
-    document.body.classList.add('bs-resizing');
-    document.addEventListener('pointermove', mover);
-    document.addEventListener('pointerup', soltar);
-  };
-
   return (
     <>
+      <div className="eyebrow">Test Lab / Test benches</div>
       <div className="view-head">
         <h2>{banco}</h2>
-        {grupo && <span className="badge" style={{ background: grupo.color }}>{grupo.nombre}</span>}
+        {grupo && <span className="category-tag" style={{ borderLeftColor: grupo.color }}>{grupo.nombre}</span>}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-          <button className="btn ghost no-print" onClick={() => setVerCerrados(true)}>&#9989; Completed ({cerradas})</button>
-          <button className="btn ghost no-print ed" onClick={comprometerTodos} title="Confirm dates for all active tests">&#128204; Confirm all</button>
-          <button className="btn no-print ed" onClick={() => void operar(banco, 'anadir')}>&#10133; Add test</button>
+          <button className="btn ghost no-print" onClick={() => setVerCerrados(true)}><Icono nombre="check" /> Completed ({cerradas})</button>
+          <button className="btn ghost no-print ed" onClick={comprometerTodos} title="Confirm dates for all active tests"><Icono nombre="pin" /> Confirm all</button>
+          <button className="btn no-print ed" onClick={() => void operar(banco, 'anadir')}><Icono nombre="plus" /> Add test</button>
         </div>
       </div>
-      <div className="hint">
+      <details className="hint"><summary><Icono nombre="info" /> Planning instructions</summary>
         Drag priority to reorder; tick to multi-select. Tick the Test start / Test end checkboxes to force exact dates. Write the
-        <b> Arranque real</b> when the test actually starts. Press <b>&#128204;</b> (per row) or <b>Confirm all</b> to freeze the agreed dates
+        <b> Arranque real</b> when the test actually starts. Press <b><Icono nombre="pin" titulo="Confirm dates" /></b> (per row) or <b>Confirm all</b> to freeze the agreed dates
         (undo with &#8617;). Special types (Calibration/Maintenance/Breakdown/Not available) need no ID and show as a striped block.
-        New tests are added as the last priority. Use &#128269; on Approval ID to search the live IDs table.
-      </div>
+        New tests are added as the last priority. Use <Icono nombre="search" /> on Approval ID to search the live IDs table.
+      </details>
       <BarraSeleccion banco={banco} vista={vista} cantidad={seleccionActiva.length} onDuplicar={() => void duplicar()}
         onMover={(d, p) => void mover(d, p)} onBorrar={() => void borrarSeleccion()} onLimpiar={() => setSeleccion(new Set())} />
       <div className="bench-split bs-libre" id="benchsplit" ref={contenedor}>
-        <div className={`bs-pane top${altoTabla ? '' : ' bs-auto'}`} style={altoTabla ? { height: altoTabla } : undefined}>
+        <div className="bs-pane top bs-auto">
+          <div className="queue-head">
+            <h3>Active tests · {activas.length}</h3>
+            <div className="view-toggle">
+              <button aria-pressed={compacta} onClick={() => setCompacta(true)}><Icono nombre="list" /> Compact</button>
+              <button aria-pressed={!compacta} onClick={() => setCompacta(false)}><Icono nombre="table" /> All columns</button>
+            </div>
+          </div>
           <div className="card">
             <div className="tbl-wrap">
-              <TablaEnsayos banco={banco} filas={activas} hoy={vista.hoy} estadosAprobacion={estadosAprobacion}
+              <TablaEnsayos key={banco} ficha={ficha} setFicha={setFicha} compacta={compacta} banco={banco} filas={activas} hoy={vista.hoy} estadosAprobacion={estadosAprobacion}
                 seleccion={seleccion} onSeleccion={setSeleccion} acciones={acciones} soloLectura={soloLectura}
                 porPiezas={avisosHorario ? avisosHorario.bancosPorPiezas.includes(banco) : null} avisosHorario={avisosHorario?.ensayos} />
             </div>
           </div>
         </div>
-        <div className="bs-divider no-print" id="bsdiv" title="Drag to resize table / Gantt (double-click to reset)"
-          onPointerDown={empezarReparto} onDoubleClick={() => { contenedor.current?.querySelector<HTMLElement>('.bs-pane.top')?.style.removeProperty('height'); setAltoTabla(null); }}>
-          <div className="grip" />
-        </div>
         <div className="bs-pane bot">
           <div className="card">
             <h3 style={{ margin: '0 0 10px' }}>Gantt &middot; daily resolution</h3>
-            <Gantt banco={banco} filas={activas} vista={vista} proyectos={proyectosBanco} />
+            <Gantt key={banco} abrirFicha={setFicha} banco={banco} filas={activas} vista={vista} proyectos={proyectosBanco} />
           </div>
         </div>
       </div>

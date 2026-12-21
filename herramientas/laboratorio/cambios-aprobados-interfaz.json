@@ -14,7 +14,7 @@
  {
   "caso": "^UE21-",
   "ruta": "^/",
-  "motivo": "D26 y D66: About muestra la versión nueva (5.4.0), Highlights y Changelog de la 5.x y el historial 4.x plegado, en lugar del contenido de la 4.9.4 (build 494)."
+  "motivo": "D26 y D66: About muestra la versión nueva (6.0.0), Highlights y Changelog de las series 6.x y 5.x y el historial 4.x plegado, en lugar del contenido de la 4.9.4 (build 494)."
  },
  {
   "caso": "^UF16-",

@@ -1,9 +1,10 @@
+import { Icono } from '../../componentes/Icono';
 import { api } from '../../api/cliente';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { esFoto } from '../../api/foto';
 import { fmt, iso, semanaIso, sumarDias } from '../../utilidades/fechas';
-import { colorEstado } from '../../utilidades/textos';
+import { colorEstadoCss } from '../../utilidades/textos';
 import { BloquesKpi } from './BloquesKpi';
 import { SelectorOrganizacion, TarjetaRedimensionable } from './comunes';
 import { GanttGeneral } from './GanttGeneral';
@@ -37,17 +38,14 @@ export function VistaDashboard() {
 
   return (
     <div id="vista-dashboard">
-      <div className="hero">
-        <img src="/ciudad.jpg" alt="" />
-        <div className="ov" /><div className="ov2" />
-        <div className="cap"><div className="s">Weekly Test Bench Planning</div><h2>BorgWarner STC Testing Department</h2></div>
-        <div className="accent" />
-      </div>
+      <div className="eyebrow">Test Lab / Overview</div>
+      <h2>Dashboard</h2>
+      <p className="sub">Weekly Test Bench Planning · BorgWarner STC Testing Department</p>
       <div className="view-head">
         <NavegacionSemana activarZoom>
           <SelectorOrganizacion valor={organizacion} onCambiar={setOrganizacion} />
           {!esFoto() && <button className="btn ghost sm" disabled={soloLectura} onClick={() => void fotoSemanal()} title={automatica ? 'Save this week\u2019s KPIs now (ALL / BW / CTAG and by area). The server also refreshes them every night and closes the week on Sunday night.' : 'Freeze this week\u2019s KPIs (ALL / BW / CTAG and by area) into the annual history'}>
-            &#128202; Update Yearly Status
+            <Icono nombre="chart" /> Update Yearly Status
           </button>}
         </NavegacionSemana>
       </div>
@@ -56,11 +54,11 @@ export function VistaDashboard() {
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h3 style={{ margin: '0 8px 0 0' }}>Annual plan by bench</h3>
           <div className="dash-toolbar" style={{ marginLeft: 'auto' }}>
-            <Chip color={colorEstado('queued')} texto="Queued" />
-            <Chip color={colorEstado('confirmed')} texto="Confirmed" />
-            <Chip color={colorEstado('running')} texto="Running" />
-            <Chip color={colorEstado('delayed')} texto="En retraso" />
-            <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}>{zoom ? '\u{1F5D3} Full year' : '\u{1F50D} Zoom to week'}</button>
+            <Chip color={colorEstadoCss('queued')} texto="Queued" />
+            <Chip color={colorEstadoCss('confirmed')} texto="Confirmed" />
+            <Chip color={colorEstadoCss('running')} texto="Running" />
+            <Chip color={colorEstadoCss('delayed')} texto="En retraso" />
+            <button className="btn ghost sm" id="dash-zoom" onClick={() => setZoom(!zoom)}><Icono nombre={zoom ? 'calendar' : 'search'} />{zoom ? 'Full year' : 'Zoom to week'}</button>
           </div>
         </div>
         <div className="hint">

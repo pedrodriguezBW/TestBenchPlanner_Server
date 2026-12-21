@@ -31,22 +31,21 @@ final class PaginasAcceso {
         return "<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                 + "<title>TestBenchPlanner · " + escapar(titulo) + "</title><style>"
-                + "body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#0f1720;color:#e6edf3;"
+                + ":root{color-scheme:light;--bg:#f1f5f5;--surface:#fff;--line:#dce5e6;--ink:#172e35;"
+                + "--muted:#60767b;--accent:#007d6c;--on:#fff;--error:#b64049}"
+                + "@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101e27;--surface:#182b34;"
+                + "--line:#2e444e;--ink:#e8f0f1;--muted:#9aafb5;--accent:#51d5bd;--on:#082e2a;--error:#ff8e97}}"
+                + "body{margin:0;font:13px 'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--ink);"
                 + "display:flex;min-height:100vh;align-items:center;justify-content:center}"
-                + ".caja{background:#16212c;border:1px solid #2a3a4a;border-radius:10px;padding:28px 32px;width:360px;"
-                + "box-shadow:0 8px 30px rgba(0,0,0,.35)}"
-                + "h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;font-weight:400;color:#9fb1c2;margin:0 0 20px}"
-                + "label{display:block;font-size:13px;color:#9fb1c2;margin:14px 0 4px}"
-                + "input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:6px;border:1px solid #34485c;"
-                + "background:#0f1720;color:#e6edf3;font-size:14px}"
-                + "input:focus{outline:2px solid #3b82f6;border-color:#3b82f6}"
-                + "button{margin-top:20px;width:100%;padding:10px;border:0;border-radius:6px;background:#2563eb;color:#fff;"
-                + "font-size:15px;font-weight:600;cursor:pointer}button:hover{background:#1d4ed8}"
-                + ".aviso{padding:9px 11px;border-radius:6px;font-size:13px;margin-bottom:6px}"
-                + ".error{background:#3b1d22;border:1px solid #7f2d37;color:#ffc9cf}"
-                + ".info{background:#172a3d;border:1px solid #2d5277;color:#cfe5ff}"
-                + ".nota{font-size:12px;color:#8193a5;margin-top:16px;line-height:1.45}"
-                + "a{color:#7cc4ff}img{height:26px;vertical-align:middle;margin-right:8px}"
+                + ".caja{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:28px;width:min(360px,78vw)}"
+                + "h1{font-size:21px;margin:0 0 5px}h2{font-size:14px;font-weight:400;color:var(--muted);margin:0 0 20px}"
+                + "label{display:block;color:var(--muted);margin:14px 0 5px}"
+                + "input,button{width:100%;box-sizing:border-box;padding:10px;border-radius:6px;border:1px solid var(--line);"
+                + "background:var(--surface);color:var(--ink);font:inherit}input:focus{outline:2px solid var(--accent)}"
+                + "button{margin-top:20px;background:var(--accent);color:var(--on);font-weight:600;cursor:pointer}"
+                + ".aviso{padding:10px;border:1px solid currentColor;border-radius:6px;margin-bottom:6px}"
+                + ".error{color:var(--error)}.nota{color:var(--muted);font-size:12px;margin-top:16px;line-height:1.45}"
+                + "a,.info{color:var(--accent)}img{display:block;width:220px;max-width:100%;margin-bottom:20px;border-radius:4px}"
                 + "</style></head><body><div class=\"caja\">" + cuerpo + "</div></body></html>";
     }
 
@@ -56,7 +55,7 @@ final class PaginasAcceso {
 
     static String entrar(String error, String info) {
         return marco("Entrar",
-                "<h1><img src=\"/logo.png\" alt=\"\" onerror=\"this.remove()\">TestBenchPlanner</h1>"
+                "<h1><img src=\"/logo.png\" alt=\"BorgWarner\" onerror=\"this.remove()\">TestBenchPlanner</h1>"
                         + "<h2>Inicia sesión con tu cuenta de la aplicación</h2>"
                         + aviso("error", error) + aviso("info", info)
                         + "<form method=\"post\" action=\"/login\" autocomplete=\"on\">"

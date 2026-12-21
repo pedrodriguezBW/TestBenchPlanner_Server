@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/cliente';
 import type { FilaActividad } from '../../api/tipos';
@@ -35,8 +36,8 @@ export function RegistroActividad() {
   return (
     <div className="sec" style={{ maxWidth: '100%' }} id="registro-actividad">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0 }}>&#128220; Registro de actividad</h2>
-        <button className="btn ghost sm" onClick={() => void leer()}>&#8635; Recargar</button>
+        <h2 style={{ margin: 0 }}><Icono nombre="activity" /> Registro de actividad</h2>
+        <button className="btn ghost sm" onClick={() => void leer()}><Icono nombre="undo" /> Recargar</button>
         <span id="act-fresh" className={`data-fresh ${leyendo ? 'updating' : leidoEn ? 'ok' : 'stale'}`}>
           <span className="rf-dot" />{leyendo ? 'Actualizando\u2026' : leidoEn ? `Actualizado ${sello(leidoEn)}` : 'Sin datos aún'}
         </span>

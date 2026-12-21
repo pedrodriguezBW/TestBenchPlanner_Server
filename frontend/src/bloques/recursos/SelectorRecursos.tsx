@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialogo } from '../../componentes/Dialogo';
@@ -25,7 +26,7 @@ export function SelectorRecursos({ banco, id, onCerrar }: { banco: string; id: s
   const fila = id && vista ? (vista.bancos[banco] ?? []).find((f) => f.id === id) : undefined;
   const avisoFlotante = aviso && createPortal(
     <div id="res-toast" className="show">
-      &#9888;&#65039; <b>{aviso[0]}</b> ya está en uso en esas fechas:<br />
+      <Icono nombre="alert" /> <b>{aviso[0]}</b> ya está en uso en esas fechas:<br />
       {aviso.slice(1).map((l, i) => <span key={i}>{l}<br /></span>)}
       <span style={{ color: 'var(--muted)' }}>Se ha asignado igualmente; tenlo en cuenta.</span>
     </div>, document.body);
@@ -49,7 +50,7 @@ export function SelectorRecursos({ banco, id, onCerrar }: { banco: string; id: s
   };
 
   const estiloPestana = (p: 'free' | 'busy') => ({
-    background: pestana === p ? 'var(--turq)' : 'var(--panel2)', color: pestana === p ? '#06231f' : 'var(--turq)',
+    background: pestana === p ? 'var(--turq)' : 'var(--panel2)', color: pestana === p ? 'var(--selected-ink, #06231f)' : 'var(--turq)',
   });
 
   const grupos = porTipo(recursos).map(({ tipo, equipos }) => {

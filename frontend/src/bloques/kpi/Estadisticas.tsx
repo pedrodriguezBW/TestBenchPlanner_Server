@@ -1,9 +1,10 @@
+import { Icono } from '../../componentes/Icono';
 import { api } from '../../api/cliente';
 import type { FilaEstadistica } from '../../api/tipos';
 import { usePanel } from '../../estado/Panel';
 import { usePlanificador } from '../../estado/Planificador';
 import { dia, fmt, iso } from '../../utilidades/fechas';
-import { colorEstado, etiquetaDeclarado, etiquetaMotivo } from '../../utilidades/textos';
+import { colorEstadoCss, etiquetaDeclarado, etiquetaMotivo } from '../../utilidades/textos';
 import { useConsulta } from '../panel/comunes';
 import { descargar } from '../exportaciones/descargas';
 
@@ -94,7 +95,7 @@ export function Estadisticas() {
   const filtros = (
     <div className="card" style={{ padding: '12px 14px', borderColor: 'var(--turq)' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <b style={{ color: 'var(--turq2)' }}>&#128202; Estad&iacute;sticas de ensayos</b>
+        <b style={{ color: 'var(--turq2)' }}><Icono nombre="chart" /> Estad&iacute;sticas de ensayos</b>
         <label className="hint" style={{ margin: '0 0 0 10px' }}>Desde</label>
         <input type="date" id="st-desde" value={desde} style={caja} onChange={(e) => { if (e.target.value) poner({ desde: e.target.value }); }} />
         <label className="hint" style={{ margin: 0 }}>Hasta</label>
@@ -108,7 +109,7 @@ export function Estadisticas() {
           <option value="">Todos</option>
           {personasFiltrables.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
-        <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => exportarCsv(filas, desde, hasta)}>&#11015;&#65039; Exportar CSV</button>
+        <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => exportarCsv(filas, desde, hasta)}><Icono nombre="export" /> Exportar CSV</button>
       </div>
       <div className="hint" style={{ margin: '8px 0 0' }}>
         Ensayos <b>ya cerrados</b>, contados por el <b>estado final que declaraste</b>. La fecha de referencia es la de <b>arranque</b> (real
@@ -161,7 +162,7 @@ export function Estadisticas() {
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <b style={{ minWidth: 40, textAlign: 'right' }}>{p}%</b>
-                        <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstado('delayed') }} /></div>
+                        <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstadoCss('delayed') }} /></div>
                       </div>
                     </td>
                   </tr>
@@ -188,8 +189,8 @@ export function Estadisticas() {
                   <td style={{ whiteSpace: 'nowrap' }}>{fmt(f.fecha)}</td>
                   <td><b style={{ color: 'var(--turq2)' }}>{f.banco}</b></td>
                   <td>{d.project || '\u2014'}</td><td>{d.type || '\u2014'}</td><td>{d.resp || '\u2014'}</td>
-                  <td><span style={{ color: colorEstado(f.estadoFinal === 'delayed' ? 'delayed' : 'running'), fontWeight: 700 }}>{etiquetaDeclarado(f.estadoFinal)}</span></td>
-                  <td title={String(d.finalComment || '')}>{f.motivo ? etiquetaMotivo(f.motivo) : '\u2014'}{d.finalComment ? ' \u{1F4AC}' : ''}</td>
+                  <td><span style={{ color: colorEstadoCss(f.estadoFinal === 'delayed' ? 'delayed' : 'running'), fontWeight: 700 }}>{etiquetaDeclarado(f.estadoFinal)}</span></td>
+                  <td title={String(d.finalComment || '')}>{f.motivo ? etiquetaMotivo(f.motivo) : '\u2014'}{!!d.finalComment && <Icono nombre="record" />}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {d.finalTrueEnd ? fmt(String(d.finalTrueEnd)) : d.histEnd ? <span style={{ color: 'var(--muted)' }}>{fmt(d.histEnd)}</span> : '\u2014'}
                   </td>
@@ -197,7 +198,7 @@ export function Estadisticas() {
                   <td>{d.finalDowntimeDays ? `${d.finalDowntimeDays} d` : '\u2014'}</td>
                   <td>
                     {f.confirmado
-                      ? <span style={{ color: 'var(--ok)' }} title={`Confirmado por ${d.finalConfirmedBy || ''}`}>&#10004; confirmado</span>
+                      ? <span style={{ color: 'var(--ok)' }} title={`Confirmado por ${d.finalConfirmedBy || ''}`}><Icono nombre="check" /> confirmado</span>
                       : <span style={{ color: 'var(--warn)' }} title="Cerrado sin la ventana de cierre (versión anterior). Fechas no confirmadas.">sin confirmar</span>}
                   </td>
                 </tr>
@@ -233,12 +234,12 @@ function TablaGrupos({ titulo, columna, grupos, etiqueta }: { titulo: string; co
             return (
               <tr key={o.clave}>
                 <td className="type">{etiqueta(o.clave)}</td><td><b>{o.total}</b></td>
-                <td style={{ color: colorEstado('running') }}>{o.ok}</td>
-                <td style={{ color: o.delayed ? colorEstado('delayed') : 'var(--muted)', fontWeight: 700 }}>{o.delayed}</td>
+                <td style={{ color: colorEstadoCss('running') }}>{o.ok}</td>
+                <td style={{ color: o.delayed ? colorEstadoCss('delayed') : 'var(--muted)', fontWeight: 700 }}>{o.delayed}</td>
                 <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <b style={{ minWidth: 44, textAlign: 'right', color: p > 0 ? colorEstado('delayed') : 'var(--muted)' }}>{p}%</b>
-                    <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstado('delayed') }} /></div>
+                    <b style={{ minWidth: 44, textAlign: 'right', color: p > 0 ? colorEstadoCss('delayed') : 'var(--muted)' }}>{p}%</b>
+                    <div className="bar" style={{ flex: 1, height: 12 }}><i style={{ width: `${p}%`, background: colorEstadoCss('delayed') }} /></div>
                   </div>
                 </td>
               </tr>

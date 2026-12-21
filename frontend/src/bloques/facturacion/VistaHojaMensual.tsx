@@ -1,3 +1,4 @@
+import { Icono } from '../../componentes/Icono';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFacturacion, descargarArchivo, euros, NIVELES_HOJA, type HojaMensual, type TablaHoja } from '../../api/facturacion';
 import { usePlanificador } from '../../estado/Planificador';
@@ -60,7 +61,7 @@ function TablaMensual({ tabla, id, plegadas, onPlegar }: {
                 ? <button className="fac-plegar" title={plegadas.has(clave) ? 'Desplegar' : 'Plegar'} onClick={() => onPlegar(clave)}>
                   {plegadas.has(clave) ? '\u229e' : '\u229f'}</button>
                 : <span className="fac-plegar-hueco" />}
-              {f.incompleta && <span title="Incluye tareas incompletas: no se exportan">&#9888; </span>}{f.etiqueta}
+              {f.incompleta && <span title="Incluye tareas incompletas: no se exportan"><Icono nombre="alert" /> </span>}{f.etiqueta}
             </td>
             {tabla.columnas.map((c) => <td key={c} className="n">{euros(f.valores[c])}</td>)}
             <td className="n">{euros(f.total)}</td>
@@ -143,9 +144,9 @@ export function VistaHojaMensual() {
   return (
     <div>
       <div className="fac-head">
-        <h2>&#128182; Billing &middot; Monthly sheet</h2>
+        <h2><Icono nombre="billing" /> Billing &middot; Monthly sheet</h2>
         <div className="fac-selector-mes">
-          <button className="btn ghost sm" id="fac-mes-anterior" title="Mes anterior" onClick={() => setMes(sumarMeses(mes, -1))}>&#9664;</button>
+          <button className="btn ghost sm" id="fac-mes-anterior" title="Mes anterior" onClick={() => setMes(sumarMeses(mes, -1))}><Icono nombre="left" titulo="left" /></button>
           <select id="fac-mes-nombre" style={estiloSelect} value={Number(mes.slice(5, 7))}
             onChange={(e) => setMes(`${mes.slice(0, 4)}-${String(e.target.value).padStart(2, '0')}`)}>
             {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
@@ -153,7 +154,7 @@ export function VistaHojaMensual() {
           <select id="fac-mes-anio" style={estiloSelect} value={Number(mes.slice(0, 4))} onChange={(e) => setMes(`${e.target.value}-${mes.slice(5, 7)}`)}>
             {anios.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
-          <button className="btn ghost sm" id="fac-mes-siguiente" title="Mes siguiente" onClick={() => setMes(sumarMeses(mes, 1))}>&#9654;</button>
+          <button className="btn ghost sm" id="fac-mes-siguiente" title="Mes siguiente" onClick={() => setMes(sumarMeses(mes, 1))}><Icono nombre="right" titulo="right" /></button>
         </div>
         <span className="fac-periodo" id="fac-periodo" title="El mes de facturación va del día 21 del mes anterior al día 20 del mes">
           Periodo {fmtPeriodo(periodoDelMes(mes)[0])} &ndash; {fmtPeriodo(periodoDelMes(mes)[1])}</span>
@@ -162,10 +163,10 @@ export function VistaHojaMensual() {
           <option value="ALL">All areas</option>
           {areas.map((a) => <option key={a.clave} value={a.clave}>{a.nombre}</option>)}
         </select>
-        <button className="btn ghost sm" onClick={cargar} disabled={cargando}>&#8635; Recalcular</button>
+        <button className="btn ghost sm" onClick={cargar} disabled={cargando}><Icono nombre="undo" /> Recalcular</button>
         <div className="fac-acciones">
-          <button className="btn ghost" id="fac-exportar-html" disabled={!hoja} onClick={() => void exportar('html')}>&#11015; HTML</button>
-          <button className="btn" id="fac-exportar-excel" disabled={!hoja} onClick={() => void exportar('excel')}>&#11015; Excel</button>
+          <button className="btn ghost" id="fac-exportar-html" disabled={!hoja} onClick={() => void exportar('html')}><Icono nombre="export" /> HTML</button>
+          <button className="btn" id="fac-exportar-excel" disabled={!hoja} onClick={() => void exportar('excel')}><Icono nombre="export" /> Excel</button>
         </div>
       </div>
 
@@ -207,7 +208,7 @@ export function VistaHojaMensual() {
                   </select>
                 </label>
               )}
-              <span className="fac-nota" style={{ marginLeft: 'auto' }}>Las filas con &#9888; incluyen tareas incompletas.</span>
+              <span className="fac-nota" style={{ marginLeft: 'auto' }}>Las filas con <Icono nombre="alert" /> incluyen tareas incompletas.</span>
             </div>
             <div className="fac-tabla-wrap">
               <TablaMensual tabla={tabla} id="fac-tabla-mes" plegadas={plegadas} onPlegar={alternar} />
@@ -216,7 +217,7 @@ export function VistaHojaMensual() {
 
           {incompletas.length > 0 && (
             <div className="card" style={{ marginTop: 12 }}>
-              <h3 style={{ marginTop: 0 }}>&#9888; Incompletas (no se exportan)</h3>
+              <h3 style={{ marginTop: 0 }}><Icono nombre="alert" /> Incompletas (no se exportan)</h3>
               <table className="fac" id="fac-incompletas">
                 <thead><tr><th>Bench</th><th>Project</th><th>Test type</th><th>Responsible</th><th>Falta</th></tr></thead>
                 <tbody>{incompletas.map((l) => (
