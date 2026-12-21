@@ -21,3 +21,5 @@
 .ee td .btn { min-width:28px; min-height:30px; margin-right:3px }
 .ee td .btn:disabled { opacity:.5 }
 .ee .ee-list table { width:100% }
+.hh-inactiva { position:relative; background:var(--line) }
+.hh-inactiva > .hh-trabajo { position:absolute; top:0; bottom:0 }

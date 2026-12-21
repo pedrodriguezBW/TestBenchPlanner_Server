@@ -245,3 +245,12 @@ nombre en el área y la categoría correspondientes.
 - Exportar una copia, modificar una tarifa y restaurar sobre una instalación de
   prueba con las mismas áreas. Verificar los precios guardados, el catálogo,
   la tarifa específica, el histórico anterior y la auditoría.
+
+### Half-hour grid con secuencia eléctrica
+
+Con una secuencia, el verde representa los intervalos programados, incluidos los
+futuros. Los huecos quedan en gris. Cada tramo ocupa su fracción de media hora
+y al pasar el cursor se ve el ensayo con sus horas exactas. La cuadrícula refleja
+el borrador y se edita desde Electrical Test Sequence mediante Start, Hours y Gap.
+Billing preview sigue contando solo el tiempo transcurrido. Al retirar todos los
+pasos vuelve la rejilla convencional con la edición de paradas por arrastre.

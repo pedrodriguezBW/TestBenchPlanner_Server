@@ -19,3 +19,25 @@ export function ordenar(lista: PasoEE[], desde: number, cambio: Partial<PasoEE>,
   }
   return copia;
 }
+
+// Solo se indexan los segundos visibles, incluso al cruzar la medianoche.
+export function franjasElectricas(lista: PasoEE[], primerDia: string, dias: number) {
+  const base = instante(primerDia + 'T00:00');
+  const limite = base + dias * 86400;
+  const celdas = new Map<number, { desde: number; hasta: number; detalle: string }[]>();
+  for (const p of lista) {
+    const inicio = instante(p.inicio);
+    const final = fin(p);
+    const detalle = p.nombre + ' · ' + fecha(inicio).slice(11) + ' – ' + fecha(final).slice(11);
+    for (let t = Math.max(inicio, base); t < Math.min(final, limite);) {
+      const indice = Math.floor((t - base) / 1800);
+      const origen = base + indice * 1800;
+      const corte = Math.min(final, origen + 1800);
+      const tramos = celdas.get(indice) ?? [];
+      tramos.push({ desde: t - origen, hasta: corte - origen, detalle });
+      celdas.set(indice, tramos);
+      t = corte;
+    }
+  }
+  return celdas;
+}

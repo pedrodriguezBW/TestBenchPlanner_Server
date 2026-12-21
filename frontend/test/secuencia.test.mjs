@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
+import { franjasElectricas, ordenar, pausa, fin, fecha, precio } from '../target-test/bloques/configuracion/secuencia.js';
 
 const a = { inicio: '2026-11-20T23:55', nombre:'A', segundos:603, precio:10.72, tarifa:64 };
 const b = { ...a, inicio:'2026-11-21T00:10:03', nombre:'B', segundos:3600, precio:48 };
@@ -20,4 +20,19 @@ test('ampliar o desplazar conserva la pausa y el precio del siguiente ensayo', (
   assert.equal(lista[1].inicio,'2026-11-21T00:20:00');
   assert.equal(lista[1].precio,48);
   assert.equal(b.inicio,'2026-11-21T00:10:03');
+});
+
+test('solo cuatro celdas activas en 48 días de reserva para un ensayo de 10 a 12', () => {
+  const grid = franjasElectricas([{ ...a, inicio:'2026-11-04T10:00', segundos:7200 }], '2026-11-04', 48);
+  assert.deepEqual([...grid.keys()], [20,21,22,23]);
+  for (const [p] of grid.values()) assert.equal(p.hasta - p.desde, 1800);
+  assert.equal(franjasElectricas([], '2026-11-04', 48).size, 0);
+});
+
+test('la rejilla reparte segundos entre días y deja huecos dentro de una celda', () => {
+  const grid = franjasElectricas([a,b], '2026-11-20', 2);
+  assert.deepEqual([...grid.keys()], [47,48,49,50]);
+  assert.equal(grid.get(47)[0].desde,1500);
+  assert.deepEqual(grid.get(48).map(p => [p.desde,p.hasta]), [[0,303],[603,1800]]);
+  assert.equal(grid.get(50)[0].hasta,603);
 });

@@ -1,3 +1,4 @@
+import { franjasElectricas } from './secuencia';
 import { CatalogoElectrico, SecuenciaElectrica } from './Electrico';
 import { Icono } from '../../componentes/Icono';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -596,7 +597,7 @@ function Paradas({ ensayo, horario, editable, cambiada, onCambio }: {
       <div className="hint" style={{ marginTop: 6 }}>
         Not affecting shifts: the stop lasts that many clock hours. Affecting shifts: only time with the plant open (06:00&ndash;22:00) counts,
         also on a 24 h workday, so the night stays stopped (e.g. 8 h from 20:00 &rarr; 2 h until 22:00 and 6 h from 06:00: work resumes at 12:00).
-        Stops can also be drawn on the half-hour grid below. Changes here are kept until you press <b>Save all changes</b>.
+        {horario.secuencia?.length ? 'For electrical tests, set idle time using Gap in the sequence.' : 'Stops can also be drawn on the half-hour grid below.'} Changes here are kept until you press <b>Save all changes</b>.
       </div>
     </div>
   );
@@ -614,6 +615,9 @@ function Rejilla({ ensayo, previa, horario, editable, cambiada, desactualizada, 
   desactualizada: boolean;
   onCambio: (c: Partial<Horario>) => void;
 }) {
+  const electrica = useMemo(() => horario.secuencia?.length && previa.dias.length
+    ? franjasElectricas(horario.secuencia, previa.dias[0].fecha, previa.dias.length) : null,
+    [horario.secuencia, previa.dias]);
   const franjas = useMemo(() => new Set(horario.paradas.filter((p) => p.metodo === 'franjas').flatMap(franjasDe)), [horario.paradas]);
   // Durante el arrastre: si se marca o se quita y las medias horas que quedarán marcadas (se guardan al soltar).
   const arrastre = useRef<{ poner: boolean; marcadas: Set<string> } | null>(null);
@@ -651,10 +655,15 @@ function Rejilla({ ensayo, previa, horario, editable, cambiada, desactualizada, 
       <h3 style={{ marginTop: 0 }}>Half-hour grid{cambiada && <span className="horario-marca">unsaved</span>}
         <span className="hint" style={{ margin: '0 0 0 8px' }}>{ensayo.proyecto || ensayo.tipo || ensayo.id}{ensayo.descripcion ? ` \u00b7 ${ensayo.descripcion}` : ''} &middot; {ensayo.banco}</span></h3>
       <div className="hint">
+        {electrica ? <>
+          <span className="hh-muestra hh-trabajo" /> electrical test
+          <span className="hh-muestra hh-inactiva" /> idle · Edit intervals in Electrical Test Sequence.
+        </> : <>
         <span className="hh-muestra hh-trabajo" /> billable <span className="hh-muestra hh-setup" /> setup <span className="hh-muestra hh-parada" /> stopped
         <span className="hh-muestra hh-sin" /> not worked (out of shift, weekend or holiday)
+        </>}
         <span className="hh-muestra hh-planta-muestra" /> plant open 06:00&ndash;22:00.
-        {editable ? ' Click or drag over the cells to mark or clear stopped half hours.' : ''}
+        {editable && !electrica ? ' Click or drag over the cells to mark or clear stopped half hours.' : ''}
         {previa.rejillaRecortada ? ' Only the first 1000 days are shown.' : ''}
       </div>
       <div className="hh-wrap">
@@ -666,17 +675,25 @@ function Rejilla({ ensayo, previa, horario, editable, cambiada, desactualizada, 
             ))}</tr>
           </thead>
           <tbody>
-            {previa.dias.map((d) => (
+            {previa.dias.map((d, dia) => (
               <tr key={d.fecha} className={d.laborable ? '' : 'hh-festivo'}>
                 <th className="hh-dia">{fmt(d.fecha)}</th>
                 {Array.from(d.franjas).map((c, i) => {
                   const t = `${d.fecha}T${hhmm(i * 30)}`;
+                  const borde = i === 12 || i === 44 ? ' hh-borde-planta' : i % 2 === 0 ? ' hh-hora' : '';
+                  if (electrica) {
+                    const tramos = electrica.get(dia * 48 + i);
+                    const titulo = [fmt(d.fecha) + ' ' + hhmm(i * 30), ...(tramos?.map(p => p.detalle) ?? ['Idle'])].join('\n');
+                    return <td key={i} className={'hh-inactiva' + borde} title={titulo}>
+                      {tramos?.map((p, j) => <span key={j} className="hh-trabajo"
+                        style={{ left: p.desde / 18 + '%', width: (p.hasta - p.desde) / 18 + '%' }} />)}
+                    </td>;
+                  }
                   const marcada = vigentes.has(t);
                   // Media hora que se acaba de quitar: hasta la nueva vista previa no se sabe cómo queda.
                   const pendiente = !marcada && c === 'p' && desactualizada;
                   const clase = marcada ? 'hh-parada' : pendiente ? 'hh-pend' : CLASE_FRANJA[c] ?? 'hh-fuera';
                   const dentro = c !== '-';
-                  const borde = i === 12 || i === 44 ? ' hh-borde-planta' : i % 2 === 0 ? ' hh-hora' : '';
                   return (
                     <td key={i} className={`${clase}${borde}${editable && dentro ? ' hh-ed' : ''}`} title={`${fmt(d.fecha)} ${hhmm(i * 30)}\u2013${hhmm(i * 30 + 30)}`}
                       onPointerDown={dentro ? (e) => { e.preventDefault(); (e.target as Element).releasePointerCapture?.(e.pointerId); tocar(t, true); } : undefined}
