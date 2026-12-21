@@ -1,6 +1,13 @@
 package com.borgwarner.tbp.postgresql;
 
+import com.borgwarner.tbp.aplicacion.puertos.AlmacenCatalogos;
+import com.borgwarner.tbp.aplicacion.puertos.AlmacenEnsayos;
+import com.borgwarner.tbp.aplicacion.puertos.AlmacenHistoricoKpi;
+import com.borgwarner.tbp.aplicacion.puertos.AlmacenRecursos;
+import com.borgwarner.tbp.aplicacion.puertos.AlmacenTiposEquipo;
 import com.borgwarner.tbp.aplicacion.puertos.AlmacenUsuarios;
+import com.borgwarner.tbp.aplicacion.puertos.Colaboracion;
+import com.borgwarner.tbp.aplicacion.puertos.ConsultaAprobaciones;
 import com.borgwarner.tbp.configuracion.PropiedadesPlanner;
 import com.borgwarner.tbp.infraestructura.postgresql.AprobacionesPostgres;
 import com.borgwarner.tbp.infraestructura.postgresql.BaseDatos;
@@ -24,12 +31,19 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
  */
 final class BaseDePruebas implements AutoCloseable {
 
+    static final AlmacenEnsayos.Actor ACTOR = new AlmacenEnsayos.Actor("usuario01@ejemplo.local", "Persona 01");
+
+    record Almacenes(AlmacenEnsayos ensayos, AlmacenCatalogos catalogos, AlmacenUsuarios usuarios, AlmacenRecursos recursos,
+                     AlmacenHistoricoKpi kpi, ConsultaAprobaciones aprobaciones, AlmacenTiposEquipo tipos,
+                     Colaboracion colaboracion) {
+    }
+
     final PostgresPruebas.Base base;
     final HikariDataSource origen;
     final BaseDatos bd;
     final UsuariosPostgres usuarios;
     final ColaboracionPostgres colaboracion;
-    final ContratoAlmacenes.Almacenes almacenes;
+    final Almacenes almacenes;
     final ImportadorDatos importador;
 
     static PropiedadesPlanner.PostgreSql propiedades(PostgresPruebas.Base base, boolean migrar) {
@@ -51,7 +65,7 @@ final class BaseDePruebas implements AutoCloseable {
         usuarios = new UsuariosPostgres(bd, new AlmacenUsuarios.Identidad("usuario01@ejemplo.local", "Persona 01"), false);
         bd.identidad(usuarios::identidadActual);
         colaboracion = new ColaboracionPostgres(bd);
-        almacenes = new ContratoAlmacenes.Almacenes(new EnsayosPostgres(bd, colaboracion), new CatalogosPostgres(bd, false), usuarios,
+        almacenes = new Almacenes(new EnsayosPostgres(bd, colaboracion), new CatalogosPostgres(bd, false), usuarios,
                 new RecursosPostgres(bd, colaboracion, false), new HistoricoKpiPostgres(bd), new AprobacionesPostgres(bd),
                 new TiposEquipoPostgres(bd), colaboracion);
         importador = new ImportadorDatos(bd, new VerificacionParidad(almacenes.ensayos(), almacenes.catalogos(), usuarios,

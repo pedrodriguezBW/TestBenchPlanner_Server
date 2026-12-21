@@ -124,7 +124,7 @@ class ImportacionPostgresTest {
         ObjectNode e = JsonJs.leerObjeto(f.texto());
         e.put("comments", "cambiado en la base");
         base.almacenes.ensayos().guardar(List.of(new CambioFila(f.uid(), JsonJs.escribir(e), f.texto()),
-                new CambioFila("zz-solo-en-la-base", "{\"id\":\"zz-solo-en-la-base\"}", null)), true, ContratoAlmacenes.ACTOR);
+                new CambioFila("zz-solo-en-la-base", "{\"id\":\"zz-solo-en-la-base\"}", null)), true, BaseDePruebas.ACTOR);
         ObjectNode informe = base.importador.importar(exportacion, false);
         assertEquals("IMPORTADO", informe.path("resultado").asText());
         assertEquals(1, informe.path("tablas").path("ensayos").path("updated").asInt());

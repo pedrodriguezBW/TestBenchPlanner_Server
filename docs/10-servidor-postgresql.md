@@ -152,9 +152,9 @@ mvnw.cmd clean verify -Dtbp.pruebas.postgresql.url=jdbc:postgresql://127.0.0.1:5
 
 | Prueba | Qué comprueba |
 |---|---|
-| `ContratoAlmacenesLocalTest` / `ContratoAlmacenesPostgresTest` | **Las mismas 15 pruebas** contra los dos almacenes: orden y texto exacto, conflicto, nada a medias, altas repetidas, último gana, catálogos (columnas de facturación y área, `/clasico` no las borra), D11, usuarios, recursos y bloqueos, foto KPI, tipos de equipo, aprobaciones, actividad, versión, presencia. |
-| `ApiPostgresTest`, `AreasPostgresTest`, `ConfiguracionBancosPostgresTest`, `CopiaSeguridadPostgresTest`, `OperacionesInmediatasPostgresTest`, `SoloLecturaPostgresTest`, `ReinicioPostgresTest` | Las pruebas de integración del almacén local (heredan sus casos) con `planner.almacen=postgresql`. |
-| `ListasProtegidasPostgresTest` | D11 de punta a punta mirando las tablas (equivale a `ListasProtegidasTest`, que mira ficheros). |
+| `ContratoAlmacenesPostgresTest` | **15 pruebas** del contrato en PostgreSQL: orden y texto exacto, conflicto, nada a medias, altas repetidas, último gana, catálogos (columnas de facturación y área, `/clasico` no las borra), D11, usuarios, recursos y bloqueos, foto KPI, tipos de equipo, aprobaciones, actividad, versión, presencia. |
+| `ApiPostgresTest`, `AreasPostgresTest`, `ConfiguracionBancosPostgresTest`, `CopiaSeguridadPostgresTest`, `OperacionesInmediatasPostgresTest`, `SoloLecturaPostgresTest`, `ReinicioPostgresTest` | Integración de API, áreas, bancos, exportación e importación, altas y copias, solo lectura y reinicio del escenario en PostgreSQL. |
+| `ListasProtegidasPostgresTest` | D11 de punta a punta comprobando que las escrituras rechazadas dejan intactas las tablas. |
 | `ImportacionPostgresTest` | Exportar → importar: manifiesto con huellas, verificación, idempotencia (2.ª importación = 0 cambios y mismas versiones), deshacer cambios hechos en la base, simulación, fichero retocado, ficheros obligatorios, carpeta no vacía, columnas relacionales. |
 | `RetiradaTimingMigracionPostgresTest` | V12 sobre una base en V11 con datos de Timing: borra sus seis tablas y todo lo suyo, no cambia datos, estructura ni permisos del Planner ni las migraciones anteriores; instalación nueva sin nada de Timing; limpieza selectiva de la auditoría. |
 | `RetiradaTimingPostgresTest` | Modo servidor sin Timing: sin `/api/v1/timing`, sin `timingRoles`, usuarios y cuentas como siempre y renombrado de proyectos en ensayos abiertos y cerrados. |

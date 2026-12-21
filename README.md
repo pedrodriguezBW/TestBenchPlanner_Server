@@ -391,29 +391,29 @@ crear-admin. Ver `docs/13-despliegue-servidor.md`.
 | Suite | Cobertura principal |
 |---|---|
 | `ValoresYJsonTest` | Valores, JSON, festivos y semanas ISO compatibles con JavaScript/Python. |
-| `ApiLocalTest` | API compatible y API v1, conflicto 409, forzado, reglas 422, `/clasico` y salud (`/api/v1/salud`, S4). |
+| `ApiPostgresTest` | API compatible y API v1, conflicto 409, forzado, reglas 422, `/clasico` y salud (`/api/v1/salud`, S4). |
 | `RelojTest` | Cambio de día en la zona `Europe/Madrid` y fecha fija. |
 | `ProteccionListasTest` | Protección ante lecturas vacías y listas vaciadas. |
-| `ListasProtegidasTest` | Protección de punta a punta sin alterar los ficheros locales. |
-| `ReinicioLocalTest` | Reinicio controlado del escenario local usado por las pruebas web. |
+| `ListasProtegidasPostgresTest` | D11 sobre PostgreSQL: una lectura ausente o vacía impide guardar y las escrituras rechazadas dejan las tablas intactas. |
+| `ListasProtegidasLocalTest` | Un fichero JSON ilegible invalida la lectura previa y queda intacto. |
+| `ReinicioPostgresTest` | Reinicio controlado del escenario de pruebas en PostgreSQL, con cambio de fecha e identidad. |
 | `CicloDeVidaTest` | Apagado solo al cerrar la última pestaña: minimizar u ocultar no la da de baja; recargar no apaga. |
-| `SoloLecturaIntegracionTest` | Como usuario de solo lectura: las consultas de todas las pantallas responden y los filtros cambian el resultado; las escrituras devuelven 403 sin tocar datos. |
+| `SoloLecturaPostgresTest` | Como usuario de solo lectura: las consultas de todas las pantallas responden y los filtros cambian el resultado; las escrituras devuelven 403 sin tocar datos. |
 | `ExcelGanttTest` | El `.xlsx` generado en Java coincide, XML a XML, con las referencias sacadas del generador Python de la 4.9.4 (banco, Dashboard, responsable, equipos y foco); nombre del fichero y casos límite. |
-| `CopiaSeguridadTest` | Copia JSON: exportar devuelve el estado con el formato de la 4.9.4; importar exige Admin, rechaza ficheros sin `benches`, respeta la protección de listas y una ida y vuelta no cambia nada. |
-| `ConfiguracionBancosTest` | Test Benches: renombrar conserva ensayos, borrar los borra, mover u Org no tocan ensayos, solo Admin, no se renombra a un banco existente ni se vacía la lista. |
+| `CopiaSeguridadPostgresTest` | Copia JSON: exportar devuelve el estado con el formato de la 4.9.4; importar exige Admin, rechaza ficheros sin `benches`, respeta la protección de listas y una ida y vuelta no cambia nada. |
+| `ConfiguracionBancosPostgresTest` | Test Benches: renombrar conserva ensayos, borrar los borra, mover u Org no tocan ensayos, solo Admin, no se renombra a un banco existente ni se vacía la lista. |
 | `ManejadorErroresTest` · `FiltroPestanaTest` | Una petición abandonada al recargar no deja avisos; solo las consultas se asocian a la pestaña. |
-| `AreasTest` · `AreasIntegracionTest` | Áreas de bancos: columna `Area` (vacía = Thermal), Org fija en HVCH, filtros por área y Org, histórico de KPI con semanas antiguas, foto semanal con seis filas y conservación del área al guardar desde `/clasico`. |
+| `AreasTest` · `AreasPostgresTest` | Áreas de bancos: columna `Area` (vacía = Thermal), Org fija en HVCH, filtros por área y Org, histórico de KPI con semanas antiguas, foto semanal con seis filas y conservación del área al guardar desde `/clasico`. |
 | `HojaMensualTest` | Facturación: regresión con enero de 2026 del Excel (25 «Coste total» y las 34 filas de la hoja ENERO) y reglas de la hoja mensual (meses, parada, setup, piezas, STC, proyecto 0, incompletas). |
 | `ApiFacturacionTest` | Facturación en local: Equipment Types (guardar, validar), hoja mensual y exportación Excel/HTML. |
-| `ContratoAlmacenesLocalTest` · `ContratoAlmacenesPostgresTest` | Las mismas 15 pruebas de almacén contra el modo local y contra PostgreSQL (orden y texto exacto, conflicto, nada a medias, catálogos, D11, usuarios, recursos, KPI, tipos de equipo, aprobaciones, actividad, versión, presencia). |
-| `*PostgresTest` de `integracion/` | `ApiLocalTest`, `AreasIntegracionTest`, `ConfiguracionBancosTest`, `CopiaSeguridadTest`, `OperacionesInmediatasTest`, `SoloLecturaIntegracionTest` y `ReinicioLocalTest` repetidas con `planner.almacen=postgresql`; `ListasProtegidasPostgresTest` comprueba D11 sobre las tablas. |
+| `ContratoAlmacenesPostgresTest` | 15 pruebas del contrato de almacenes en PostgreSQL (orden y texto exacto, conflicto, nada a medias, catálogos, D11, usuarios, recursos, KPI, tipos de equipo, aprobaciones, actividad, versión, presencia). |
 | `ImportacionPostgresTest` · `ParidadApiPostgresTest` | Exportar → importar (huellas, verificación, idempotencia, simulación) y paridad de 23 respuestas de la API entre local y PostgreSQL antes y después de las mismas escrituras. |
 | `ModoServidorPostgresTest` · `ComprobacionModoServidorTest` · `FiltroModoServidorTest` | Modo servidor (S2): sin `/clasico` ni API antigua, no arranca sin PostgreSQL o con el reinicio de pruebas, calendario común solo Admin con auditoría, plantilla de Export read-only, salud sin sesión y sin datos (S4). `CicloDeVidaTest` comprueba además que en el servidor cerrar pestañas no apaga. |
 | `InicioSesionPostgresTest` · `InactividadPostgresTest` · `CuentasPostgresTest` · `FiltroOrigenTest` | Inicio de sesión (S3): sin sesión no se ve nada, rol por persona, auditoría con quien hace el cambio, bloqueo y desbloqueo, contraseña temporal con cambio obligatorio, sesiones cerradas al cambiar la contraseña o salir de la lista, inactividad (los sondeos no cuentan), otro origen rechazado, primer Admin. |
 | `EstructuraYPermisosPostgresTest` · `ConcurrenciaPostgresTest` | Flyway y permisos (`tbp_app` sin DDL, `tbp_consulta` solo lectura, migración retocada = no arranca); guardados simultáneos: gana uno, el resto recibe conflicto. |
-| `GeneradorIdsTest` · `OperacionesInmediatasTest` · `ServicioPlanificacionLatenciaTest` | Altas y copias guardadas con el id que la interfaz ya muestra, sin relectura extra y con las reglas de siempre. |
+| `GeneradorIdsTest` · `OperacionesInmediatasPostgresTest` · `ServicioPlanificacionLatenciaTest` | Altas y copias guardadas con el id que la interfaz ya muestra, sin relectura extra y con las reglas de siempre. |
 
-Las pruebas de integración cargan `datos/escenarios/base-postgresql` en instancias temporales. Los datos se incluyen en el repositorio y no requieren una base externa.
+Los casos de integración comunes se ejecutan una sola vez en PostgreSQL. Maven crea bases temporales y carga `datos/escenarios/base-postgresql`, el conjunto sintético versionado. Para validar cambios sobre una copia de la base original, consulta la [guía de desarrollo con PostgreSQL](docs/04-ejecucion-y-pruebas.md#desarrollo-con-postgresql).
 
 ### Interfaz React
 

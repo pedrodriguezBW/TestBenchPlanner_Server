@@ -30,12 +30,7 @@ import java.sql.Statement;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * D11 con PostgreSQL (equivalente a ListasProtegidasTest, que mira los
- * ficheros del modo local): las listas compartidas no se reescriben sin una
- * lectura correcta previa, si la lectura llegó vacía ni para dejarlas vacías.
- * En esos casos las tablas quedan EXACTAMENTE igual.
- */
+/** D11: comprueba que las escrituras rechazadas dejan las tablas intactas. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ListasProtegidasPostgresTest {
 

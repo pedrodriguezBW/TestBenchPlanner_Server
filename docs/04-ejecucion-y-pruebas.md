@@ -19,9 +19,10 @@
 
 ## Compilar y pasar todas las pruebas
 
-La verificación completa carga los datos sintéticos versionados en
-`datos/escenarios/base-postgresql`. La [guía V10](20-interfaz-v10.md) describe
-la prueba de navegador con servidor temporal.
+Maven prepara bases PostgreSQL temporales con Flyway y carga el escenario
+sintético versionado `datos/escenarios/base-postgresql`. Las pruebas de
+integración comunes se ejecutan una sola vez, en PostgreSQL. La
+[guía V10](20-interfaz-v10.md) describe la prueba de navegador por separado.
 
 ```bat
 cd backend
@@ -35,10 +36,29 @@ Pruebas incluidas:
 | Prueba | Qué comprueba |
 |---|---|
 | `ValoresYJsonTest` | Conversión de valores y formato JSON idénticos a JavaScript y Python; festivos; semanas ISO. |
-| `ApiLocalTest` | Backend completo con el almacén local: API compatible, API nueva, conflicto 409 y «guardar la mía encima», 422 por regla de negocio, /clasico. |
+| `ApiPostgresTest` | Backend completo con PostgreSQL: API compatible, API nueva, conflicto 409 y «guardar la mía encima», 422 por regla de negocio, /clasico. |
 | `RelojTest` | D7: «hoy» cambia a medianoche de Madrid, también con fecha fija, y cada cálculo usa la fecha del momento. |
 | `ProteccionListasTest` | D11: reglas de lectura vacía y de lista vaciada. |
-| `ListasProtegidasTest` | D11 de punta a punta: sin lectura previa, lectura vacía, lectura fallida, vaciar proyectos, usuarios y recursos → 412 y el fichero queda idéntico. |
+| `ListasProtegidasPostgresTest` | D11 de punta a punta: sin lectura previa, lectura vacía y protección al guardar proyectos, usuarios y recursos. Las escrituras rechazadas dejan las tablas intactas. |
+| `ListasProtegidasLocalTest` | Una configuración JSON ilegible invalida la lectura previa e impide sobrescribir el fichero. |
+
+## Desarrollo con PostgreSQL
+
+Para validar cambios con datos representativos, arranca la aplicación sobre una
+copia de desarrollo restaurada según la [guía de PostgreSQL](10-servidor-postgresql.md#52-cargar-datos-existentes).
+Usa el perfil `servidor` para comprobar los flujos que dependen de sesión y
+permisos. Maven crea sus propias bases para `verify`, también cuando se indica
+un servidor de desarrollo mediante `tbp.pruebas.postgresql.url`. La copia queda
+disponible para las comprobaciones manuales de la aplicación.
+
+El almacén local de ficheros JSON permite arrancar sin PostgreSQL. Lo usan el
+recorrido visual V10, la prueba de ciclo de vida de escritorio y la comparación
+de respuestas entre almacenes. El importador de carpetas también usa los
+lectores locales para contrastar el contenido antes de confirmar la importación.
+Si el desarrollo y la validación se hacen siempre con PostgreSQL, se puede
+retirar el modo de ejecución local tras trasladar esos recorridos y decidir si
+se mantiene ese formato de importación. Los datos sintéticos pueden seguir
+cargándose en PostgreSQL para las pruebas automatizadas.
 
 ## Arrancar en modo local
 
@@ -215,6 +235,6 @@ reales, consulta [Despliegue](13-despliegue-servidor.md).
 - Versión nueva: `scripts\servidor\actualizar-servidor.cmd`.
 - En la instalación (`C:\TestBenchPlanner\herramientas\`): `comprobar-servidor.cmd`,
   `copia-seguridad.cmd`, `restaurar-copia.cmd`, `crear-admin.cmd`.
-- Pruebas automáticas: salud en `ApiLocalTest` (local y PostgreSQL) y en
+- Pruebas automáticas: salud en `ApiPostgresTest` (PostgreSQL fuera del modo servidor) y en
   `ModoServidorPostgresTest` (sin sesión, sin datos). Los scripts solo se prueban
   en Windows: prueba de cierre en `docs/13-despliegue-servidor.md`, apartado 10.

@@ -107,7 +107,7 @@ vienen (una copia antigua conserva las áreas guardadas). El «Export read-only�
 ## Pruebas
 
 - Java: `AreasTest` (lectura de la columna, normalización, filtros, histórico) y
-  `AreasIntegracionTest` (mover categoría a HVCH, Org fija, nombres de área,
+  `AreasPostgresTest` (mover categoría a HVCH, Org fija, nombres de área,
   KPI que cuadran ALL = THERMAL + HVCH y THERMAL = BW + CTAG, la clásica conserva
   el área, foto semanal con 6 filas).
 - `herramientas/laboratorio/pruebas-areas.cjs`: 7 pruebas de interfaz (Test

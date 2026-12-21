@@ -54,7 +54,7 @@ class ConcurrenciaPostgresTest {
             Callable<String> guardar = () -> {
                 salida.await();
                 try {
-                    base.almacenes.ensayos().guardar(List.of(new CambioFila(f.uid(), texto, f.texto())), true, ContratoAlmacenes.ACTOR);
+                    base.almacenes.ensayos().guardar(List.of(new CambioFila(f.uid(), texto, f.texto())), true, BaseDePruebas.ACTOR);
                     return "ok";
                 } catch (ConflictoEdicion c) {
                     return "conflicto";
@@ -88,7 +88,7 @@ class ConcurrenciaPostgresTest {
             resultados.add(hilos.submit(() -> {
                 salida.await();
                 try {
-                    base.almacenes.ensayos().guardar(List.of(new CambioFila("zz-simultaneo", texto, null)), true, ContratoAlmacenes.ACTOR);
+                    base.almacenes.ensayos().guardar(List.of(new CambioFila("zz-simultaneo", texto, null)), true, BaseDePruebas.ACTOR);
                     return "ok";
                 } catch (ConflictoEdicion c) {
                     return "conflicto";
