@@ -3,6 +3,7 @@
  * matriz del Gantt que se envía al backend para el Excel (buildGanttMatrix de
  * la 4.9.4). Todo lo calculado (inicio y fin de cada ensayo) viene del backend.
  */
+import iconoPlanner from "../../../public/favicon.svg?raw";
 import { api, peticion } from '../../api/cliente';
 import { esFoto, vistaSoloTermicos, type FotoSoloLectura, type IndicadoresFoto } from '../../api/foto';
 import type { Bloqueo, FilaEnsayo, Recurso, Vista } from '../../api/tipos';
@@ -220,6 +221,7 @@ export async function exportarSoloLectura(version: string) {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(iconoPlanner)}">
 <title>${cw} BW Test Bench Planning \u00b7 Read-only</title>
 <style>${css.replace(/<\/style/gi, '<\\/style')}</style>
 <script>window.__TBP_FOTO__=${datos};</script>

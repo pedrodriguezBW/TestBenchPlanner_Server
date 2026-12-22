@@ -72,7 +72,7 @@ public class ConfiguracionSeguridad {
                 .authenticationProvider(new ProveedorAutenticacion(cuentas))
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/login", "/favicon.ico", "/logo.png", "/error").permitAll()
+                        .requestMatchers("/login", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/logo.png", "/error").permitAll()
                         // La interfaz los manda también al cerrar la pestaña; en el servidor no apagan nada.
                         .requestMatchers("/api/heartbeat", "/api/shutdown").permitAll()
                         // Salud (hito S4): la consultan los scripts del servidor sin cuenta; no da datos.

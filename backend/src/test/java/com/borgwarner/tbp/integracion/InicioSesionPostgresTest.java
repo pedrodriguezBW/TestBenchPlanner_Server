@@ -101,6 +101,15 @@ class InicioSesionPostgresTest {
         HttpResponse<String> formulario = n.get("/login");
         assertEquals(200, formulario.statusCode());
         assertTrue(formulario.body().contains("name=\"clave\""));
+        assertTrue(formulario.body().contains("name=\"usuario\""));
+        assertTrue(formulario.body().contains("action=\"/login\""));
+        assertTrue(formulario.body().contains("src=\"/favicon.svg\""));
+        assertFalse(formulario.body().contains("Vista previa"));
+        assertTrue(n.get("/favicon.svg").body().contains("skewX(-14)"));
+        assertEquals(200, n.get("/favicon.ico").statusCode());
+        assertEquals(200, n.get("/apple-touch-icon.png").statusCode());
+        assertTrue(n.get("/login?error").body().contains("Email o contraseña incorrectos."));
+        assertTrue(n.get("/login?salida").body().contains("Has cerrado la sesión."));
         // Los avisos de pestaña de la interfaz no necesitan sesión (no apagan nada en el servidor).
         assertEquals(200, n.json("POST", "/api/heartbeat", JsonJs.objetoVacio().put("pestana", "p1")).statusCode());
     }

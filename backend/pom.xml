@@ -101,6 +101,16 @@
                 <directory>${project.basedir}/../frontend/dist</directory>
                 <targetPath>static</targetPath>
             </resource>
+            <!-- Iconos disponibles también al servir el acceso sin compilar React. -->
+            <resource>
+                <directory>${project.basedir}/../frontend/public</directory>
+                <includes>
+                    <include>favicon.svg</include>
+                    <include>favicon.ico</include>
+                    <include>apple-touch-icon.png</include>
+                </includes>
+                <targetPath>static</targetPath>
+            </resource>
         </resources>
         <plugins>
             <plugin>

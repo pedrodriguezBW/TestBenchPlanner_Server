@@ -33,7 +33,7 @@ public class FiltroSesion extends OncePerRequestFilter {
 
     private static final Logger LOG = LoggerFactory.getLogger(FiltroSesion.class);
     /** Rutas que no cuentan ni se vigilan: el formulario y los avisos de pestaña de la interfaz. */
-    static final Set<String> SIN_VIGILAR = Set.of("/login", "/logout", "/api/heartbeat", "/api/shutdown", "/favicon.ico", "/logo.png");
+    static final Set<String> SIN_VIGILAR = Set.of("/login", "/logout", "/api/heartbeat", "/api/shutdown", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/logo.png");
     private static final long MAXIMO_INACTIVO_DECLARADO_S = 7L * 24 * 3600;
 
     private final CuentasPostgres cuentas;

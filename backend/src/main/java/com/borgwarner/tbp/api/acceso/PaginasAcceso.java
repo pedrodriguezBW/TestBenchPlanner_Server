@@ -1,5 +1,10 @@
 package com.borgwarner.tbp.api.acceso;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.ClassPathResource;
+
 /**
  * Páginas del inicio de sesión (HTML sencillo, sin depender de la interfaz
  * React compilada): entrar y cambiar la contraseña.
@@ -30,6 +35,7 @@ final class PaginasAcceso {
     private static String marco(String titulo, String cuerpo) {
         return "<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                + "<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">"
                 + "<title>TestBenchPlanner · " + escapar(titulo) + "</title><style>"
                 + ":root{color-scheme:light;--bg:#f1f5f5;--surface:#fff;--line:#dce5e6;--ink:#172e35;"
                 + "--muted:#60767b;--accent:#007d6c;--on:#fff;--error:#b64049}"
@@ -53,20 +59,18 @@ final class PaginasAcceso {
         return texto == null || texto.isEmpty() ? "" : "<div class=\"aviso " + clase + "\">" + escapar(texto) + "</div>";
     }
 
+    private static final String LOGIN = cargarLogin();
+
+    private static String cargarLogin() {
+        try {
+            return new ClassPathResource("acceso/login.html").getContentAsString(StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     static String entrar(String error, String info) {
-        return marco("Entrar",
-                "<h1><img src=\"/logo.png\" alt=\"BorgWarner\" onerror=\"this.remove()\">TestBenchPlanner</h1>"
-                        + "<h2>Inicia sesión con tu cuenta de la aplicación</h2>"
-                        + aviso("error", error) + aviso("info", info)
-                        + "<form method=\"post\" action=\"/login\" autocomplete=\"on\">"
-                        + "<label for=\"usuario\">Email</label>"
-                        + "<input id=\"usuario\" name=\"usuario\" type=\"email\" autocomplete=\"username\" required autofocus>"
-                        + "<label for=\"clave\">Contraseña</label>"
-                        + "<input id=\"clave\" name=\"clave\" type=\"password\" autocomplete=\"current-password\" required>"
-                        + "<button type=\"submit\">Entrar</button></form>"
-                        + "<div class=\"nota\">Es una contraseña de TestBenchPlanner, no la de Windows. "
-                        + "¿Primer acceso o la has olvidado? Pide a un Admin una contraseña temporal "
-                        + "(Configuration › Users/Rights Management).</div>");
+        return LOGIN.replace("{{avisos}}", aviso("error", error) + aviso("info", info));
     }
 
     static String cambiar(String nombre, boolean obligatorio, int longitudMinima, String error) {
