@@ -18,8 +18,28 @@
 tr.guardando-fila > td { opacity: .6; }
 
 /* Áreas de bancos (Thermal Benches, HVCH - CTAG, HVCH - STC) */
-.g-area{display:flex;align-items:center;border-top:2px solid var(--turq);height:22px;background:var(--panel)}
-.g-area .g-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--turq);padding:0 8px;height:22px;display:flex;align-items:center;background:var(--panel)}
+.gm.gantt { container-type:inline-size }
+.g-area {
+  display:flex;
+  border-top:2px solid var(--turq);
+  background:var(--panel);
+}
+.g-area .g-label {
+  flex:none;
+  width:max-content;
+  min-width:min(var(--lw,170px),100%,100cqi);
+  max-width:min(100%,100cqi);
+  min-height:20px;
+  padding:3px 8px;
+  font-size:11px;
+  line-height:14px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  overflow-wrap:anywhere;
+  color:var(--turq);
+  background:var(--panel);
+}
 .role-pill.labuser,.rl-labuser{background:#B08BEA;color:#1d0f33} /* Lab User (D55) */
 /* Menú lateral: secciones (Overview, Test benches, Billing...) › áreas (tarjetas) › categorías › bancos */
 .side>.grp-title,.side .menu-sec{margin:16px 4px 6px;padding:10px 4px 0;border-top:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--turq2)}
