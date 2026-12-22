@@ -1,0 +1,27 @@
+      <h1>TestBench<span>Planner</span></h1>
+      <p>Inicia sesión con tu cuenta de la aplicación</p>
+      <form method="post" action="/login" autocomplete="on">
+        <label for="usuario">Correo electrónico</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="4" width="20" height="16" rx="3" />
+            <path d="m3 6 9 7 9-7" /></svg
+          ><input
+            id="usuario"
+            name="usuario"
+            autocomplete="username"
+            autofocus
+            type="email"
+            placeholder="nombre@borgwarner.com"
+            required
+          />
+        </div>
+        {{clave}}
+        <button type="submit" class="enter">
+          Entrar<svg viewBox="0 0 24 24">
+            <path d="M4 12H20M13 5L20 12L13 19" />
+          </svg>
+        </button>
+      </form>
+      <button id="help">¿Necesitas ayuda para acceder?</button>
+      <div role="status" id="status">{{avisos}}</div>

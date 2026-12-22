@@ -1,0 +1,20 @@
+<h1>Cambiar <span>contraseña</span></h1>
+<p>{{nombre}}</p>
+{{instrucciones}}
+<div role="alert">{{error}}</div>
+<form method="post" action="/cambiar-clave">
+  {{actual}}
+  {{nueva}}
+  {{repetida}}
+  <p>Al menos {{minimo}} caracteres y distinta de tu email. Al cambiarla se cierran tus otras sesiones abiertas.</p>
+  <button type="submit" class="enter">
+    Guardar contraseña
+    <svg viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19" /></svg>
+  </button>
+</form>
+<div class="acciones">
+  {{volver}}
+  <form method="post" action="/logout">
+    <button type="submit">Cerrar sesión</button>
+  </form>
+</div>

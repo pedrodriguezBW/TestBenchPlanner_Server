@@ -1,0 +1,20 @@
+        <label for="{{id}}">{{etiqueta}}</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24">
+            <rect x="4" y="10" width="16" height="12" rx="3" />
+            <path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2" /></svg
+          ><input
+            id="{{id}}"
+            name="{{id}}"
+            autocomplete="{{autocompletar}}" {{atributos}}
+            type="password"
+            placeholder="{{placeholder}}"
+            required
+          /><button class="eye" aria-controls="{{id}}" type="button" aria-label="Mostrar contraseña">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              <path class="slash" d="M3 3L21 21" opacity="0" />
+            </svg>
+          </button>
+        </div>

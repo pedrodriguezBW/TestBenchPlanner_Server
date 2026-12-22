@@ -9,7 +9,7 @@
   /><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>TestBenchPlanner · Entrar</title>
+  <title>TestBenchPlanner · {{titulo}}</title>
   <style>
     * {
       box-sizing: border-box;
@@ -196,7 +196,7 @@
     input::placeholder {
       color: #829ea9;
     }
-    #eye {
+    .eye {
       height: 44px;
       width: 40px;
       margin-right: -10px;
@@ -309,8 +309,23 @@
       line-height: 1.35;
       overflow-wrap: anywhere;
     }
+    .cambio { padding: 82px 0 64px }
+    @media (min-width: 761px) {
+      .cambio .dial { min-width: 800px }
+    }
+    .cambio .symbol { height: 36px; margin-bottom: 8px }
+    .cambio h1 { font-size: clamp(24px, 6vw, 32px) }
+    .cambio p { font-size: 13px; margin: 6px 0; line-height: 1.35; overflow-wrap: anywhere }
+    .cambio label { margin: 12px 0 6px }
+    .cambio .field { height: 46px }
+    .cambio .enter { margin: 16px 0 12px }
+    .cambio .error, .cambio .info { margin-top: 8px; font-size: 14px; color: var(--mint) }
+    .cambio .error { color: #ffabb2 }
+    .acciones { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 24px }
+    .acciones a, .acciones button { font-size: 14px; color: #b8d2da; text-decoration: none }
+    .acciones a:hover, .acciones button:hover { color: var(--mint) }
   </style>
-  <main>
+  <main class="{{modo}}">
     <header>
       <svg
         class="brand"
@@ -422,70 +437,10 @@
     </svg>
     <section>
       <img class="symbol" src="/favicon.svg" alt="" />
-      <h1>TestBench<span>Planner</span></h1>
-      <p>Inicia sesión con tu cuenta de la aplicación</p>
-      <form method="post" action="/login" autocomplete="on">
-        <label for="usuario">Correo electrónico</label>
-        <div class="field">
-          <svg viewBox="0 0 24 24">
-            <rect x="2" y="4" width="20" height="16" rx="3" />
-            <path d="m3 6 9 7 9-7" /></svg
-          ><input
-            id="usuario"
-            name="usuario"
-            autocomplete="username"
-            autofocus
-            type="email"
-            placeholder="nombre@borgwarner.com"
-            required
-          />
-        </div>
-        <label for="clave">Contraseña</label>
-        <div class="field">
-          <svg viewBox="0 0 24 24">
-            <rect x="4" y="10" width="16" height="12" rx="3" />
-            <path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2" /></svg
-          ><input
-            id="clave"
-            name="clave"
-            autocomplete="current-password"
-            type="password"
-            placeholder="Contraseña de Planner"
-            required
-          /><button id="eye" type="button" aria-label="Mostrar contraseña">
-            <svg viewBox="0 0 24 24">
-              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              <path id="slash" d="M3 3L21 21" opacity="0" />
-            </svg>
-          </button>
-        </div>
-        <button type="submit" class="enter">
-          Entrar<svg viewBox="0 0 24 24">
-            <path d="M4 12H20M13 5L20 12L13 19" />
-          </svg>
-        </button>
-      </form>
-      <button id="help">¿Necesitas ayuda para acceder?</button>
-      <div role="status" id="status">{{avisos}}</div>
+      {{formulario}}
     </section>
     <footer><span>Test Lab</span></footer>
-    <dialog aria-labelledby="ayuda">
-      <h2 id="ayuda">Ayuda de acceso</h2>
-      <p>
-        Usa tu contraseña de TestBenchPlanner. La de Windows no sirve para
-        acceder.
-      </p>
-      <p>
-        Si es tu primer acceso o has olvidado la contraseña, pide una temporal a
-        un administrador.
-      </p>
-      <p>
-        El administrador puede generarla en Configuration › Users/Rights
-        Management.
-      </p>
-      <button class="enter">Entendido</button>
-    </dialog>
+    {{ayuda}}
   </main>
   <script>
     const $ = (s) => document.querySelector(s);
@@ -550,16 +505,19 @@
     }
     pause(matchMedia("(prefers-reduced-motion: reduce)").matches);
     toggle.onclick = () => pause(!document.body.classList.contains("off"));
-    $("#help").onclick = () => $("dialog").showModal();
-    $("dialog button").onclick = () => $("dialog").close();
-    $("#eye").onclick = () => {
-      let show = $("#clave").type === "password";
-      $("#clave").type = show ? "text" : "password";
-      $("#slash").setAttribute("opacity", +show);
-      $("#eye").setAttribute(
-        "aria-label",
-        (show ? "Ocultar" : "Mostrar") + " contraseña",
-      );
-    };
+    const ayuda = $("#help");
+    if (ayuda) {
+      ayuda.onclick = () => $("dialog").showModal();
+      $("dialog button").onclick = () => $("dialog").close();
+    }
+    document.querySelectorAll(".eye").forEach((boton) => {
+      const campo = document.getElementById(boton.getAttribute("aria-controls"));
+      boton.onclick = () => {
+        const mostrar = campo.type === "password";
+        campo.type = mostrar ? "text" : "password";
+        boton.querySelector(".slash").setAttribute("opacity", Number(mostrar));
+        boton.setAttribute("aria-label", (mostrar ? "Ocultar" : "Mostrar") + " contraseña");
+      };
+    });
   </script>
 </html>

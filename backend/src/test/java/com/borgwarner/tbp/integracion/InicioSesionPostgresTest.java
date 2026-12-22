@@ -229,7 +229,12 @@ class InicioSesionPostgresTest {
         assertEquals(403, api.statusCode());
         assertEquals("cambiar-clave", JsonJs.leer(api.body()).path("error").asText());
         assertEquals("/cambiar-clave", NavegadorPruebas.destino(nueva.get("/")));
-        assertEquals(200, nueva.get("/cambiar-clave").statusCode());
+        var cambio = nueva.get("/cambiar-clave");
+        assertEquals(200, cambio.statusCode());
+        assertTrue(cambio.body().contains("Contraseña actual (la temporal)"));
+        assertTrue(cambio.body().contains("src=\"/favicon.svg\""));
+        assertFalse(cambio.body().contains("Volver sin cambiarla"));
+        assertFalse(cambio.body().contains("{{"));
 
         String nuevaClave = "Mi-clave-nueva-8";
         assertTrue(nueva.formulario("/cambiar-clave", Map.of("actual", temporal, "nueva", nuevaClave, "repetida", "otra-cosa-99"))
@@ -251,6 +256,10 @@ class InicioSesionPostgresTest {
     void cambiarLaClaveCierraLasOtrasSesiones() {
         NavegadorPruebas aqui = dentro(EDITOR);
         NavegadorPruebas alli = dentro(EDITOR);
+        String pagina = aqui.get("/cambiar-clave").body();
+        assertTrue(pagina.contains("Volver sin cambiarla"));
+        assertTrue(pagina.contains("action=\"/logout\""));
+        assertFalse(pagina.contains("{{"));
         String nueva = "Otra-clave-del-editor-2";
         HttpResponse<String> r = aqui.formulario("/cambiar-clave", Map.of("actual", CLAVE, "nueva", nueva, "repetida", nueva));
         assertEquals("/", NavegadorPruebas.destino(r));
