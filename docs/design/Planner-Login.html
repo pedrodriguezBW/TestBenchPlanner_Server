@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';form-action 'none'"><title>TestBenchPlanner · Vista previa</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07161f;color:#f1fafa;font:15px "Segoe UI",Arial,sans-serif;--mint:#71e1cf;color-scheme:dark}main{min-height:max(670px,100svh);position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#11303a 0,#091d28 48%,#06131d 90%)}header,footer{position:absolute;inset:30px 3.2% auto;display:flex;justify-content:space-between;align-items:center;color:#95afb9;z-index:2}footer{inset:auto 3.2% 25px;font-size:12px}svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}.brand{width:192px;height:auto;color:#f0f9ff;stroke-width:2.1;stroke-linejoin:miter;stroke-linecap:square}
+button,input{font:inherit;color:inherit}button{background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;gap:10px}button:hover{color:white}button:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:4px}#toggle{width:40px;height:40px;border:1px solid #33515b;border-radius:50%}#toggle svg{width:17px}
+#mesh,.dial{position:absolute;pointer-events:none}.dial{width:clamp(682px,88vh,1000px);height:auto;stroke-width:1;stroke-linecap:butt;color:#69d8cd;overflow:visible}.spin{animation:rotate 85s linear infinite}.reverse{animation-duration:130s;animation-direction:reverse}.off .spin{animation-play-state:paused}@keyframes rotate{to{transform:rotate(360deg)}}
+section{position:relative;width:min(368px,calc(100vw - 48px));text-align:center}.symbol{width:60px;height:48px;margin:0 auto 17px;stroke:none;filter:drop-shadow(0 3px 14px #51ebcf35)}h1{font-size:clamp(28px,6.8vw,38px);letter-spacing:-1.55px;margin:0;font-weight:650}h1 span{color:var(--mint)}p{margin:9px 0 32px;color:#a8c0ca}form{text-align:left}label{display:block;font-size:14px;font-weight:500;margin:19px 0 8px;color:#d9ebef}.field{display:flex;align-items:center;gap:13px;border:1px solid #385660;background:#091c27c9;border-radius:10px;padding:0 16px;height:52px;color:#88acb7}.field:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px #68e3ce14;color:var(--mint)}input{background:none;outline:0;border:0;color:white;min-width:0;flex:1;padding:0;height:100%}input::placeholder{color:#829ea9}#eye{height:44px;width:40px;margin-right:-10px}.enter{margin:27px 0 19px;width:100%;height:52px;border-radius:10px;background:linear-gradient(105deg,#7ce8cf,#51c9c4);color:#08242c;font-weight:650;font-size:16px;box-shadow:0 6px 26px #4bd7bc1a;transition:.2s}.enter:hover{color:#061720;filter:brightness(1.09)}.enter svg{transition:.25s}.enter:hover svg{transform:translateX(5px)}#help{margin:auto;font-size:14px;color:#b8d2da}#help:hover{color:var(--mint)}dialog{width:min(390px,90vw);border:1px solid #365a64;border-radius:18px;padding:28px;background:#102832;color:white}dialog::backdrop{background:#020c14b8;backdrop-filter:blur(6px)}h2{font-size:21px;margin:0 0 14px}dialog p{line-height:1.55;margin-bottom:0}dialog button.enter{margin-bottom:0}#status{position:absolute;top:100%;width:100%;font-size:14px;color:var(--mint);margin-top:16px}
+@media(max-width:760px){.brand{width:152px}header,footer{left:20px;right:20px}header{top:16px}.dial{mask-image:linear-gradient(transparent 2%,black 16%,transparent 29% 71%,black 84%,transparent 98%)}#mesh{opacity:.12}footer{bottom:15px}section{background:radial-gradient(ellipse,#0d252f,transparent 70%)}}
+@media(max-height:820px){.symbol{height:36px;margin-bottom:10px}p{margin-bottom:20px}}
+</style>
+<main>
+<header><svg class="brand" role="img" aria-label="BorgWarner" viewBox="0 0 201 20"><defs><path id="R" d="M1 17V3H12C18 3 18 11 12 11H7L16 17"/><path id="N" d="M1 17V3L15 17V3"/></defs><path d="M2 3H12C18 3 18 10 12 10H2H13C19 10 19 17 13 17H2ZM30 3C18 3 18 17 30 17S42 3 30 3ZM77 5C73 1 61 2 61 10Q61 19 77 16V10H70M83 3V17L97 3V17L111 3M108 17L122 3V17M113 13H122M180 3H167V17H180M167 10H178"/><use href="#R" x="42"/><use href="#R" x="127"/><use href="#N" x="147"/><use href="#R" x="183"/></svg><button id="toggle" aria-label="Pausar animación"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="3"/></svg></button></header>
+<canvas id="mesh" aria-hidden="true"></canvas>
+<svg class="dial" viewBox="-450 -450 900 900" aria-hidden="true">
+<defs><radialGradient id="glass"><stop stop-color="#132f39"/><stop offset=".85" stop-color="#0b202b"/><stop offset="1" stop-color="#11313b"/></radialGradient><filter id="light" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<circle r="344" fill="url(#glass)" stroke-opacity=".28"/><circle r="351" opacity=".23"/><circle r="394" opacity=".27"/><circle r="441" opacity=".12"/><circle r="465" opacity=".1" stroke-dasharray="2 7"/>
+<g id="ticks"></g>
+<g class="spin"><circle r="351" stroke-width="3" pathLength="360" stroke-dasharray="52 8 3 2 1 114" transform="rotate(-73)"/><circle r="351" stroke-width="11" pathLength="360" stroke-dasharray="52 128" transform="rotate(-73)" opacity=".42" filter="url(#light)"/><g transform="rotate(-21)"><circle cx="351" r="4" fill="white"/><circle cx="351" r="10" fill="#5bffe2" filter="url(#light)"/></g></g>
+<g class="spin reverse"><circle r="400" pathLength="360" stroke-dasharray="29 3 5 63 13 67" stroke-width="2" transform="rotate(18)" opacity=".8"/><circle r="417" pathLength="360" stroke-dasharray="19 161" stroke-width="7" transform="rotate(-49)" opacity=".23"/><g id="node" transform="rotate(-38)"><circle cx="441" r="8" fill="#0b232d"/><circle cx="441" r="3" fill="#91ffed"/></g><use href="#node" transform="rotate(180)"/></g>
+</svg>
+<section><svg class="symbol" viewBox="0 0 60 48" aria-hidden="true"><g transform="translate(11 3) skewX(-14)"><rect width="35" height="10" rx="3" fill="#b5fff1"/><rect x="12" y="16" width="38" height="10" rx="3" fill="#69dfcb"/><rect x="4" y="32" width="22" height="10" rx="3" fill="#37acae"/></g></svg>
+<h1>TestBench<span>Planner</span></h1><p>Inicia sesión con tu cuenta de la aplicación</p>
+<form autocomplete="off"><label for="mail">Correo electrónico</label><div class="field"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><input id="mail" type="email" placeholder="nombre@borgwarner.com" required></div>
+<label for="pw">Contraseña</label><div class="field"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2"/></svg><input id="pw" autocomplete="new-password" type="password" placeholder="Contraseña de Planner" required><button id="eye" type="button" aria-label="Mostrar contraseña"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M3 3L21 21" opacity="0"/></svg></button></div>
+<button class="enter">Entrar<svg viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19"/></svg></button></form>
+<button id="help">¿Necesitas ayuda para acceder?</button><div role="status" id="status"></div></section>
+<footer><span>Test Lab</span><span>Vista previa · Usa datos ficticios</span></footer>
+<dialog><h2>Ayuda de acceso</h2><p>Usa tu contraseña de TestBenchPlanner. La de Windows no sirve para acceder.</p><p>Si es tu primer acceso o has olvidado la contraseña, pide una temporal a un administrador.</p><p>El administrador puede generarla en Configuration › Users/Rights Management.</p><button class="enter">Entendido</button></dialog>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+for(let i=0;i<240;i++)$('#ticks').insertAdjacentHTML('beforeend','<path transform="rotate('+i*1.5+')" d="M0 -383v'+(i%10?i%5?7:13:21)+'" opacity="'+(i%10?.32:.85)+'"/>');
+const c=$('#mesh'),ctx=c.getContext('2d');
+function render(){
+let w=c.parentElement.clientWidth,h=c.parentElement.clientHeight,d=Math.min(devicePixelRatio,2);
+c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';ctx.scale(d,d);ctx.translate(w/2,h/2);
+for(let x=0;x<w/2;x+=36)for(let y=0;y<h/2;y+=36){ctx.fillStyle='#82d5d51c';for(let a of [-1,1])for(let b of [-1,1])ctx.fillRect(a*x,b*y,1.3,1.3)}
+for(let a of [-1,1])for(let j=0;j<46;j++){
+let f=j/45;ctx.fillStyle='rgba(92,226,209,'+(.09+.46*Math.pow(1-f,3))+')';
+for(let x=0;x<w/2;x+=5){let t=x/(w/2),y=h*(.12*Math.sin(7*t+f*2.7+.3)+.24*(f-.5)+.035*Math.cos(13*t-3*f));ctx.beginPath();ctx.arc(a*x,a*y,.82+.35*Math.cos(6*t),0,7);ctx.fill()}}
+}render();onresize=render;
+const toggle=$('#toggle'),path=toggle.querySelector('path');
+function pause(v){document.body.classList.toggle('off',v);toggle.title=v?'Reanudar animación':'Pausar animación';toggle.setAttribute('aria-label',toggle.title);path.setAttribute('d',v?'M7 5L18 12L7 19Z':'M8 5V19M16 5V19')}
+pause(matchMedia('(prefers-reduced-motion: reduce)').matches);toggle.onclick=()=>pause(!document.body.classList.contains('off'));
+$('#help').onclick=()=>$('dialog').showModal();$('dialog button').onclick=()=>$('dialog').close();
+$('#eye').onclick=()=>{let show=$('#pw').type==='password';$('#pw').type=show?'text':'password';$('#slash').setAttribute('opacity',+show);$('#eye').setAttribute('aria-label',(show?'Ocultar':'Mostrar')+' contraseña')};
+$('form').onsubmit=e=>{e.preventDefault();e.target.reset();$('#status').textContent='Vista previa · Sin conexión al servidor';if($('#pw').type==='text')$('#eye').click()};
+$('form').oninput=()=>$('#status').textContent='';
+</script></html>
